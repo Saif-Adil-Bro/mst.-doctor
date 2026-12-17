@@ -2,6 +2,9 @@ package com.health.knowledge.ui.home
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -55,6 +58,10 @@ import com.health.knowledge.ui.habit.HomeHabitQuickMenuCard
 import com.health.knowledge.ui.home.components.*
 import com.health.knowledge.ui.theme.onePxBorder
 import com.health.knowledge.ui.theme.solidOverSurface
+import com.health.knowledge.security.AdminLoginOutcome
+import com.health.knowledge.security.AdminPasswordPolicy
+import com.health.knowledge.security.AdminResetOutcome
+import com.health.knowledge.security.AdminSetupOutcome
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
 
@@ -276,24 +283,20 @@ fun HomeScreen(
 
     if (showPasswordDialog) {
         AdminPasswordDialog(
+            setupRequired = viewModel.isAdminSetupRequired(),
             onDismiss = { showPasswordDialog = false },
-            onUnlockAsync = { password, onResult ->
-                viewModel.verifyAdminGlobal(password) { ok ->
-                    if (ok) {
-                        showPasswordDialog = false
-                        Toast.makeText(context, "🔓 অ্যাডমিন মোড আনলক হয়েছে!", Toast.LENGTH_SHORT).show()
-                    }
-                    onResult(ok)
-                }
+            onUnlocked = {
+                showPasswordDialog = false
+                Toast.makeText(context, "🔓 অ্যাডমিন মোড আনলক হয়েছে!", Toast.LENGTH_SHORT).show()
+            },
+            onVerifyAsync = { password, onResult ->
+                viewModel.verifyAdminGlobal(password, onResult)
+            },
+            onCompleteSetupAsync = { newPassword, forcedChange, onResult ->
+                viewModel.completeAdminSetupGlobal(newPassword, forcedChange, onResult)
             },
             onResetPasswordAsync = { recoveryCode, newPassword, onResult ->
-                viewModel.resetAdminPasswordGlobal(recoveryCode, newPassword) { ok, msg ->
-                    if (ok) {
-                        showPasswordDialog = false
-                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                    }
-                    onResult(ok, msg)
-                }
+                viewModel.resetAdminPasswordGlobal(recoveryCode, newPassword, onResult)
             }
         )
     }
@@ -770,157 +773,404 @@ fun HomeScreen(
     }
 }
 
+private enum class AdminAuthDialogMode {
+    LOGIN, RESET, FIRST_RUN_SETUP, FORCED_CHANGE, SHOW_RECOVERY
+}
+
 @Composable
 fun AdminPasswordDialog(
+    setupRequired: Boolean,
     onDismiss: () -> Unit,
-    onUnlockAsync: (String, (Boolean) -> Unit) -> Unit,
-    onResetPasswordAsync: (String, String, (Boolean, String) -> Unit) -> Unit
+    onUnlocked: () -> Unit,
+    onVerifyAsync: (String, (AdminLoginOutcome) -> Unit) -> Unit,
+    onCompleteSetupAsync: (String, Boolean, (AdminSetupOutcome) -> Unit) -> Unit,
+    onResetPasswordAsync: (String, String, (AdminResetOutcome) -> Unit) -> Unit
 ) {
-    var isResetMode by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var mode by remember {
+        mutableStateOf(if (setupRequired) AdminAuthDialogMode.FIRST_RUN_SETUP else AdminAuthDialogMode.LOGIN)
+    }
     var password by remember { mutableStateOf("") }
-    var recoveryCode by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var recoveryCode by remember { mutableStateOf("") }
+    var generatedRecoveryCode by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
 
+    fun lockMessage(remainingMillis: Long): String {
+        val totalSeconds = ((remainingMillis + 999L) / 1000L).coerceAtLeast(1L)
+        val minutes = totalSeconds / 60L
+        val seconds = totalSeconds % 60L
+        return if (minutes > 0L) {
+            "অনেকবার ভুল চেষ্টা হয়েছে। ${minutes} মিনিট ${seconds} সেকেন্ড পরে আবার চেষ্টা করুন।"
+        } else {
+            "অনেকবার ভুল চেষ্টা হয়েছে। ${seconds} সেকেন্ড পরে আবার চেষ্টা করুন।"
+        }
+    }
+
+    fun resetFields() {
+        password = ""
+        newPassword = ""
+        confirmPassword = ""
+        recoveryCode = ""
+        isError = false
+        errorMessage = ""
+    }
+
+    fun submitSetup() {
+        val pwd = newPassword
+        when {
+            !AdminPasswordPolicy.isStrongPassword(pwd) -> {
+                isError = true
+                errorMessage = "❌ পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে এবং এতে বড় ও ছোট হাতের ইংরেজি অক্ষর ও একটি সংখ্যা থাকতে হবে।"
+            }
+            pwd != confirmPassword -> {
+                isError = true
+                errorMessage = "❌ দুটি পাসওয়ার্ড মিলছে না।"
+            }
+            else -> {
+                isLoading = true
+                val forced = mode == AdminAuthDialogMode.FORCED_CHANGE
+                onCompleteSetupAsync(pwd, forced) { outcome ->
+                    isLoading = false
+                    when (outcome) {
+                        is AdminSetupOutcome.Success -> {
+                            generatedRecoveryCode = outcome.recoveryCode
+                            resetFields()
+                            mode = AdminAuthDialogMode.SHOW_RECOVERY
+                        }
+                        is AdminSetupOutcome.Failure -> {
+                            isError = true
+                            errorMessage = if (outcome.lockRemainingMillis > 0L) {
+                                "❌ ${lockMessage(outcome.lockRemainingMillis)}"
+                            } else {
+                                "❌ ${outcome.message}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun submitReset() {
+        val pwd = newPassword
+        when {
+            recoveryCode.isBlank() -> {
+                isError = true
+                errorMessage = "❌ রিকভারি কোড দিন।"
+            }
+            !AdminPasswordPolicy.isStrongPassword(pwd) -> {
+                isError = true
+                errorMessage = "❌ পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে এবং এতে বড় ও ছোট হাতের ইংরেজি অক্ষর ও একটি সংখ্যা থাকতে হবে।"
+            }
+            pwd != confirmPassword -> {
+                isError = true
+                errorMessage = "❌ দুটি পাসওয়ার্ড মিলছে না।"
+            }
+            else -> {
+                isLoading = true
+                onResetPasswordAsync(recoveryCode, pwd) { outcome ->
+                    isLoading = false
+                    when (outcome) {
+                        is AdminResetOutcome.Success -> {
+                            generatedRecoveryCode = outcome.newRecoveryCode
+                            resetFields()
+                            mode = AdminAuthDialogMode.SHOW_RECOVERY
+                        }
+                        is AdminResetOutcome.Failure -> {
+                            isError = true
+                            errorMessage = if (outcome.lockRemainingMillis > 0L) {
+                                "❌ ${lockMessage(outcome.lockRemainingMillis)}"
+                            } else {
+                                "❌ ${outcome.message}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val title = when (mode) {
+        AdminAuthDialogMode.LOGIN -> "🔐 অ্যাডমিন মোড আনলক"
+        AdminAuthDialogMode.RESET -> "🔄 পাসওয়ার্ড রিসেট"
+        AdminAuthDialogMode.FIRST_RUN_SETUP -> "🛡️ প্রথমবার অ্যাডমিন পাসওয়ার্ড সেট করুন"
+        AdminAuthDialogMode.FORCED_CHANGE -> "🛡️ পুরনো পাসওয়ার্ড বদলান"
+        AdminAuthDialogMode.SHOW_RECOVERY -> "🔑 নতুন রিকভারি কোড"
+    }
+
     AlertDialog(
-        onDismissRequest = { if (!isLoading) onDismiss() },
+        onDismissRequest = {
+            if (!isLoading && mode != AdminAuthDialogMode.SHOW_RECOVERY) onDismiss()
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp),
         icon = {
             Icon(
-                if (isResetMode) Icons.Default.LockReset else Icons.Default.AdminPanelSettings,
+                when (mode) {
+                    AdminAuthDialogMode.RESET -> Icons.Default.LockReset
+                    AdminAuthDialogMode.SHOW_RECOVERY -> Icons.Default.Key
+                    AdminAuthDialogMode.FIRST_RUN_SETUP, AdminAuthDialogMode.FORCED_CHANGE -> Icons.Default.Security
+                    else -> Icons.Default.AdminPanelSettings
+                },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
         },
         title = {
-            Text(
-                if (isResetMode) "🔄 পাসওয়ার্ড রিসেট (Firestore)" else "🔐 অ্যাডমিন মোড আনলক",
-                fontWeight = FontWeight.Bold
-            )
+            Text(title, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isResetMode) {
-                    Text(
-                        "অ্যাডমিন প্যানেল চালু করতে পাসওয়ার্ড দিন (SHA-256 এনক্রিপ্টেড ও Firestore সিঙ্কড):",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = {
-                            password = it
-                            isError = false
-                        },
-                        label = { Text("অ্যাডমিন পাসওয়ার্ড") },
-                        singleLine = true,
-                        isError = isError,
-                        enabled = !isLoading,
-                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = null
+                when (mode) {
+                    AdminAuthDialogMode.LOGIN -> {
+                        Text(
+                            "অ্যাডমিন প্যানেল চালু করতে পাসওয়ার্ড দিন:",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it
+                                isError = false
+                            },
+                            label = { Text("অ্যাডমিন পাসওয়ার্ড") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = null
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (isError) {
+                            Text(
+                                errorMessage,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                resetFields()
+                                mode = AdminAuthDialogMode.RESET
+                            },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                "পাসওয়ার্ড ভুলে গেছেন? রিসেট করুন →",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    AdminAuthDialogMode.FIRST_RUN_SETUP, AdminAuthDialogMode.FORCED_CHANGE -> {
+                        Text(
+                            if (mode == AdminAuthDialogMode.FORCED_CHANGE) {
+                                "পুরনো পাসওয়ার্ড শনাক্ত হয়েছে। অ্যাডমিন প্যানেল ব্যবহার করতে এখনই একটি নতুন শক্তিশালী পাসওয়ার্ড সেট করুন।"
+                            } else {
+                                "এই ডিভাইসে প্রথমবার অ্যাডমিন প্যানেল চালু করা হচ্ছে। ব্যবহার শুরু করতে একটি শক্তিশালী অ্যাডমিন পাসওয়ার্ড তৈরি করুন।"
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে। এতে বড় হাতের ও ছোট হাতের ইংরেজি অক্ষর এবং একটি সংখ্যা থাকতে হবে। সেটআপ শেষে একটি রিকভারি কোড শুধু একবার দেখানো হবে।",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = newPassword,
+                            onValueChange = {
+                                newPassword = it
+                                isError = false
+                            },
+                            label = { Text("নতুন শক্তিশালী পাসওয়ার্ড *") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = null
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it
+                                isError = false
+                            },
+                            label = { Text("পাসওয়ার্ড আবার লিখুন *") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (isError) {
+                            Text(
+                                errorMessage,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+
+                    AdminAuthDialogMode.RESET -> {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "রিকভারি কোড দিয়ে পাসওয়ার্ড রিসেট করলে পুরনো রিকভারি কোড সঙ্গে সঙ্গে অকার্যকর হবে এবং নতুন একটি রিকভারি কোড শুধু একবার দেখানো হবে।",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = recoveryCode,
+                            onValueChange = {
+                                recoveryCode = it
+                                isError = false
+                            },
+                            label = { Text("রিকভারি কোড *") },
+                            placeholder = { Text("আপনার রিকভারি কোড লিখুন") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = newPassword,
+                            onValueChange = {
+                                newPassword = it
+                                isError = false
+                            },
+                            label = { Text("নতুন শক্তিশালী পাসওয়ার্ড *") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = null
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it
+                                isError = false
+                            },
+                            label = { Text("নতুন পাসওয়ার্ড আবার লিখুন *") },
+                            singleLine = true,
+                            isError = isError,
+                            enabled = !isLoading,
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (isError) {
+                            Text(
+                                errorMessage,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                resetFields()
+                                mode = AdminAuthDialogMode.LOGIN
+                            },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("← লগইন পেজে ফিরে যান", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    AdminAuthDialogMode.SHOW_RECOVERY -> {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "এই রিকভারি কোডটি শুধু এই একবারই দেখানো হবে। এখনই নিরাপদ স্থানে লিখে রাখুন। এটি হারালে আর দেখা যাবে না।",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(10.dp),
+                            border = onePxBorder(),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = generatedRecoveryCode,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (isError) {
-                        Text(
-                            errorMessage.ifBlank { "❌ ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।" },
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            isResetMode = true
-                            isError = false
-                            errorMessage = ""
-                        },
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text(
-                            "পাসওয়ার্ড ভুলে গেছেন? রিসেট করুন →",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                } else {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "☁️ রিকভারি কোড ব্যবহার করে নতুন পাসওয়ার্ড সেট করলে সেটি SHA-256 এনক্রিপ্টেড অবস্থায় Firestore-এ সিঙ্ক হবে।",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = recoveryCode,
-                        onValueChange = {
-                            recoveryCode = it
-                            isError = false
-                        },
-                        label = { Text("মাস্টার রিকভারি কোড *") },
-                        placeholder = { Text("যেমন: doctor2026") },
-                        singleLine = true,
-                        isError = isError,
-                        enabled = !isLoading,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = newPassword,
-                        onValueChange = {
-                            newPassword = it
-                            isError = false
-                        },
-                        label = { Text("নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *") },
-                        singleLine = true,
-                        isError = isError,
-                        enabled = !isLoading,
-                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = null
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    ClipData.newPlainText("admin_recovery_code", generatedRecoveryCode)
                                 )
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (isError) {
+                                Toast.makeText(context, "রিকভারি কোড কপি হয়েছে", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.ContentCopy, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("রিকভারি কোড কপি করুন")
+                        }
                         Text(
-                            errorMessage.ifBlank { "❌ রিকভারি কোড বা নতুন পাসওয়ার্ড সঠিক নয়!" },
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelSmall
+                            "পুরনো পাসওয়ার্ড ও পুরনো রিকভারি কোড এখন থেকে অকার্যকর।",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-
-                    TextButton(
-                        onClick = {
-                            isResetMode = false
-                            isError = false
-                            errorMessage = ""
-                        },
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text("← লগইন পেজে ফিরে যান", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -929,24 +1179,42 @@ fun AdminPasswordDialog(
             Button(
                 enabled = !isLoading,
                 onClick = {
-                    if (!isResetMode) {
-                        isLoading = true
-                        onUnlockAsync(password) { ok ->
-                            isLoading = false
-                            if (!ok) {
+                    when (mode) {
+                        AdminAuthDialogMode.LOGIN -> {
+                            if (password.isBlank()) {
                                 isError = true
-                                errorMessage = "❌ ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।"
+                                errorMessage = "❌ পাসওয়ার্ড দিন।"
+                            } else {
+                                isLoading = true
+                                isError = false
+                                onVerifyAsync(password) { outcome ->
+                                    isLoading = false
+                                    when (outcome) {
+                                        AdminLoginOutcome.Unlocked -> onUnlocked()
+                                        AdminLoginOutcome.PasswordChangeRequired -> {
+                                            resetFields()
+                                            mode = AdminAuthDialogMode.FORCED_CHANGE
+                                        }
+                                        AdminLoginOutcome.SetupRequired -> {
+                                            resetFields()
+                                            mode = AdminAuthDialogMode.FIRST_RUN_SETUP
+                                        }
+                                        is AdminLoginOutcome.Failed -> {
+                                            isError = true
+                                            errorMessage = if (outcome.lockRemainingMillis > 0L) {
+                                                "❌ ${lockMessage(outcome.lockRemainingMillis)}"
+                                            } else {
+                                                "❌ ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।"
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                    } else {
-                        isLoading = true
-                        onResetPasswordAsync(recoveryCode, newPassword) { ok, msg ->
-                            isLoading = false
-                            if (!ok) {
-                                isError = true
-                                errorMessage = "❌ $msg"
-                            }
-                        }
+                        AdminAuthDialogMode.FIRST_RUN_SETUP,
+                        AdminAuthDialogMode.FORCED_CHANGE -> submitSetup()
+                        AdminAuthDialogMode.RESET -> submitReset()
+                        AdminAuthDialogMode.SHOW_RECOVERY -> onUnlocked()
                     }
                 }
             ) {
@@ -958,12 +1226,22 @@ fun AdminPasswordDialog(
                     )
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(if (isResetMode) "রিসেট ও আনলক" else "আনলক করুন")
+                Text(
+                    when (mode) {
+                        AdminAuthDialogMode.LOGIN -> "আনলক করুন"
+                        AdminAuthDialogMode.RESET -> "রিসেট ও আনলক"
+                        AdminAuthDialogMode.FIRST_RUN_SETUP,
+                        AdminAuthDialogMode.FORCED_CHANGE -> "পাসওয়ার্ড সেট করুন"
+                        AdminAuthDialogMode.SHOW_RECOVERY -> "সংরক্ষণ করেছি"
+                    }
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isLoading) {
-                Text("বাতিল")
+            if (mode != AdminAuthDialogMode.SHOW_RECOVERY) {
+                TextButton(onClick = onDismiss, enabled = !isLoading) {
+                    Text("বাতিল")
+                }
             }
         }
     )

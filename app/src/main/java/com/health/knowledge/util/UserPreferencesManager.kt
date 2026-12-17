@@ -6,6 +6,12 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.health.knowledge.habit.HabitDateAndReportEngine
 import com.health.knowledge.pregnancy.PeriodCycleEntry
+import com.health.knowledge.security.AdminCredentialManager
+import com.health.knowledge.security.AdminCredentialStorage
+import com.health.knowledge.security.AdminLoginOutcome
+import com.health.knowledge.security.AdminPasswordChangeOutcome
+import com.health.knowledge.security.AdminResetOutcome
+import com.health.knowledge.security.AdminSetupOutcome
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,95 +155,67 @@ class UserPreferencesManager @Inject constructor(
         _dailyTipOffset.value += 1
     }
 
-    // ── ENCRYPTED & FIRESTORE-SYNCED ADMIN MODE ──────────────────────────────
+    // ── ADMIN AUTHENTICATION (PBKDF2 salted hashes, lockout, forced change) ───
     private val _isAdminMode = MutableStateFlow(prefs.getBoolean(KEY_ADMIN_UNLOCKED, false))
     val isAdminMode: StateFlow<Boolean> = _isAdminMode.asStateFlow()
 
-    /**
-     * One-way salted SHA-256 encryption for admin passwords & recovery keys.
-     * Plain-text passwords are never stored in SharedPreferences or Firestore.
-     */
-    fun encryptSecret(raw: String): String {
-        return sha256("HK_ADMIN_SALT_2026_${raw.trim()}")
-    }
-
-    fun getAdminPasswordHash(): String {
-        val existingHash = prefs.getString(KEY_ADMIN_PASSWORD_HASH, null)
-        if (!existingHash.isNullOrBlank()) return existingHash
-
-        // Migrate any legacy plain-text password to encrypted SHA-256 hash and remove plain text
-        val legacyPlain = prefs.getString(KEY_LEGACY_ADMIN_PASSWORD, null)
-        val initialHash = if (!legacyPlain.isNullOrBlank()) {
-            encryptSecret(legacyPlain)
-        } else {
-            encryptSecret(DEFAULT_ADMIN_PASSWORD)
+    private val credentialStorage = object : AdminCredentialStorage {
+        override fun getString(key: String): String? = prefs.getString(key, null)
+        override fun putString(key: String, value: String) {
+            prefs.edit().putString(key, value).apply()
         }
-        prefs.edit()
-            .putString(KEY_ADMIN_PASSWORD_HASH, initialHash)
-            .remove(KEY_LEGACY_ADMIN_PASSWORD)
-            .apply()
-        return initialHash
-    }
-
-    fun getAdminRecoveryHash(): String {
-        val existingHash = prefs.getString(KEY_ADMIN_RECOVERY_HASH, null)
-        if (!existingHash.isNullOrBlank()) return existingHash
-        val defaultHash = encryptSecret(DEFAULT_RECOVERY_CODE)
-        prefs.edit().putString(KEY_ADMIN_RECOVERY_HASH, defaultHash).apply()
-        return defaultHash
-    }
-
-    fun saveEncryptedAdminCredentials(passwordHash: String, recoveryKeyHash: String? = null) {
-        val editor = prefs.edit().putString(KEY_ADMIN_PASSWORD_HASH, passwordHash)
-        if (!recoveryKeyHash.isNullOrBlank()) {
-            editor.putString(KEY_ADMIN_RECOVERY_HASH, recoveryKeyHash)
+        override fun remove(key: String) {
+            prefs.edit().remove(key).apply()
         }
-        editor.remove(KEY_LEGACY_ADMIN_PASSWORD).apply()
+        override fun getInt(key: String, defaultValue: Int): Int = prefs.getInt(key, defaultValue)
+        override fun putInt(key: String, value: Int) {
+            prefs.edit().putInt(key, value).apply()
+        }
+        override fun getLong(key: String, defaultValue: Long): Long = prefs.getLong(key, defaultValue)
+        override fun putLong(key: String, value: Long) {
+            prefs.edit().putLong(key, value).apply()
+        }
     }
+
+    private val adminCredentials = AdminCredentialManager(credentialStorage)
+
+    fun isAdminSetupRequired(): Boolean = adminCredentials.isSetupRequired()
+
+    fun requiresAdminPasswordChange(): Boolean = adminCredentials.requiresPasswordChange()
+
+    fun adminLockRemainingMillis(): Long = adminCredentials.lockRemainingMillis()
+
+    fun verifyAdminPassword(inputPassword: String): AdminLoginOutcome =
+        adminCredentials.verifyPassword(inputPassword)
+
+    fun completeFirstRunAdminSetup(newPassword: String): AdminSetupOutcome =
+        adminCredentials.completeFirstRunSetup(newPassword)
+
+    fun completeForcedAdminPasswordChange(newPassword: String): AdminSetupOutcome =
+        adminCredentials.completeForcedPasswordChange(newPassword)
+
+    fun resetAdminPasswordWithRecovery(inputRecoveryCode: String, newPassword: String): AdminResetOutcome =
+        adminCredentials.resetPasswordWithRecovery(inputRecoveryCode, newPassword)
+
+    fun changeAdminCredentials(newPassword: String, newRecoveryCode: String = ""): AdminPasswordChangeOutcome =
+        adminCredentials.changePassword(newPassword, newRecoveryCode)
+
+    fun adoptRemoteAdminCredentials(remotePasswordHash: String?, remoteRecoveryHash: String?) {
+        adminCredentials.adoptRemoteCredentials(remotePasswordHash, remoteRecoveryHash)
+    }
+
+    fun getAdminPasswordHashForSync(): String? = adminCredentials.currentPasswordHashForSync()
+
+    fun getAdminRecoveryHashForSync(): String? = adminCredentials.currentRecoveryHashForSync()
 
     fun unlockAdminSession() {
         _isAdminMode.value = true
         prefs.edit().putBoolean(KEY_ADMIN_UNLOCKED, true).apply()
     }
 
-    fun verifyAndUnlockAdmin(inputPassword: String, remotePasswordHash: String? = null): Boolean {
-        val inputHash = encryptSecret(inputPassword)
-        val targetHash = if (!remotePasswordHash.isNullOrBlank()) {
-            saveEncryptedAdminCredentials(remotePasswordHash)
-            remotePasswordHash
-        } else {
-            getAdminPasswordHash()
-        }
-        return if (inputHash == targetHash) {
-            unlockAdminSession()
-            true
-        } else {
-            false
-        }
-    }
-
-    fun verifyRecoveryCode(inputRecoveryCode: String, remoteRecoveryHash: String? = null): Boolean {
-        val inputHash = encryptSecret(inputRecoveryCode)
-        val defaultMasterHash = encryptSecret(DEFAULT_RECOVERY_CODE)
-        val savedHash = if (!remoteRecoveryHash.isNullOrBlank()) {
-            prefs.edit().putString(KEY_ADMIN_RECOVERY_HASH, remoteRecoveryHash).apply()
-            remoteRecoveryHash
-        } else {
-            getAdminRecoveryHash()
-        }
-        return inputHash == savedHash || inputHash == defaultMasterHash
-    }
-
     fun lockAdminMode() {
         _isAdminMode.value = false
         prefs.edit().putBoolean(KEY_ADMIN_UNLOCKED, false).apply()
-    }
-
-    fun changeAdminPassword(newPassword: String): Boolean {
-        if (newPassword.trim().length < 4) return false
-        val newHash = encryptSecret(newPassword)
-        saveEncryptedAdminCredentials(newHash)
-        return true
     }
 
     // ── IP / DEVICE REACTION IDENTIFIER ──────────────────────────────────────
@@ -726,11 +704,6 @@ class UserPreferencesManager @Inject constructor(
         const val DEFAULT_REMINDER_MINUTE = 0
 
         private const val KEY_ADMIN_UNLOCKED = "is_admin_unlocked"
-        private const val KEY_LEGACY_ADMIN_PASSWORD = "admin_password"
-        private const val KEY_ADMIN_PASSWORD_HASH = "admin_password_sha256_hash"
-        private const val KEY_ADMIN_RECOVERY_HASH = "admin_recovery_sha256_hash"
-        const val DEFAULT_ADMIN_PASSWORD = "admin123"
-        const val DEFAULT_RECOVERY_CODE = "doctor2026"
 
         private const val KEY_CACHED_IP = "cached_public_ip"
         private const val KEY_IP_FETCH_TIME = "cached_ip_fetch_time"

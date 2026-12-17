@@ -14,6 +14,9 @@ import com.health.knowledge.habit.HabitScheduler
 import com.health.knowledge.pregnancy.PeriodCycleEntry
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.pregnancy.PregnancyReminderPreset
+import com.health.knowledge.security.AdminLoginOutcome
+import com.health.knowledge.security.AdminResetOutcome
+import com.health.knowledge.security.AdminSetupOutcome
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,31 +145,37 @@ class PregnancyPlannerViewModel @Inject constructor(
         }
     }
 
+    fun isAdminSetupRequired(): Boolean = prefsManager.isAdminSetupRequired()
+
     /**
-     * Admin-Only: Verifies admin password against encrypted Firestore/local hash.
+     * Admin-Only: Verifies admin password against the PBKDF2 salted hash.
      */
-    fun verifyAdminGlobal(password: String, onResult: (Boolean) -> Unit) {
+    fun verifyAdminGlobal(password: String, onResult: (AdminLoginOutcome) -> Unit) {
         viewModelScope.launch {
-            val ok = repository.verifyAndUnlockAdminGlobal(password)
-            onResult(ok)
+            onResult(repository.verifyAndUnlockAdminGlobal(password))
+        }
+    }
+
+    fun completeAdminSetupGlobal(
+        newPassword: String,
+        forcedChange: Boolean,
+        onResult: (AdminSetupOutcome) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(repository.completeAdminSetupGlobal(newPassword, forcedChange))
         }
     }
 
     /**
-     * Admin-Only: Resets admin password using Master Recovery Code and syncs to Firestore.
+     * Admin-Only: Resets admin password using the recovery code. The used code is invalidated.
      */
     fun resetAdminPasswordGlobal(
         recoveryCode: String,
         newPassword: String,
-        onResult: (Boolean, String) -> Unit
+        onResult: (AdminResetOutcome) -> Unit
     ) {
         viewModelScope.launch {
-            val res = repository.resetAdminPasswordWithRecoveryGlobal(recoveryCode, newPassword)
-            if (res.isSuccess) {
-                onResult(true, "✅ নতুন পাসওয়ার্ড এনক্রিপ্ট করে Firestore-এ আপডেট হয়েছে!")
-            } else {
-                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "পাসওয়ার্ড রিসেট ব্যর্থ হয়েছে")
-            }
+            onResult(repository.resetAdminPasswordWithRecoveryGlobal(recoveryCode, newPassword))
         }
     }
 
