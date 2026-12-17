@@ -5,8 +5,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -164,6 +167,140 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 /**
+ * Semantic color pairs for status, feedback, and fixed calendar states.
+ * Every foreground/background pair meets 4.5:1 for normal text.
+ */
+@Immutable
+data class AppSemanticColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    val warning: Color,
+    val onWarning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
+    val danger: Color,
+    val onDanger: Color,
+    val dangerContainer: Color,
+    val onDangerContainer: Color,
+    val info: Color,
+    val onInfo: Color,
+    val infoContainer: Color,
+    val onInfoContainer: Color,
+    val pending: Color,
+    val onPending: Color,
+    val verified: Color,
+    val onVerified: Color,
+    val brandDeep: Color,
+    val brandDarker: Color,
+    val brandGold: Color,
+    val onBrand: Color,
+    val calendarPeriod: Color,
+    val calendarWarning: Color,
+    val calendarFertile: Color,
+    val calendarOvulation: Color
+)
+
+private val LightSemanticColors = AppSemanticColors(
+    success = Color(0xFF1B5E20),
+    onSuccess = Color.White,
+    successContainer = Color(0xFFE0F2E9),
+    onSuccessContainer = Color(0xFF00381E),
+    warning = Color(0xFF8A5A00),
+    onWarning = Color.White,
+    warningContainer = Color(0xFFFFF1C9),
+    onWarningContainer = Color(0xFF3E2A00),
+    danger = Color(0xFFB3261E),
+    onDanger = Color.White,
+    dangerContainer = Color(0xFFF9DEDC),
+    onDangerContainer = Color(0xFF410E0B),
+    info = Color(0xFF1565C0),
+    onInfo = Color.White,
+    infoContainer = Color(0xFFE3F2FD),
+    onInfoContainer = Color(0xFF0D3C61),
+    pending = Color(0xFFFFF8E1),
+    onPending = Color(0xFF4A3500),
+    verified = Color(0xFFE0F2E9),
+    onVerified = Color(0xFF00381E),
+    brandDeep = Color(0xFF005832),
+    brandDarker = Color(0xFF004627),
+    brandGold = Color(0xFFD4AF37),
+    onBrand = Color.White,
+    calendarPeriod = Color(0xFFBE123C),
+    calendarWarning = Color(0xFFB45309),
+    calendarFertile = Color(0xFF047857),
+    calendarOvulation = Color(0xFF065F46)
+)
+
+private val SepiaSemanticColors = AppSemanticColors(
+    success = Color(0xFF1B5E20),
+    onSuccess = Color.White,
+    successContainer = Color(0xFFE3EBD3),
+    onSuccessContainer = Color(0xFF1E3314),
+    warning = Color(0xFF8A5A00),
+    onWarning = Color.White,
+    warningContainer = Color(0xFFF3DEC3),
+    onWarningContainer = Color(0xFF3A2208),
+    danger = Color(0xFFB3261E),
+    onDanger = Color.White,
+    dangerContainer = Color(0xFFF7DAD4),
+    onDangerContainer = Color(0xFF410E0B),
+    info = Color(0xFF1F5A8A),
+    onInfo = Color.White,
+    infoContainer = Color(0xFFDCE9F3),
+    onInfoContainer = Color(0xFF0E2E46),
+    pending = Color(0xFFF3DEC3),
+    onPending = Color(0xFF3A2208),
+    verified = Color(0xFFE3EBD3),
+    onVerified = Color(0xFF1E3314),
+    brandDeep = Color(0xFF3E5C30),
+    brandDarker = Color(0xFF2E4423),
+    brandGold = Color(0xFF9E5A1A),
+    onBrand = Color.White,
+    calendarPeriod = Color(0xFFBE123C),
+    calendarWarning = Color(0xFFB45309),
+    calendarFertile = Color(0xFF047857),
+    calendarOvulation = Color(0xFF065F46)
+)
+
+private val DarkSemanticColors = AppSemanticColors(
+    success = Color(0xFF81C784),
+    onSuccess = Color(0xFF003909),
+    successContainer = Color(0xFF1B3A1E),
+    onSuccessContainer = Color(0xFFC8E6C9),
+    warning = Color(0xFFFFD54F),
+    onWarning = Color(0xFF2A2000),
+    warningContainer = Color(0xFF4A3A00),
+    onWarningContainer = Color(0xFFFFE8A3),
+    danger = Color(0xFFFFB4AB),
+    onDanger = Color(0xFF690005),
+    dangerContainer = Color(0xFF8C1D18),
+    onDangerContainer = Color(0xFFFFDAD6),
+    info = Color(0xFF9CCBFF),
+    onInfo = Color(0xFF003258),
+    infoContainer = Color(0xFF143A52),
+    onInfoContainer = Color(0xFFCFE5FF),
+    pending = Color(0xFF4A3A00),
+    onPending = Color(0xFFFFE8A3),
+    verified = Color(0xFF1B3A1E),
+    onVerified = Color(0xFFC8E6C9),
+    brandDeep = Color(0xFF006B3C),
+    brandDarker = Color(0xFF004D2C),
+    brandGold = Color(0xFFFFD54F),
+    onBrand = Color(0xFFE8F5E9),
+    calendarPeriod = Color(0xFFFB7185),
+    calendarWarning = Color(0xFFFBBF24),
+    calendarFertile = Color(0xFF34D399),
+    calendarOvulation = Color(0xFF6EE7B7)
+)
+
+val LocalAppSemanticColors = staticCompositionLocalOf { LightSemanticColors }
+
+val MaterialTheme.appColors: AppSemanticColors
+    @Composable get() = LocalAppSemanticColors.current
+
+/**
  * Returns an exact 1px Dp value for crisp, lightweight 1px borders across all screen densities.
  */
 @Composable
@@ -213,11 +350,18 @@ fun HealthKnowledgeTheme(
         }
     }
 
+    val semanticColors = when (colorScheme) {
+        SepiaColorScheme -> SepiaSemanticColors
+        DarkColorScheme -> DarkSemanticColors
+        else -> LightSemanticColors
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
+        CompositionLocalProvider(
+            LocalAppSemanticColors provides semanticColors,
             androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(
                 fontFamily = SolaimanLipi,
                 lineHeight = TextUnit.Unspecified
