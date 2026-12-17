@@ -535,13 +535,17 @@ fun HomeScreen(
                         PullToRefreshBox(
                             isRefreshing = isRefreshing,
                             onRefresh = {
-                                viewModel.refreshFromCloud { newAdded ->
-                                    val msg = if (newAdded > 0) {
-                                        "☁️ $newAdded টি নতুন পোস্ট ক্লাউড থেকে যুক্ত হয়েছে!"
-                                    } else {
-                                        "✅ সব তথ্য, ভেরিফিকেশন ও রিঅ্যাকশন আপ-টু-ডেট আছে"
+                                viewModel.refreshFromCloud { newAdded, success ->
+                                    val msg = when {
+                                        !success -> "⚠️ ক্লাউড সিঙ্ক ব্যর্থ হয়েছে। আগের অফলাইন ডেটা দেখানো হচ্ছে।"
+                                        newAdded > 0 -> "☁️ $newAdded টি নতুন পোস্ট ক্লাউড থেকে যুক্ত হয়েছে!"
+                                        else -> "✅ সব তথ্য, ভেরিফিকেশন ও রিঅ্যাকশন আপ-টু-ডেট আছে"
                                     }
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        msg,
+                                        if (success) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             },
                             modifier = Modifier
@@ -601,9 +605,9 @@ fun HomeScreen(
                                 if (myPendingCount > 0 && searchQuery.isBlank() && selectedCategory == null) {
                                     item(key = "my_pending_posts_banner") {
                                         Surface(
-                                            color = Color(0xFFFFF8E1),
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f).solidOverSurface(),
                                             shape = RoundedCornerShape(16.dp),
-                                            border = onePxBorder(Color(0xFFFFB300).copy(alpha = 0.5f)),
+                                            border = onePxBorder(MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -628,16 +632,16 @@ fun HomeScreen(
                                                             "আপনার $myPendingCount টি পোস্ট পেন্ডিং রয়েছে",
                                                             style = MaterialTheme.typography.labelMedium,
                                                             fontWeight = FontWeight.Bold,
-                                                            color = Color(0xFFE65100)
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                         Text(
                                                             "স্ট্যাটাস ও অ্যানালিটিক্স দেখতে ট্যাপ করুন",
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            color = Color(0xFFBF360C)
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                     }
                                                 }
-                                                Text("→", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                                                Text("→", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                             }
                                         }
                                     }
@@ -1349,14 +1353,14 @@ fun ArticleCard(
         border = onePxBorder(
             when {
                 article.isPinned -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                article.isMine && !article.isReviewed -> Color(0xFFFFB300).copy(alpha = 0.55f)
-                else -> Color(0xFFE5E7EB)
+                article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outlineVariant
             }
         ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = when {
-                article.isMine && !article.isReviewed -> Color(0xFFFFFBF0)
+                article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f).solidOverSurface()
                 article.isPinned -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f).solidOverSurface()
                 else -> MaterialTheme.colorScheme.surface
             }
@@ -1399,27 +1403,27 @@ fun ArticleCard(
                         if (article.isMine) {
                             if (!article.isReviewed && !article.isDraft) {
                                 Surface(
-                                    color = Color(0xFFFFB300),
+                                    color = MaterialTheme.colorScheme.secondary,
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
                                         "⏳ আপনার পোস্ট • পেন্ডিং",
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.Black,
+                                        color = MaterialTheme.colorScheme.onSecondary,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             } else if (article.isReviewed) {
                                 Surface(
-                                    color = Color(0xFF2E7D32),
+                                    color = MaterialTheme.colorScheme.primary,
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
                                     Text(
                                         "✅ আপনার পোস্ট",
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -1634,11 +1638,11 @@ fun ArticleCard(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (article.isVerified)
-                            Color(0xFFE8F5E9)
+                            MaterialTheme.colorScheme.primaryContainer
                         else
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         border = onePxBorder(
-                            if (article.isVerified) Color(0xFF2E7D32).copy(alpha = 0.45f)
+                            if (article.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier
@@ -1658,7 +1662,7 @@ fun ArticleCard(
                                 text = if (article.verifiedCount > 0) "পরীক্ষিত (${article.verifiedCount})" else "পরীক্ষিত",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (article.isVerified) FontWeight.Bold else FontWeight.Medium,
-                                color = if (article.isVerified) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (article.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

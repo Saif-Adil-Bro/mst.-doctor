@@ -28,9 +28,13 @@ class TibbeNabawiDetailViewModel @Inject constructor(
     private val _relatedPosts = MutableStateFlow<List<TibbeNabawiEntity>>(emptyList())
     val relatedPosts: StateFlow<List<TibbeNabawiEntity>> = _relatedPosts.asStateFlow()
 
+    private val _notFound = MutableStateFlow(false)
+    val notFound: StateFlow<Boolean> = _notFound.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.getById(postId).collect { current ->
+                _notFound.value = current == null
                 if (current != null) {
                     repository.getByCategory(current.category).collect { categoryPosts ->
                         _relatedPosts.value = categoryPosts

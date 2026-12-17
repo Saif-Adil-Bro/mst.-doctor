@@ -180,7 +180,9 @@ class ArticleRepository @Inject constructor(
     }
 
     // ── Pull-to-Refresh Live Cloud Sync (Deduplicated & Mutex-Protected) ─────
-    suspend fun syncFromCloudNow(): Int = withContext(Dispatchers.IO) {
+    // Returns Result.success(addedOrUpdated) only when both cloud fetches finished;
+    // timeouts and exceptions return Result.failure and leave local data intact.
+    suspend fun syncFromCloudNow(): Result<Int> = withContext(Dispatchers.IO) {
         syncMutex.withLock {
             var addedOrUpdated = 0
             try {
@@ -201,7 +203,7 @@ class ArticleRepository @Inject constructor(
                     } else {
                         firestoreDataSource.fetchNewArticlesSince(lastSync)
                     }
-                } ?: emptyList()
+                } ?: throw java.util.concurrent.TimeoutException("Cloud article fetch timed out")
 
                 val myDeviceId = prefsManager.getDeviceAuthorId()
                 val myDocIds = prefsManager.getMySubmittedDocIds()
@@ -268,7 +270,7 @@ class ArticleRepository @Inject constructor(
 
                 val metaList = withTimeoutOrNull(6000L) {
                     firestoreDataSource.fetchUpdatedPostMetaSince(lastMetaSync)
-                } ?: emptyList()
+                } ?: throw java.util.concurrent.TimeoutException("Cloud post meta fetch timed out")
 
                 for (meta in metaList) {
                     val targetEntity = when {
@@ -345,10 +347,11 @@ class ArticleRepository @Inject constructor(
                     .putLong("last_sync_timestamp", now)
                     .putLong("last_meta_sync_timestamp", now)
                     .apply()
-            } catch (_: Exception) {
-                // Keep existing local data intact on offline/timeout
+                Result.success(addedOrUpdated)
+            } catch (e: Exception) {
+                // Keep existing local data intact on offline/timeout and report failure truthfully
+                Result.failure(e)
             }
-            addedOrUpdated
         }
     }
 
