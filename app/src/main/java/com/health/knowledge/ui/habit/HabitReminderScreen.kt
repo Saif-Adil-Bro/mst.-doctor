@@ -765,7 +765,7 @@ private fun CollapsibleHabitRoutineCard(
 
                     IconButton(
                         onClick = onToggleExpand,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -899,7 +899,7 @@ private fun CollapsibleHabitRoutineCard(
 
                             FilledTonalIconButton(
                                 onClick = onSnoozeClick,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.Snooze,
@@ -910,7 +910,7 @@ private fun CollapsibleHabitRoutineCard(
 
                             FilledTonalIconButton(
                                 onClick = onEditClick,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.Edit,
@@ -922,7 +922,7 @@ private fun CollapsibleHabitRoutineCard(
 
                             FilledTonalIconButton(
                                 onClick = onDeleteClick,
-                                modifier = Modifier.size(38.dp),
+                                modifier = Modifier.size(48.dp),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
                                 )

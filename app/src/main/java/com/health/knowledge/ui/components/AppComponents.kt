@@ -314,7 +314,7 @@ fun AppDialog(
         ) {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 640.dp)
+                    heightIn(max = 760.dp)
                     .then(
                         if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
                     )
@@ -354,7 +354,7 @@ fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         shape = buttonShape(),
         contentPadding = contentPadding,
@@ -376,7 +376,7 @@ fun SecondaryButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         shape = buttonShape(),
         border = appBorder(),
@@ -395,7 +395,7 @@ fun DestructiveButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
         shape = buttonShape(),
         contentPadding = contentPadding,

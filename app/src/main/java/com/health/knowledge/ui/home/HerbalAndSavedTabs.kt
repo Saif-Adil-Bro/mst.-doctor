@@ -133,7 +133,7 @@ fun DailyHealthTipCard(
 
                     IconButton(
                         onClick = onToggleReminder,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             if (reminderEnabled) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsOff,
@@ -144,7 +144,7 @@ fun DailyHealthTipCard(
                     }
                     IconButton(
                         onClick = onNextTipClick,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.Refresh,
