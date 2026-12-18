@@ -52,6 +52,9 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.SectionCard
+import com.health.knowledge.ui.components.MetricTile
+import com.health.knowledge.ui.components.StatusBadge
 
 /**
  * Horizontal Scrollable Date Strip (-30 days to +30 days around today) with quick "আজ" jump button
@@ -377,247 +380,197 @@ fun HabitPeriodReportSummaryCard(
         ReportPeriod.DAILY -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f).solidOverSurface()
     }
 
-    Card(
+    SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("habit_period_report_card"),
-        shape = PillShape,
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        containerColor = cardBg,
         border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        // Header: report title and period badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Top Row: Progress Ring + Period Summary Stats
+            Text(
+                text = "${report.period.labelBn} রিপোর্ট",
+                fontFamily = SolaimanLipi,
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            StatusBadge(
+                text = report.periodTitleBn,
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        // Progress ring and grouped completion numbers
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Box(
+                modifier = Modifier.size(68.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    progress = { 1f },
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    strokeWidth = 7.dp,
+                    strokeCap = StrokeCap.Round
+                )
+                CircularProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.fillMaxSize(),
+                    color = when {
+                        report.completionPercent >= 80 -> MaterialTheme.appColors.success
+                        report.completionPercent >= 40 -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.appColors.warning
+                    },
+                    strokeWidth = 7.dp,
+                    strokeCap = StrokeCap.Round
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        style = AppText.bodySmallBold,
+                        text = "${HabitScheduleCalculator.toBengaliDigits(report.completionPercent.toString())}%",
+                        fontFamily = SolaimanLipi,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        style = AppText.labelSmall,
+                        text = "${HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString())}/${HabitScheduleCalculator.toBengaliDigits(report.totalScheduled.toString())}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString()),
+                    label = "সম্পন্ন",
+                    accent = MaterialTheme.appColors.success,
+                    containerColor = MaterialTheme.appColors.success.copy(alpha = 0.10f).solidOverSurface(),
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.pendingCount.toString()),
+                    label = "বাকি",
+                    accent = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.missedCount.toString()),
+                    label = "মিসড",
+                    accent = MaterialTheme.appColors.danger,
+                    containerColor = MaterialTheme.appColors.danger.copy(alpha = 0.10f).solidOverSurface(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Period insights for Weekly, Monthly and Yearly reports
+        if (report.period != ReportPeriod.DAILY) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Box(
-                    modifier = Modifier.size(72.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        progress = { 1f },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
+                MetricTile(
+                    value = "${HabitScheduleCalculator.toBengaliDigits(report.activeDaysCount.toString())} দিন",
+                    label = "📅 সক্রিয় দিন",
+                    accent = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (report.bestBucketLabel.isNotBlank()) {
+                    MetricTile(
+                        value = report.bestBucketLabel,
+                        label = if (report.period == ReportPeriod.YEARLY) "🏆 সেরা মাস" else "🏆 সেরা দিন",
+                        accent = MaterialTheme.appColors.success,
+                        containerColor = MaterialTheme.appColors.success.copy(alpha = 0.09f).solidOverSurface(),
+                        modifier = Modifier.weight(1f)
                     )
-                    CircularProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = when {
-                            report.completionPercent >= 80 -> MaterialTheme.appColors.success
-                            report.completionPercent >= 40 -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.appColors.warning
-                        },
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            style = AppText.bodyMediumBold,
-                            text = "${HabitScheduleCalculator.toBengaliDigits(report.completionPercent.toString())}%",
-                            fontFamily = SolaimanLipi,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            style = AppText.labelSmall,
-                            text = "${HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString())}/${HabitScheduleCalculator.toBengaliDigits(report.totalScheduled.toString())}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
+            }
+        }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        // Next alarm banner when viewing Today on Dashboard
+        if (showNextAlarmBanner && isViewingToday) {
+            if (earliestPendingPost != null) {
+                val habitTitle = habits.firstOrNull { it.id == earliestPendingPost.habitId }?.title ?: "রুটিন"
+                val minsLeft = max(1L, (earliestPendingPost.scheduledTime - nowMillis + 59_000L) / 60_000L)
+                val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(earliestPendingPost.scheduledTime)
+
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${report.period.labelBn} রিপোর্ট",
-                            fontFamily = SolaimanLipi,
-                            style = AppText.bodyMediumBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            shape = PillShape
-                        ) {
-                            Text(
-                                style = AppText.labelSmallBold,
-                                text = report.periodTitleBn,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                            )
-                        }
-                    }
-
-                    // 3 Stat Pills: সম্পন্ন | বাকি | মিসড
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        ReportStatBadge(
-                            label = "সম্পন্ন",
-                            count = report.completedCount,
-                            accentColor = MaterialTheme.appColors.success,
+                            text = "⏱️ $habitTitle ($timeFormatted)",
+                            style = AppText.bodySmallSemi,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
-                        ReportStatBadge(
-                            label = "বাকি",
-                            count = report.pendingCount,
-                            accentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ReportStatBadge(
-                            label = "মিসড",
-                            count = report.missedCount,
-                            accentColor = MaterialTheme.appColors.danger,
-                            modifier = Modifier.weight(1f)
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = "${HabitScheduleCalculator.toBengaliDigits(minsLeft.toString())}মি বাকি",
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-            }
+            } else if (nextUpcomingTriggerPair != null) {
+                val (nextHabit, _, triggerTime) = nextUpcomingTriggerPair
+                val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(triggerTime)
 
-            // Period Insight Pills for Weekly, Monthly & Yearly
-            if (report.period != ReportPeriod.DAILY) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = ButtonShape,
+                    border = appBorder(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = ControlShape,
-                        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        modifier = Modifier.weight(1f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                style = AppText.labelSmall,
-                                text = "📅 সক্রিয় দিন",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                style = AppText.labelSmallBold,
-                                text = "${HabitScheduleCalculator.toBengaliDigits(report.activeDaysCount.toString())} দিন",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    if (report.bestBucketLabel.isNotBlank()) {
-                        val bestPrefix = if (report.period == ReportPeriod.YEARLY) "🏆 সেরা মাস" else "🏆 সেরা দিন"
-                        Surface(
-                            color = MaterialTheme.appColors.success.copy(alpha = 0.09f),
-                            shape = ControlShape,
-                            border = appBorder(MaterialTheme.appColors.success.copy(alpha = 0.35f)),
+                        Text(
+                            text = "🔔 ${nextHabit.title}",
+                            style = AppText.bodySmallSemi,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    style = AppText.labelSmall,
-                                    text = bestPrefix,
-                                    color = MaterialTheme.appColors.success
-                                )
-                                Text(
-                                    style = AppText.labelSmallBold,
-                                    text = report.bestBucketLabel,
-                                    color = MaterialTheme.appColors.success
-                                )
-                            }
-                        }
+                        )
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = timeFormatted,
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
-
-            // Next Alarm Banner when viewing Today on Dashboard
-            if (showNextAlarmBanner && isViewingToday) {
-                if (earliestPendingPost != null) {
-                    val habitTitle = habits.firstOrNull { it.id == earliestPendingPost.habitId }?.title ?: "রুটিন"
-                    val minsLeft = max(1L, (earliestPendingPost.scheduledTime - nowMillis + 59_000L) / 60_000L)
-                    val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(earliestPendingPost.scheduledTime)
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        shape = ButtonShape,
-                        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "⏱️ $habitTitle ($timeFormatted)",
-                                style = AppText.bodySmallSemi,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "${HabitScheduleCalculator.toBengaliDigits(minsLeft.toString())}মি বাকি",
-                                style = AppText.labelSmallBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                } else if (nextUpcomingTriggerPair != null) {
-                    val (nextHabit, _, triggerTime) = nextUpcomingTriggerPair
-                    val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(triggerTime)
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = ButtonShape,
-                        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "🔔 ${nextHabit.title}",
-                                style = AppText.bodySmallSemi,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = timeFormatted,
-                                style = AppText.labelSmallBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
+        }
 
             // Color Legend + Visual Clickable Bar Chart
             if (report.bars.isNotEmpty()) {
@@ -655,7 +608,6 @@ fun HabitPeriodReportSummaryCard(
                     stats = report.habitConsistency
                 )
             }
-        }
     }
 }
 
@@ -698,37 +650,6 @@ private fun LegendDotItem(color: Color, label: String) {
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun ReportStatBadge(
-    label: String,
-    count: Int,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = accentColor.copy(alpha = 0.11f),
-        shape = ControlShape,
-        border = appBorder(accentColor.copy(alpha = 0.35f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                style = AppText.bodySmallBold,
-                text = HabitScheduleCalculator.toBengaliDigits(count.toString()),
-                color = accentColor
-            )
-            Text(
-                style = AppText.labelSmall,
-                text = label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 
