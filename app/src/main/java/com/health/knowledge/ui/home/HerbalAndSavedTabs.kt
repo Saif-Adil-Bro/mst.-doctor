@@ -45,6 +45,8 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.MetricTile
+import com.health.knowledge.ui.theme.Radius
 
 @Composable
 fun DailyHealthTipCard(
@@ -356,7 +358,7 @@ fun ThemeAndReminderDialog(
                     }
                 }
 
-                HorizontalDivider(thickness = com.health.knowledge.ui.theme.onePxDp())
+                HorizontalDivider(thickness = com.health.knowledge.ui.theme.AppBorderWidth)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -937,7 +939,7 @@ fun SavedAndHistoryTabContent(
                         if (savedSubTab == "notes" && article.userNote.isNotBlank()) {
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                                shape = RoundedCornerShape(topStart = Radius.button, topEnd = Radius.button),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = Spacing.xxl)
@@ -973,26 +975,11 @@ private fun MyMetricBox(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = color.copy(alpha = 0.14f),
-        shape = ControlShape,
+    MetricTile(
+        value = value,
+        label = title,
+        accent = color,
+        containerColor = color.copy(alpha = 0.14f).solidOverSurface(),
         modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = Spacing.sm, horizontal = Spacing.xs),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                style = AppText.bodyMediumBold,
-                text = value,
-                color = color
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                style = AppText.labelSmall,
-                text = title,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    )
 }

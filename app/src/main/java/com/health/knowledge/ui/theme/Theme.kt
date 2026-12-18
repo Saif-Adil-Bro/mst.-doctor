@@ -301,21 +301,6 @@ val MaterialTheme.appColors: AppSemanticColors
     @Composable get() = LocalAppSemanticColors.current
 
 /**
- * Returns an exact 1px Dp value for crisp, lightweight 1px borders across all screen densities.
- */
-@Composable
-fun onePxDp(): Dp = with(LocalDensity.current) { 1f.toDp() }
-
-/**
- * Standard 1px subtle border for cards and surfaces.
- */
-@Composable
-fun onePxBorder(color: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)): BorderStroke {
-    val dp = onePxDp()
-    return remember(dp, color) { BorderStroke(width = dp, color = color) }
-}
-
-/**
  * Blends a translucent color onto the current theme surface so that Card containerColors
  * remain 100% opaque (eliminating hardware shadow inner-frame artifacts on Android).
  */

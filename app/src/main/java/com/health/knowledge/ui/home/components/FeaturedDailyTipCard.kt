@@ -35,6 +35,7 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.Radius
 
 /**
  * Featured Daily Health / Tibbe Nabawi Tip Card
@@ -218,7 +219,7 @@ fun PremiumDailyTipCard(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .size(28.dp)
-                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(topStart = 10.dp))
+                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(topStart = Radius.control))
                             .clickable(onClick = onNextTipClick),
                         contentAlignment = Alignment.Center
                     ) {

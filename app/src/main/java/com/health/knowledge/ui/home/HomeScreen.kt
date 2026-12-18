@@ -75,6 +75,11 @@ import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.StatusBadge
 
 val categories = listOf(
     "চোখ" to "👁️",
@@ -230,8 +235,9 @@ fun HomeScreen(
     }
 
     if (showAppExitDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { showAppExitDialog = false },
+            title = "অ্যাপটি বন্ধ করবেন?",
             icon = {
                 Icon(
                     imageVector = Icons.Default.ExitToApp,
@@ -239,17 +245,8 @@ fun HomeScreen(
                     tint = MaterialTheme.colorScheme.primary
                 )
             },
-            title = {
-                Text(
-                    style = AppText.titleLarge,
-                    text = "অ্যাপটি বন্ধ করবেন?"
-                )
-            },
-            text = {
-                Text("আপনি কি নিশ্চিতভাবে অ্যাপটি ক্লোজ করে বের হতে চান?")
-            },
             confirmButton = {
-                Button(
+                PrimaryButton(
                     onClick = {
                         showAppExitDialog = false
                         viewModel.lockAdmin()
@@ -260,11 +257,13 @@ fun HomeScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAppExitDialog = false }) {
+                SecondaryButton(onClick = { showAppExitDialog = false }) {
                     Text("না")
                 }
             }
-        )
+        ) {
+            Text("আপনি কি নিশ্চিতভাবে অ্যাপটি ক্লোজ করে বের হতে চান?")
+        }
     }
 
     articleToVerify?.let { target ->
@@ -705,22 +704,12 @@ fun HomeScreen(
 
                                 if (articles.isEmpty() && searchQuery.isNotBlank()) {
                                     item(key = "empty_state") {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(Spacing.huge),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text("🔍", style = AppText.emojiLarge)
-                                                Spacer(Modifier.height(8.dp))
-                                                Text(
-                                                    "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                        }
+                                        EmptyState(
+                                            emoji = "🔍",
+                                            title = "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
+                                            message = "অন্য শব্দ বা বিভাগ বেছে দেখুন",
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
                                     }
                                 } else {
                                     items(
@@ -1301,8 +1290,8 @@ fun CategoryChips(
                     enabled = true,
                     selected = selectedCategory == null,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                    selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                    borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                    selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                 )
             )
         }
@@ -1317,8 +1306,8 @@ fun CategoryChips(
                     enabled = true,
                     selected = isSelected,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                    selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                    borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                    selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                 )
             )
         }
@@ -1438,30 +1427,18 @@ fun ArticleCard(
                             }
                         }
                         if (article.syncedFromFirebase) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondary,
-                                shape = BadgeShape
-                            ) {
-                                Text(
-                                    "নতুন",
-                                    modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondary
-                                )
-                            }
+                            StatusBadge(
+                                text = "নতুন",
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
                         }
                         if (article.userNote.isNotBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                shape = BadgeShape
-                            ) {
-                                Text(
-                                    "📓 নোট",
-                                    modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
+                            StatusBadge(
+                                text = "📓 নোট",
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
                         }
                     }
 
@@ -1975,8 +1952,8 @@ fun UserSubmitPostDialog(
                                         enabled = true,
                                         selected = selected,
                                         borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                        borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                                        selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                                        borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                                        selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                                     )
                                 )
                             }

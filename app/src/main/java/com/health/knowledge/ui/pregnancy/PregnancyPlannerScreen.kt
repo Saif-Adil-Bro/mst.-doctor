@@ -389,7 +389,6 @@ fun PregnancyPlannerScreen(
                 Text(
                     text = "আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে। আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
                     style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp
                 )
             },
             confirmButton = {
@@ -1204,7 +1203,6 @@ private fun FertileWindowHeroCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.padding(Spacing.sm),
-                                lineHeight = 16.sp
                             )
                         }
                     }
@@ -1992,7 +1990,6 @@ private fun PostpartumBabyCareStageContent(
                                 text = item.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -2071,7 +2068,6 @@ private fun PostpartumBabyCareStageContent(
                                 text = item.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
@@ -2619,7 +2615,6 @@ private fun InstantHomeRemediesCard(
                                 text = "• $itemText",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                         }
 
@@ -2719,7 +2714,6 @@ private fun HusbandsCornerCard(
                                 text = tip.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 17.sp
                             )
                             if (tip.actionBn.isNotBlank()) {
                                 Spacer(Modifier.height(4.dp))
@@ -2850,7 +2844,6 @@ private fun SafetyAndRedFlagsCard(
                             text = item.detailBn,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 17.sp
                         )
                     }
                 }
@@ -3261,7 +3254,6 @@ private fun SymptomAdviceSectionCard(
                             text = sym.adviceDetailBn,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 18.sp
                         )
                     }
                 }
@@ -3632,7 +3624,6 @@ private fun WeeklyBabyGrowthSectionCard(
                 text = growth.developmentDetailBn,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 19.sp
             )
 
             Surface(
@@ -3645,7 +3636,6 @@ private fun WeeklyBabyGrowthSectionCard(
                     text = "✨ ${growth.spiritualReflectionBn}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 17.sp,
                     modifier = Modifier.padding(Spacing.md)
                 )
             }
@@ -3806,7 +3796,6 @@ internal fun PregnancyChecklistRowCard(
                     text = item.subtitleBn,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp
                 )
             }
         }
@@ -3888,14 +3877,12 @@ internal fun IslamicPregnancyAmalCard(
                 text = "অর্থ: ${amal.meaningBn}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 18.sp
             )
 
             Text(
                 text = "📖 ${amal.referenceBn} • ${amal.benefitBn}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
-                lineHeight = 16.sp
             )
         }
     }

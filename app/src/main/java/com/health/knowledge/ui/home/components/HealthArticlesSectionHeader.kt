@@ -78,7 +78,7 @@ fun HealthArticlesSectionHeader(
                         Text(
                             style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                             text = label,
-                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

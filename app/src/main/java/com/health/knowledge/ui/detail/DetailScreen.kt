@@ -592,7 +592,7 @@ fun DetailScreen(
                                 }
                             }
                             HorizontalDivider(
-                                thickness = com.health.knowledge.ui.theme.onePxDp(),
+                                thickness = com.health.knowledge.ui.theme.AppBorderWidth,
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
                             SelectionContainer {
@@ -695,7 +695,7 @@ fun DetailScreen(
                                 }
                                 if (withCommentsOrNames.isNotEmpty()) {
                                     HorizontalDivider(
-                                        thickness = com.health.knowledge.ui.theme.onePxDp(),
+                                        thickness = com.health.knowledge.ui.theme.AppBorderWidth,
                                         color = MaterialTheme.colorScheme.outlineVariant
                                     )
                                     Text(
@@ -1130,7 +1130,7 @@ fun VerificationConsentDialog(
                         if (isPublishing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = Color.White,
+                                color = MaterialTheme.appColors.onSuccess,
                                 strokeWidth = 2.dp
                             )
                             Spacer(Modifier.width(8.dp))

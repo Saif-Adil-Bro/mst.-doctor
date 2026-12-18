@@ -217,7 +217,7 @@ fun StatusBadge(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
             style = MaterialTheme.typography.labelSmall,
             color = contentColor,
             maxLines = 2

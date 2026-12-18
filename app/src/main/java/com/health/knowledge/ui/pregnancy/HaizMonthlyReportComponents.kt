@@ -59,6 +59,8 @@ import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.AppBorderWidth
+import com.health.knowledge.ui.theme.Radius
 
 
 @Composable
@@ -729,11 +731,7 @@ private fun HaizMonthCalendarCard(
                                         .height(42.dp)
                                         .clip(ControlShape)
                                         .background(bgColor)
-                                        .border(
-                                            width = if (isSel) 2.dp else 1.dp,
-                                            color = borderColor,
-                                            shape = ControlShape
-                                        )
+                                        .border(AppBorderWidth, borderColor, ControlShape)
                                         .clickable { onSelectDay(cell) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -924,13 +922,12 @@ private fun HaizYearlyComparisonCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                    .clip(RoundedCornerShape(topStart = Radius.badge, topEnd = Radius.badge))
                                     .background(barColor)
                                     .then(
                                         if (isSelected) Modifier.border(
-                                            1.5.dp,
-                                            MaterialTheme.colorScheme.primary,
-                                            RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)
+                                            appBorder(MaterialTheme.colorScheme.primary),
+                                            RoundedCornerShape(topStart = Radius.badge, topEnd = Radius.badge)
                                         ) else Modifier
                                     )
                             )

@@ -212,7 +212,6 @@ fun CycleDaysSelector(
                             text = "আপনার মাসিক চক্রটি স্বাভাবিক গড় (২১–৩৫ দিন) থেকে কিছুটা ভিন্ন। অনিয়মিত চক্রের ক্ষেত্রে প্রাকৃতিক সুষম খাবার, মেথি/কালোজিরা ও পর্যাপ্ত বিশ্রামের দিকে নজর দিন।",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
-                            lineHeight = 16.sp
                         )
                     }
                 }
@@ -257,7 +256,6 @@ fun PregnancyMedicalDisclaimerFooter(
                     text = "বিশেষ দ্রষ্টব্য: এই অ্যাপের সকল তথ্য শুধুমাত্র প্রাকৃতিক জীবনযাপন ও স্বাস্থ্য সচেতনতার উদ্দেশ্যে প্রদান করা হয়েছে। মা ও শিশুর যেকোনো শারীরিক জটিলতায় অবশ্যই বিশেষজ্ঞ চিকিৎসকের পরামর্শ নিন।",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 18.sp
                 )
             }
         }
@@ -547,7 +545,6 @@ fun PregnancyProfileOnboardingView(
                                         text = "• টেস্টোস্টেরন ও ফার্টিলিটি বৃদ্ধির ৭টি কার্যকরী ট্রিকস\n• সুন্নাহ সুপারফুড তালিকা (কালোজিরা-মধু, ডুমুর ও জয়তুন)\n• প্রসব-পূর্ব ও প্রসব-পরবর্তী স্ত্রীর যত্ন ও বাবার দায়িত্ব\n• নেক সন্তান লাভের কুরআনি দোয়া ও সময়োপযোগী আমল",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        lineHeight = 20.sp
                                     )
                                 }
                             }
@@ -772,7 +769,6 @@ fun PregnancyProfileOnboardingView(
                                                     text = liveBabyAge.milestoneDetailBn,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    lineHeight = 16.sp
                                                 )
                                             }
                                         }
@@ -975,7 +971,6 @@ fun PregnancyProfileOnboardingView(
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                                     modifier = Modifier.padding(Spacing.md),
-                                                    lineHeight = 17.sp
                                                 )
                                             }
                                         }
@@ -1222,7 +1217,6 @@ private fun OnboardingStageOptionCard(
                     text = subtitleBn,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp
                 )
             }
             RadioButton(
@@ -1720,7 +1714,6 @@ fun MaleHealthTipCard(
                 text = tip.detailBn,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 19.sp
             )
 
             Surface(
