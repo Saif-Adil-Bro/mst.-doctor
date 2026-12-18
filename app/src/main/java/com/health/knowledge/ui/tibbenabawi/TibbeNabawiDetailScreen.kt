@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -57,7 +58,7 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.detail.FontSizeControlBar
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TibbeNabawiDetailScreen(
     postId: Int,
@@ -201,16 +202,23 @@ fun TibbeNabawiDetailScreen(
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                // ── Reader font-size and theme controls (shared with Detail) ──
-                item(key = "reader_controls", contentType = "reader_controls") {
-                    FontSizeControlBar(
-                        fontSizeSp = fontSizeSp,
-                        themeMode = themeMode,
-                        onDecrease = viewModel::decreaseFontSize,
-                        onIncrease = viewModel::increaseFontSize,
-                        onReset = viewModel::resetFontSize,
-                        onSelectTheme = viewModel::setThemeMode
-                    )
+                // ── Reader font-size and theme controls (sticky while scrolling)
+                stickyHeader(key = "reader_controls") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)) {
+                            FontSizeControlBar(
+                                fontSizeSp = fontSizeSp,
+                                themeMode = themeMode,
+                                onDecrease = viewModel::decreaseFontSize,
+                                onIncrease = viewModel::increaseFontSize,
+                                onReset = viewModel::resetFontSize,
+                                onSelectTheme = viewModel::setThemeMode
+                            )
+                        }
+                    }
                 }
 
                 // ── 1. Hero Header Card ──────────────────────────────

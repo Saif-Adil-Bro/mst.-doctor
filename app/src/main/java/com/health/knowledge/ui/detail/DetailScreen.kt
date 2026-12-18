@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,7 +71,7 @@ import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.RemoteImage
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun DetailScreen(
     articleId: Int,
@@ -303,17 +304,22 @@ fun DetailScreen(
                 contentPadding = PaddingValues(top = Spacing.lg, bottom = Spacing.xxl),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                // ── Font Size + Reading Theme Control Bar (A- / A+ / Light / Sepia / Dark)
-                item {
-                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                        FontSizeControlBar(
-                            fontSizeSp = fontSizeSp,
-                            themeMode = themeMode,
-                            onDecrease = viewModel::decreaseFontSize,
-                            onIncrease = viewModel::increaseFontSize,
-                            onReset = viewModel::resetFontSize,
-                            onSelectTheme = viewModel::setThemeMode
-                        )
+                // ── Font Size + Reading Theme Control Bar (sticky while scrolling)
+                stickyHeader(key = "reader_controls") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)) {
+                            FontSizeControlBar(
+                                fontSizeSp = fontSizeSp,
+                                themeMode = themeMode,
+                                onDecrease = viewModel::decreaseFontSize,
+                                onIncrease = viewModel::increaseFontSize,
+                                onReset = viewModel::resetFontSize,
+                                onSelectTheme = viewModel::setThemeMode
+                            )
+                        }
                     }
                 }
 
