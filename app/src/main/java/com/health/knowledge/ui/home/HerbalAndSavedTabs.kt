@@ -185,8 +185,7 @@ fun DailyHealthTipCard(
             ) {
                 if (article.medicines.isNotEmpty()) {
                     Text(
-                        ")}",
-                        text = "🌿 ${article.medicines.take(3).joinToString(",
+                        text = "🌿 ${article.medicines.take(3).joinToString(", ")}",
                         style = AppText.labelSmallSemi,
                         color = MaterialTheme.colorScheme.primary
                     )
