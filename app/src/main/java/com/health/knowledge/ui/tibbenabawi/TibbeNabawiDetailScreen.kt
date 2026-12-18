@@ -55,6 +55,7 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.detail.FontSizeControlBar
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -67,6 +68,8 @@ fun TibbeNabawiDetailScreen(
     val post by viewModel.post.collectAsState()
     val notFound by viewModel.notFound.collectAsState()
     val relatedPosts by viewModel.relatedPosts.collectAsState()
+    val fontSizeSp by viewModel.fontSizeSp.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
@@ -198,6 +201,18 @@ fun TibbeNabawiDetailScreen(
                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
+                // ── Reader font-size and theme controls (shared with Detail) ──
+                item(key = "reader_controls", contentType = "reader_controls") {
+                    FontSizeControlBar(
+                        fontSizeSp = fontSizeSp,
+                        themeMode = themeMode,
+                        onDecrease = viewModel::decreaseFontSize,
+                        onIncrease = viewModel::increaseFontSize,
+                        onReset = viewModel::resetFontSize,
+                        onSelectTheme = viewModel::setThemeMode
+                    )
+                }
+
                 // ── 1. Hero Header Card ──────────────────────────────
                 item(key = "hero_header", contentType = "hero_header") {
                 Card(
@@ -253,6 +268,8 @@ fun TibbeNabawiDetailScreen(
                             style = AppText.titleLarge,
                             text = currentPost.title,
                             fontFamily = SolaimanLipi,
+                            fontSize = (fontSizeSp + 4f).sp,
+                            lineHeight = ((fontSizeSp + 4f) * 1.35f).sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
@@ -374,6 +391,7 @@ fun TibbeNabawiDetailScreen(
                 }
 
                 // ── 3. Hadith & Detailed Explanation ─────────────────
+                if (currentPost.details.isNotBlank()) {
                 item(key = "hadith_details", contentType = "hadith_details") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -409,11 +427,12 @@ fun TibbeNabawiDetailScreen(
                         SelectionContainer {
                             SmartMultilingualBody(
                                 content = currentPost.details,
-                                fontSizeSp = 15f,
+                                fontSizeSp = fontSizeSp,
                                 textColor = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
+                }
                 }
                 }
 
@@ -447,7 +466,7 @@ fun TibbeNabawiDetailScreen(
                             SelectionContainer {
                                 SmartMultilingualBody(
                                     content = currentPost.usageInstructions,
-                                    fontSizeSp = 14f,
+                                    fontSizeSp = fontSizeSp,
                                     textColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
