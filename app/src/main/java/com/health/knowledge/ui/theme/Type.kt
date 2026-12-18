@@ -158,4 +158,8 @@ object AppText {
     val displayMedium = AppTypography.displayMedium
     val displayLarge = AppTypography.displayLarge
     val emojiLarge = AppTypography.displayLarge.copy(fontSize = 44.sp, lineHeight = 48.sp)
+    val arabicLarge = AppTypography.headlineLarge.copy(
+        fontFamily = FontFamily.Serif,
+        lineHeight = 35.2.sp
+    )
 }

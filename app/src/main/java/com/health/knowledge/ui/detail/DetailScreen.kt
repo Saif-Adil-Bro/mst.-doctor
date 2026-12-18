@@ -52,13 +52,22 @@ import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.components.SectionCard
 import com.health.knowledge.ui.home.TagChip
 import com.health.knowledge.ui.theme.SolaimanLipi
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.ArticleTextFormatter
 import com.health.knowledge.util.ShareCardGenerator
 import com.health.knowledge.util.SmartMultilingualBody
 import com.health.knowledge.util.UserPreferencesManager
 import kotlinx.coroutines.launch
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.appColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -151,11 +160,11 @@ fun DetailScreen(
             properties = DialogProperties(usePlatformDefaultWidth = false),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = Spacing.lg),
             icon = { Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("📤 পোস্ট শেয়ার করুন", fontWeight = FontWeight.Bold) },
+            title = { Text("📤 পোস্ট শেয়ার করুন", style = AppText.titleLarge) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     Text("আপনি কীভাবে এই স্বাস্থ্যতথ্যটি শেয়ার করতে চান?", style = MaterialTheme.typography.bodySmall)
 
                     Button(
@@ -168,7 +177,7 @@ fun DetailScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = ButtonShape
                     ) {
                         Icon(Icons.Default.Image, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -188,8 +197,8 @@ fun DetailScreen(
                             context.startActivity(Intent.createChooser(intent, "শেয়ার করুন"))
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder()
+                        shape = ButtonShape,
+                        border = appBorder()
                     ) {
                         Icon(Icons.Default.Description, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -226,7 +235,7 @@ fun DetailScreen(
                                 Icon(
                                     Icons.Default.PushPin,
                                     contentDescription = "পিন",
-                                    tint = if (art.isPinned) Color(0xFFFFD54F) else MaterialTheme.colorScheme.onPrimary
+                                    tint = if (art.isPinned) MaterialTheme.appColors.warning else MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                             IconButton(onClick = { showDeleteConfirm = true }) {
@@ -271,7 +280,7 @@ fun DetailScreen(
                     kotlinx.coroutines.delay(2000)
                     showCopied = false
                 }
-                Snackbar(modifier = Modifier.padding(16.dp)) {
+                Snackbar(modifier = Modifier.padding(Spacing.lg)) {
                     Text("টেক্সট কপি হয়েছে!")
                 }
             }
@@ -290,12 +299,12 @@ fun DetailScreen(
 
             LazyColumn(
                 modifier = Modifier.padding(paddingValues),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(top = Spacing.lg, bottom = Spacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
                 // ── Font Size + Reading Theme Control Bar (A- / A+ / Light / Sepia / Dark)
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         FontSizeControlBar(
                             fontSizeSp = fontSizeSp,
                             themeMode = themeMode,
@@ -310,10 +319,10 @@ fun DetailScreen(
                 // ── Cover Photo from CDN URL (Tap for Fullscreen Pinch-to-Zoom)
                 if (hasCdnImage) {
                     item {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                             Card(
-                                shape = RoundedCornerShape(16.dp),
-                                border = onePxBorder(),
+                                shape = CardShape,
+                                border = appBorder(),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -335,13 +344,13 @@ fun DetailScreen(
                                     )
                                     Surface(
                                         color = Color.Black.copy(alpha = 0.55f),
-                                        shape = RoundedCornerShape(20.dp),
+                                        shape = PillShape,
                                         modifier = Modifier
                                             .align(Alignment.BottomEnd)
-                                            .padding(10.dp)
+                                            .padding(Spacing.md)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Icon(
@@ -351,7 +360,7 @@ fun DetailScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(Modifier.width(4.dp))
-                                            Text("জুম করতে ট্যাপ করুন", color = Color.White, fontSize = 11.sp)
+                                            Text("জুম করতে ট্যাপ করুন", style = AppText.labelSmall, color = Color.White)
                                         }
                                     }
                                 }
@@ -362,14 +371,13 @@ fun DetailScreen(
 
                 // ── Selectable Title ─────────────────────────────────────────
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         SelectionContainer {
                             Text(
                                 text = art.title,
-                                fontFamily = SolaimanLipi,
+                                style = AppText.titleLarge,
                                 fontSize = (fontSizeSp + 4f).sp,
                                 lineHeight = ((fontSizeSp + 4f) * 1.35f).sp,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -378,15 +386,15 @@ fun DetailScreen(
 
                 // ── Meta info + Interactive Global Reaction & Verification ───
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
@@ -397,11 +405,11 @@ fun DetailScreen(
                                     if (art.isPinned) {
                                         Surface(
                                             color = MaterialTheme.colorScheme.primary,
-                                            shape = RoundedCornerShape(4.dp)
+                                            shape = BadgeShape
                                         ) {
                                             Text(
                                                 "📌 পিন করা",
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onPrimary
                                             )
@@ -409,20 +417,19 @@ fun DetailScreen(
                                     }
                                     Surface(
                                         color = if (art.isVerified) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = onePxBorder(
+                                        shape = CardShape,
+                                        border = appBorder(
                                             if (art.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                                             else MaterialTheme.colorScheme.outlineVariant
                                         ),
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(16.dp))
+                                            .clip(CardShape)
                                             .clickable { showVerifyPopup = true }
                                     ) {
                                         Text(
                                             "✅ পরীক্ষিত (${art.verifiedCount})",
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                            style = AppText.labelSmallSemi,
                                             color = if (art.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -430,27 +437,26 @@ fun DetailScreen(
 
                                 // Reaction Button (1 per IP, synced globally via Firestore)
                                 Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = if (art.isReacted) Color(0xFFFFEBEE) else MaterialTheme.colorScheme.surfaceVariant,
-                                    border = onePxBorder(
-                                        if (art.isReacted) Color(0xFFD32F2F).copy(alpha = 0.35f)
+                                    shape = PillShape,
+                                    color = if (art.isReacted) MaterialTheme.appColors.dangerContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    border = appBorder(
+                                        if (art.isReacted) MaterialTheme.appColors.danger.copy(alpha = 0.35f)
                                         else MaterialTheme.colorScheme.outlineVariant
                                     ),
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(20.dp))
+                                        .clip(PillShape)
                                         .clickable { viewModel.toggleReaction(art) }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(if (art.isReacted) "❤️" else "🤍", fontSize = 15.sp)
+                                        Text(if (art.isReacted) "❤️" else "🤍", style = AppText.bodyMedium)
                                         Spacer(Modifier.width(5.dp))
                                         Text(
                                             text = art.reactions.toString(),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = if (art.isReacted) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = if (art.isReacted) Color(0xFFD32F2F) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            style = if (art.isReacted) AppText.bodySmallBold else AppText.bodySmallSemi,
+                                            color = if (art.isReacted) MaterialTheme.appColors.danger else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -460,12 +466,12 @@ fun DetailScreen(
                             if (art.source.isNotBlank()) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = onePxBorder(),
+                                    shape = ControlShape,
+                                    border = appBorder(),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
@@ -478,8 +484,7 @@ fun DetailScreen(
                                         SelectionContainer {
                                             Text(
                                                 text = "📚 তথ্যসূত্র: ${art.source}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.Medium,
+                                                style = AppText.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                             )
                                         }
@@ -493,9 +498,9 @@ fun DetailScreen(
                 // ── Categories section ───────────────────────────────────────
                 if (art.categories.isNotEmpty()) {
                     item {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                             SectionCard(title = "🏷️ বিষয়বস্তু") {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                     items(art.categories) { cat ->
                                         TagChip(
                                             text = cat.replace("_", " "),
@@ -511,30 +516,30 @@ fun DetailScreen(
                 // ── Selectable Medicines / ingredients section (ইনলাইন ভেষজ উপাদান) ───────────────
                 if (art.medicines.isNotEmpty()) {
                     item {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                             SectionCard(title = "💊 উপাদান / ভেষজ") {
                                 SelectionContainer {
                                     FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         art.medicines.forEach { med ->
                                             Surface(
-                                                shape = RoundedCornerShape(8.dp),
+                                                shape = ControlShape,
                                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                                                border = onePxBorder()
+                                                border = appBorder()
                                             ) {
                                                 Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Text("🌿", fontSize = (fontSizeSp - 1f).coerceAtLeast(12f).sp)
                                                     Spacer(Modifier.width(4.dp))
                                                     Text(
                                                         text = med,
+                                                        style = AppText.bodyLarge,
                                                         fontSize = fontSizeSp.sp,
-                                                        fontWeight = FontWeight.Medium,
                                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                                     )
                                                 }
@@ -552,7 +557,7 @@ fun DetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RectangleShape,
-                        border = onePxBorder(),
+                        border = appBorder(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface
                         ),
@@ -561,8 +566,8 @@ fun DetailScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -571,17 +576,16 @@ fun DetailScreen(
                             ) {
                                 Text(
                                     text = "📝 বিস্তারিত সমাধান",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = AppText.titleMediumBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Surface(
                                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(6.dp)
+                                    shape = BadgeShape
                                 ) {
                                     Text(
                                         "টেক্সট সিলেক্ট করা যাবে",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
@@ -604,24 +608,24 @@ fun DetailScreen(
 
                 // ── Global User Verification Card ("পরীক্ষিত / কাজ হয়েছে") ────
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (art.isVerified) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface() else MaterialTheme.colorScheme.surface
                             ),
-                            border = onePxBorder(
+                            border = appBorder(
                                 if (art.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = CardShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(Spacing.lg),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.md)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -638,20 +642,18 @@ fun DetailScreen(
                                         Spacer(Modifier.width(8.dp))
                                         Text(
                                             text = "পরীক্ষিত ও ফলাফল যাচাই",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            style = AppText.bodyMediumBold,
                                             color = if (art.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                     Surface(
                                         color = MaterialTheme.colorScheme.primaryContainer,
-                                        shape = RoundedCornerShape(20.dp)
+                                        shape = PillShape
                                     ) {
                                         Text(
                                             text = "${art.verifiedCount} জন ভেরিফাই করেছেন",
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                                            style = AppText.labelSmallBold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
@@ -666,7 +668,7 @@ fun DetailScreen(
                                 Button(
                                     onClick = { showVerifyPopup = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = ButtonShape,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary
                                     )
@@ -678,12 +680,12 @@ fun DetailScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
+                                        style = AppText.titleLarge,
                                         text = if (art.isVerified) {
                                             "✅ আপনার পরীক্ষিত হিসেবে ভেরিফাইড (${art.verifiedCount})"
                                         } else {
                                             "☑️ পরীক্ষিত ভেরিফাই করুন (${art.verifiedCount})"
-                                        },
-                                        fontWeight = FontWeight.Bold
+                                        }
                                     )
                                 }
 
@@ -698,25 +700,23 @@ fun DetailScreen(
                                     )
                                     Text(
                                         text = "💬 ভেরিফাইকারী পাঠকদের অভিজ্ঞতা:",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = AppText.bodySmallSemi,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     withCommentsOrNames.forEach { entry ->
                                         Surface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = ControlShape,
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                            border = onePxBorder(),
+                                            border = appBorder(),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(
-                                                modifier = Modifier.padding(10.dp),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                modifier = Modifier.padding(Spacing.md),
+                                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                                             ) {
                                                 Text(
                                                     text = "✅ ${entry.name.ifBlank { "একজন পাঠক" }} (সত্যায়িত)",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
+                                                    style = AppText.labelSmallBold,
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
                                                 if (entry.comment.isNotBlank()) {
@@ -737,7 +737,7 @@ fun DetailScreen(
 
                 // ── Personal Note Section (ব্যক্তিগত নোট) ─────────────────────
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         PersonalNoteCard(
                             savedNote = art.userNote,
                             onSaveNote = { newNote ->
@@ -750,20 +750,20 @@ fun DetailScreen(
 
                 // ── Bottom Reaction & Image Card Share Bar ───────────────────
                 item {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f).solidOverSurface()
                             ),
-                            border = onePxBorder(),
+                            border = appBorder(),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = CompactCardShape
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    .padding(Spacing.lg),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.md)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -772,16 +772,15 @@ fun DetailScreen(
                                 ) {
                                     Text(
                                         text = "📌 লেখাটি উপকারী মনে হয়েছে?",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
+                                        style = AppText.labelLarge,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Button(
                                         onClick = { viewModel.toggleReaction(art) },
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (art.isReacted) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
+                                            containerColor = if (art.isReacted) MaterialTheme.appColors.danger else MaterialTheme.colorScheme.primary
                                         ),
-                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.xs)
                                     ) {
                                         Text(
                                             text = "${if (art.isReacted) "❤️" else "🤍"} ${art.reactions}"
@@ -798,8 +797,8 @@ fun DetailScreen(
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = onePxBorder()
+                                    shape = ControlShape,
+                                    border = appBorder()
                                 ) {
                                     Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -815,19 +814,18 @@ fun DetailScreen(
                     item {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
+                                    .padding(horizontal = Spacing.lg),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "🔗 সম্পর্কিত আরও স্বাস্থ্যতথ্য",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = AppText.titleMedium
                                 )
                                 Text(
                                     text = "👈 ডানে-বামে স্ক্রোল করুন 👉",
@@ -837,8 +835,8 @@ fun DetailScreen(
                             }
 
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(horizontal = Spacing.lg),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 items(relatedArticles, key = { it.id }) { rel ->
@@ -849,8 +847,8 @@ fun DetailScreen(
                                         modifier = Modifier
                                             .width(260.dp)
                                             .clickable { onRelatedArticleClick(rel.id) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = onePxBorder(),
+                                        shape = CompactCardShape,
+                                        border = appBorder(),
                                         colors = CardDefaults.cardColors(
                                             containerColor = MaterialTheme.colorScheme.surface
                                         ),
@@ -859,8 +857,8 @@ fun DetailScreen(
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                .padding(Spacing.md),
+                                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                                         ) {
                                             if (relHasImage) {
                                                 AsyncImage(
@@ -873,13 +871,12 @@ fun DetailScreen(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(110.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clip(ControlShape)
                                                 )
                                             }
                                             Text(
                                                 text = rel.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
+                                                style = AppText.titleSmall,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -887,9 +884,7 @@ fun DetailScreen(
                                                 Text(
                                                     text = "🌿 ${rel.medicines.take(2).joinToString(", ")}",
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             }
                                             Spacer(Modifier.height(4.dp))
@@ -900,9 +895,8 @@ fun DetailScreen(
                                             ) {
                                                 Text(
                                                     text = "বিস্তারিত দেখুন",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    fontWeight = FontWeight.Bold
+                                                    style = AppText.labelSmallBold,
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                                 Icon(
                                                     Icons.Default.ArrowForward,
@@ -925,7 +919,7 @@ fun DetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)
-                            .padding(24.dp),
+                            .padding(Spacing.xxl),
                         contentAlignment = Alignment.Center
                     ) {
                         ErrorState(
@@ -969,20 +963,20 @@ fun VerificationConsentDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            border = onePxBorder(),
+            shape = PillShape,
+            border = appBorder(),
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = Spacing.md)
                 .wrapContentHeight()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 // Header
                 Row(
@@ -994,14 +988,13 @@ fun VerificationConsentDialog(
                         Icon(
                             Icons.Default.Verified,
                             contentDescription = null,
-                            tint = Color(0xFF2E7D32),
+                            tint = MaterialTheme.appColors.success,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "পরীক্ষিত ও সত্যায়ন ফরম",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = AppText.titleMediumBold
                         )
                     }
                     IconButton(onClick = onDismiss, enabled = !isPublishing) {
@@ -1012,17 +1005,14 @@ fun VerificationConsentDialog(
                 // Post title preview
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = onePxBorder(),
+                    shape = ControlShape,
+                    border = appBorder(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "📌 \"${article.title}\"",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(10.dp)
+                        style = AppText.bodySmallSemi,
+                        modifier = Modifier.padding(Spacing.md)
                     )
                 }
 
@@ -1034,7 +1024,7 @@ fun VerificationConsentDialog(
                     placeholder = { Text("যেমন: মো. আব্দুল্লাহ") },
                     singleLine = true,
                     enabled = !isPublishing,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1045,7 +1035,7 @@ fun VerificationConsentDialog(
                     placeholder = { Text("যেমন: 017XXXXXXXX বা email@example.com") },
                     singleLine = true,
                     enabled = !isPublishing,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1057,27 +1047,27 @@ fun VerificationConsentDialog(
                     minLines = 2,
                     maxLines = 4,
                     enabled = !isPublishing,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 // Required Truthfulness Attestation Checkbox
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     color = if (isConsentChecked)
-                        Color(0xFFE8F5E9)
+                        MaterialTheme.colorScheme.primaryContainer
                     else
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    border = onePxBorder(
-                        if (isConsentChecked) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline
+                    border = appBorder(
+                        if (isConsentChecked) MaterialTheme.appColors.success else MaterialTheme.colorScheme.outline
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(ButtonShape)
                         .clickable(enabled = !isPublishing) { isConsentChecked = !isConsentChecked }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
@@ -1085,16 +1075,15 @@ fun VerificationConsentDialog(
                             onCheckedChange = { isConsentChecked = it },
                             enabled = !isPublishing,
                             colors = CheckboxDefaults.colors(
-                                checkedColor = Color(0xFF2E7D32)
+                                checkedColor = MaterialTheme.appColors.success
                             )
                         )
                         Spacer(Modifier.width(4.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "আমি সজ্ঞানে সত্যায়ন করছি যে এই সমাধানটি আমার নিজের পরীক্ষিত বা এর দ্বারা আমার কাজ হয়েছে এবং আমি সত্য বলছি। *",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isConsentChecked) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurface
+                                style = AppText.bodySmallSemi,
+                                color = if (isConsentChecked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
@@ -1109,7 +1098,7 @@ fun VerificationConsentDialog(
                 // Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (onRemoveVerification != null) {
@@ -1134,8 +1123,8 @@ fun VerificationConsentDialog(
                             onSubmit(name, contact, comment)
                         },
                         enabled = isConsentChecked && !isPublishing,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        shape = ButtonShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.appColors.success),
                         modifier = Modifier.weight(1f)
                     ) {
                         if (isPublishing) {
@@ -1149,7 +1138,7 @@ fun VerificationConsentDialog(
                         } else {
                             Icon(Icons.Default.Publish, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("প্রকাশ করুন (Publish)", fontWeight = FontWeight.Bold)
+                            Text("প্রকাশ করুন (Publish)", style = AppText.titleLarge)
                         }
                     }
                 }
@@ -1170,48 +1159,48 @@ fun PersonalNoteCard(
         if (!isEditing && savedNote.isNotBlank()) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(12.dp),
-                border = onePxBorder(),
+                shape = ButtonShape,
+                border = appBorder(),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(
                         text = savedNote,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(
                             onClick = { isEditing = true },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            border = onePxBorder(),
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
+                            border = appBorder(),
                             modifier = Modifier.height(32.dp)
                         ) {
                             Icon(Icons.Default.Edit, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("এডিট", fontSize = 12.sp)
+                            Text("এডিট", style = AppText.bodySmall)
                         }
                         TextButton(
                             onClick = {
                                 noteInput = ""
                                 onSaveNote("")
                             },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                             modifier = Modifier.height(32.dp)
                         ) {
-                            Text("মুছুন", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                            Text("মুছুন", style = AppText.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 OutlinedTextField(
                     value = noteInput,
                     onValueChange = { noteInput = it },
                     placeholder = { Text("এই আর্টিকেল সম্পর্কে আপনার নিজস্ব নোট বা অভিজ্ঞতা লিখে রাখুন...") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     minLines = 2,
                     maxLines = 5
                 )
@@ -1315,19 +1304,19 @@ fun FullscreenPhotoViewerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .padding(16.dp),
+                    .padding(Spacing.lg),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     color = Color.White.copy(alpha = 0.18f),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = PillShape
                 ) {
                     Text(
+                        style = AppText.bodySmall,
                         text = "পিঞ্চ বা ডাবল-ট্যাপ করে জুম করুন (${(scale * 100).toInt()}%)",
                         color = Color.White,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     )
                 }
 
@@ -1356,15 +1345,15 @@ fun FontSizeControlBar(
     val percent = ((fontSizeSp / UserPreferencesManager.DEFAULT_FONT_SIZE) * 100).toInt()
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(),
+        shape = CompactCardShape,
+        border = appBorder(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1381,13 +1370,12 @@ fun FontSizeControlBar(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "লেখার আকার ($percent%)",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium
+                        style = AppText.labelLarge
                     )
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledTonalIconButton(
@@ -1395,16 +1383,16 @@ fun FontSizeControlBar(
                         enabled = fontSizeSp > UserPreferencesManager.MIN_FONT_SIZE,
                         modifier = Modifier.size(32.dp)
                     ) {
-                        Text("A-", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("A-", style = AppText.bodySmallBold)
                     }
 
                     if (fontSizeSp != UserPreferencesManager.DEFAULT_FONT_SIZE) {
                         TextButton(
                             onClick = onReset,
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.xs, vertical = 0.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
-                            Text("রিসেট", fontSize = 12.sp)
+                            Text("রিসেট", style = AppText.bodySmall)
                         }
                     }
 
@@ -1413,7 +1401,7 @@ fun FontSizeControlBar(
                         enabled = fontSizeSp < UserPreferencesManager.MAX_FONT_SIZE,
                         modifier = Modifier.size(32.dp)
                     ) {
-                        Text("A+", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("A+", style = AppText.bodyMediumBold)
                     }
                 }
             }
@@ -1421,7 +1409,7 @@ fun FontSizeControlBar(
             // Reading Theme Selector Row (Light / Sepia / Dark)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -1438,19 +1426,18 @@ fun FontSizeControlBar(
                 themeChips.forEach { (mode, label) ->
                     val selected = themeMode == mode
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = ControlShape,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        border = if (selected) null else onePxBorder(),
+                        border = if (selected) null else appBorder(),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(ControlShape)
                             .clickable { onSelectTheme(mode) }
                     ) {
                         Text(
+                            style = if (selected) AppText.labelSmallBold else AppText.labelSmall,
                             text = label,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         )
                     }
                 }
