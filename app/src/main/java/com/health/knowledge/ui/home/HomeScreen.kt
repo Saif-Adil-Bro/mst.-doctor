@@ -56,6 +56,8 @@ import com.health.knowledge.domain.model.Article
 import com.health.knowledge.ui.detail.VerificationConsentDialog
 import com.health.knowledge.ui.habit.HomeHabitQuickMenuCard
 import com.health.knowledge.ui.home.components.*
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.theme.onePxBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.security.AdminLoginOutcome
@@ -421,15 +423,9 @@ fun HomeScreen(
                     showSearchBar = (activeTab == "home" || activeTab == "search")
                 )
             } else {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "সেভ ও নোট",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    },
+                AppTopBar(
+                    title = "সেভ ও নোট",
+                    style = AppTopBarStyle.Surface,
                     actions = {
                         IconButton(onClick = { showThemeDialog = true }) {
                             Icon(
@@ -438,10 +434,7 @@ fun HomeScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    }
                 )
             }
         },

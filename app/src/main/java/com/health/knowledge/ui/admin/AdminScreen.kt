@@ -30,6 +30,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.health.knowledge.domain.model.Article
 import com.health.knowledge.security.AdminPasswordPolicy
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.home.categories
 import com.health.knowledge.ui.theme.onePxBorder
 import com.health.knowledge.ui.theme.solidOverSurface
@@ -146,13 +148,10 @@ fun AdminScreen(
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(
-                    title = { Text("🛠️ অ্যাডমিন কন্ট্রোল প্যানেল", fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, null)
-                        }
-                    },
+                AppTopBar(
+                    title = "🛠️ অ্যাডমিন কন্ট্রোল প্যানেল",
+                    onBack = onBack,
+                    style = AppTopBarStyle.Primary,
                     actions = {
                         IconButton(
                             onClick = {
@@ -162,13 +161,7 @@ fun AdminScreen(
                         ) {
                             Icon(Icons.Default.Lock, contentDescription = "লক অ্যাডমিন")
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    }
                 )
 
                 ScrollableTabRow(

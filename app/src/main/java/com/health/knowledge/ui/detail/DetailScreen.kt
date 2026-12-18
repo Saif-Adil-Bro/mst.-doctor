@@ -43,6 +43,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.health.knowledge.domain.model.Article
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
+import com.health.knowledge.ui.components.DestructiveButton
+import com.health.knowledge.ui.components.ErrorState
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.SectionCard
 import com.health.knowledge.ui.home.TagChip
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.onePxBorder
@@ -111,34 +118,30 @@ fun DetailScreen(
     }
 
     if (showDeleteConfirm && article != null) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp),
-            title = { Text("পোস্ট ডিলিট নিশ্চিত করুন") },
-            text = { Text("আপনি কি নিশ্চিত যে এই পোস্টটি গ্লোবালি ডিলিট করতে চান?") },
+            title = "পোস্ট ডিলিট নিশ্চিত করুন",
             confirmButton = {
-                Button(
+                DestructiveButton(
                     onClick = {
                         showDeleteConfirm = false
                         viewModel.deleteArticle(article!!) {
                             Toast.makeText(context, "পোস্টটি গ্লোবালি ডিলিট করা হয়েছে", Toast.LENGTH_SHORT).show()
                             onBack()
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    }
                 ) {
                     Text("ডিলিট করুন")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
+                SecondaryButton(onClick = { showDeleteConfirm = false }) {
                     Text("বাতিল")
                 }
             }
-        )
+        ) {
+            Text("আপনি কি নিশ্চিত যে এই পোস্টটি গ্লোবালি ডিলিট করতে চান?")
+        }
     }
 
     if (showShareDialog && article != null) {
@@ -212,13 +215,10 @@ fun DetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("স্বাস্থ্যতথ্য", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, null)
-                    }
-                },
+            AppTopBar(
+                title = "স্বাস্থ্যতথ্য",
+                onBack = onBack,
+                style = AppTopBarStyle.Primary,
                 actions = {
                     article?.let { art ->
                         if (isAdminMode) {
@@ -262,13 +262,7 @@ fun DetailScreen(
                             Icon(Icons.Default.ContentCopy, "কপি")
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                }
             )
         },
         snackbarHost = {
@@ -934,26 +928,12 @@ fun DetailScreen(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text("📄", fontSize = 44.sp)
-                            Text(
-                                text = "পোস্টটি পাওয়া যায়নি",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "এই পোস্টটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Button(onClick = onBack) {
-                                Text("ফিরে যান")
-                            }
-                        }
+                        ErrorState(
+                            title = "পোস্টটি পাওয়া যায়নি",
+                            message = "এই পোস্টটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                            onRetry = onBack,
+                            retryLabel = "ফিরে যান"
+                        )
                     }
                 } else {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1475,22 +1455,6 @@ fun FontSizeControlBar(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        border = onePxBorder(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            content()
         }
     }
 }

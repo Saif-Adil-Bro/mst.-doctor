@@ -40,6 +40,9 @@ import com.health.knowledge.data.local.entity.TibbeNabawiEntity
 import com.health.knowledge.data.local.entity.TibbeQuote
 import com.health.knowledge.data.local.entity.formatPageRangeBn
 import com.health.knowledge.data.local.entity.parsedQuotes
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
+import com.health.knowledge.ui.components.ErrorState
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.onePxBorder
 import com.health.knowledge.ui.theme.solidOverSurface
@@ -102,19 +105,10 @@ fun TibbeNabawiDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "তিব্বে নববী পথ্য",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "পিছনে যান")
-                    }
-                },
+            AppTopBar(
+                title = "তিব্বে নববী পথ্য",
+                onBack = onBack,
+                style = AppTopBarStyle.Surface,
                 actions = {
                     post?.let { item ->
                         // Bookmark
@@ -148,10 +142,7 @@ fun TibbeNabawiDetailScreen(
                             Icon(Icons.Default.Share, contentDescription = "শেয়ার")
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                }
             )
         }
     ) { innerPadding ->
@@ -172,26 +163,12 @@ fun TibbeNabawiDetailScreen(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("📄", fontSize = 44.sp)
-                        Text(
-                            text = "পথ্যটি পাওয়া যায়নি",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(onClick = onBack) {
-                            Text("ফিরে যান")
-                        }
-                    }
+                    ErrorState(
+                        title = "পথ্যটি পাওয়া যায়নি",
+                        message = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                        onRetry = onBack,
+                        retryLabel = "ফিরে যান"
+                    )
                 }
             } else {
                 Box(
