@@ -46,9 +46,6 @@ import com.health.knowledge.habit.ReportPeriod
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.HealthNotificationHelper
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.max
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
@@ -58,6 +55,11 @@ import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.DestructiveButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +88,7 @@ fun HabitReminderScreen(
     var showEditorDialog by remember { mutableStateOf(false) }
     var editingHabit by remember { mutableStateOf<HabitEntity?>(null) }
     var habitToDelete by remember { mutableStateOf<HabitEntity?>(null) }
+    var showClearLogsConfirm by remember { mutableStateOf(false) }
 
     val dateStripItems = remember(habits, executionLogs, selectedDateMillis, nowMillis) {
         HabitDateAndReportEngine.buildDateStripItems(
@@ -190,6 +193,38 @@ fun HabitReminderScreen(
                 }
             }
         )
+    }
+
+    if (showClearLogsConfirm) {
+        AppDialog(
+            onDismissRequest = { showClearLogsConfirm = false },
+            title = "হ্যাবিট ইতিহাস মুছবেন?",
+            icon = {
+                Icon(
+                    Icons.Default.DeleteSweep,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            confirmButton = {
+                DestructiveButton(
+                    onClick = {
+                        showClearLogsConfirm = false
+                        viewModel.clearHistoryLogs()
+                        Toast.makeText(context, "ইতিহাস মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text("মুছে ফেলুন")
+                }
+            },
+            dismissButton = {
+                SecondaryButton(onClick = { showClearLogsConfirm = false }) {
+                    Text("বাতিল")
+                }
+            }
+        ) {
+            Text("আপনার সব হ্যাবিটের সম্পন্ন ও বাতিলের ইতিহাস মুছে যাবে। এই কাজটি ফিরিয়ে আনা যাবে না।")
+        }
     }
 
     Scaffold(
@@ -382,10 +417,7 @@ fun HabitReminderScreen(
                             isViewingToday = isViewingToday,
                             nowMillis = nowMillis,
                             onSelectPeriod = viewModel::selectReportPeriod,
-                            onClearLogs = {
-                                viewModel.clearHistoryLogs()
-                                Toast.makeText(context, "ইতিহাস মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show()
-                            }
+                            onClearLogs = { showClearLogsConfirm = true }
                         )
                     }
                 }
@@ -444,24 +476,19 @@ private fun ActiveHabitsDashboardTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(Spacing.xxxl),
+                .padding(Spacing.lg),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("⏰", style = AppText.emojiLarge)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "কোনো রুটিন নেই",
-                    style = AppText.titleMediumBold
-                )
-                Spacer(Modifier.height(14.dp))
-                FilledIconButton(
-                    onClick = onAddFirstHabit,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "যোগ করুন")
+            EmptyState(
+                emoji = "⏰",
+                title = "এখনো কোনো রুটিন যোগ করা হয়নি",
+                message = "প্রতিদিনের অভ্যাস ট্র্যাক করতে প্রথম রুটিন যোগ করুন।",
+                action = {
+                    PrimaryButton(onClick = onAddFirstHabit) {
+                        Text("প্রথম রুটিন যোগ করুন")
+                    }
                 }
-            }
+            )
         }
         return
     }
@@ -981,9 +1008,6 @@ private fun ExecutionLogsTabContent(
 ) {
     val habitsById = remember(habits) { habits.associateBy { it.id } }
     var statusFilter by remember { mutableStateOf("ALL") }
-    val dateFormatter = remember {
-        SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault())
-    }
 
     val filteredLogs = remember(periodReport.filteredLogs, statusFilter) {
         val base = periodReport.filteredLogs
@@ -1119,8 +1143,9 @@ private fun ExecutionLogsTabContent(
                                 style = AppText.bodyMediumBold,
                             )
                             val timeToShow = log.executedTime ?: log.scheduledTime
+                            val dateTextBn = "${HabitDateAndReportEngine.formatShortDateBn(timeToShow)}, ${HabitScheduleCalculator.formatMillisToBengaliTime(timeToShow)}"
                             Text(
-                                text = "$phaseLabel • ${dateFormatter.format(Date(timeToShow))}",
+                                text = "$phaseLabel • $dateTextBn",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
