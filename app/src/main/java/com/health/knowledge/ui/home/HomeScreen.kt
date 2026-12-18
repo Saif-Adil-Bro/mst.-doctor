@@ -80,6 +80,9 @@ import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.components.StatusBadge
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 val categories = listOf(
     "চোখ" to "👁️",
@@ -103,7 +106,7 @@ fun HomeScreen(
     onAdminClick: () -> Unit,
     onHabitReminderClick: () -> Unit = {},
     onPregnancyPlannerClick: () -> Unit = {},
-    onTibbeNabawiClick: () -> Unit = {},
+    onTibbeNabawiClick: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -144,6 +147,8 @@ fun HomeScreen(
     val tibbeCount by viewModel.tibbeCount.collectAsState()
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val herbalListState = rememberLazyListState()
     var showUserPostDialog by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
 
@@ -399,12 +404,15 @@ fun HomeScreen(
                     },
                     onFilterClick = {
                         if (isSearchTab) {
-                            viewModel.clearAdvancedFilters()
+                            scope.launch { herbalListState.animateScrollToItem(0) }
                         } else {
                             viewModel.onTabSelected("search")
                         }
                     },
                     onNotificationClick = { showThemeDialog = true },
+                    onDiscoverAdminClick = {
+                        if (isAdminMode) onAdminClick() else showPasswordDialog = true
+                    },
                     isAdminMode = isAdminMode,
                     onAdminManageClick = onAdminClick,
                     onAdminLockClick = {
@@ -491,6 +499,7 @@ fun HomeScreen(
                         onSelectHerb = viewModel::onSelectHerb,
                         onToggleMultiCategory = viewModel::onToggleMultiCategory,
                         onClearFilters = viewModel::clearAdvancedFilters,
+                        listState = herbalListState,
                         onArticleClick = onArticleClick,
                         onBookmarkToggle = { id, state -> viewModel.toggleBookmark(id, state) },
                         onReactionClick = { viewModel.toggleReaction(it) },
@@ -558,41 +567,7 @@ fun HomeScreen(
                                 contentPadding = PaddingValues(bottom = Spacing.huge)
                             ) {
                                 if (searchQuery.isBlank()) {
-                                    if (selectedCategory == null) {
-                                        // 1. Featured Daily Tip Card
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
-                                            }
-                                        }
-
-                                        // 2. Quick Access Cards (Two-column grid: হাদীস প্ল্যানার & প্রেগন্যান্সি)
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
-                                            )
-                                        }
-
-                                        // 3. Tibbe Nabawi Banner Card
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = onTibbeNabawiClick
-                                            )
-                                        }
-                                    }
-
-                                    // Category chips for selective filtering
+                                    // Category chips for selective filtering (moved to top so articles appear sooner)
                                     item(key = "category_chips", contentType = "header_chips") {
                                         CategoryChips(
                                             categories = categories,
@@ -670,7 +645,7 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                                                .clickable { onTibbeNabawiClick() }
+                                                .clickable { onTibbeNabawiClick(searchQuery) }
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
@@ -702,18 +677,113 @@ fun HomeScreen(
                                     }
                                 }
 
-                                if (articles.isEmpty() && searchQuery.isNotBlank()) {
+                                if (articles.isEmpty()) {
                                     item(key = "empty_state") {
+                                        val emptyTitle = when {
+                                            searchQuery.isNotBlank() -> "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি"
+                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
+                                            else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
+                                        }
                                         EmptyState(
                                             emoji = "🔍",
-                                            title = "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
-                                            message = "অন্য শব্দ বা বিভাগ বেছে দেখুন",
-                                            modifier = Modifier.fillMaxWidth()
+                                            title = emptyTitle,
+                                            message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            action = if (searchQuery.isNotBlank() || selectedCategory != null) {
+                                                {
+                                                    PrimaryButton(onClick = viewModel::clearSearch) {
+                                                        Text("ফিল্টার মুছুন")
+                                                    }
+                                                }
+                                            } else null
                                         )
                                     }
+                                    if (searchQuery.isBlank() && selectedCategory == null) {
+                                        dailyTipArticle?.let { tip ->
+                                            item(key = "daily_tip_card", contentType = "daily_tip") {
+                                                PremiumDailyTipCard(
+                                                    article = tip,
+                                                    reminderEnabled = dailyReminderEnabled,
+                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
+                                                    onReadClick = { onArticleClick(tip.id) },
+                                                    onNextTipClick = viewModel::nextDailyTip,
+                                                    onToggleReminder = { showThemeDialog = true }
+                                                )
+                                            }
+                                        }
+
+                                        item(key = "quick_access_cards", contentType = "quick_access") {
+                                            HomeQuickAccessCards(
+                                                activeHabitCount = activeHabitCount,
+                                                nextPostCountdownText = nextPostCountdownText,
+                                                onOpenHabitPlanner = onHabitReminderClick,
+                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                            )
+                                        }
+
+                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
+                                            TibbeNabawiBannerCard(
+                                                count = tibbeCount,
+                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                            )
+                                        }
+                                    }
                                 } else {
+                                    val showDiscoveryCards = searchQuery.isBlank() && selectedCategory == null
+                                    val firstArticles = if (showDiscoveryCards) displayedArticles.take(2) else displayedArticles
+                                    val remainingArticles = if (showDiscoveryCards) displayedArticles.drop(2) else emptyList()
+
                                     items(
-                                        items = displayedArticles,
+                                        items = firstArticles,
+                                        key = { it.id },
+                                        contentType = { "article_card" }
+                                    ) { article ->
+                                        ArticleCard(
+                                            article = article,
+                                            isAdminMode = isAdminMode,
+                                            onClick = { onArticleClick(article.id) },
+                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                            onReactionClick = { viewModel.toggleReaction(article) },
+                                            onVerifyClick = { articleToVerify = article },
+                                            onPinToggle = { viewModel.togglePin(article) },
+                                            onDeleteClick = { articleToDelete = article }
+                                        )
+                                    }
+
+                                    if (showDiscoveryCards) {
+                                        // Discovery cards moved below the first articles so content appears sooner
+                                        dailyTipArticle?.let { tip ->
+                                            item(key = "daily_tip_card", contentType = "daily_tip") {
+                                                PremiumDailyTipCard(
+                                                    article = tip,
+                                                    reminderEnabled = dailyReminderEnabled,
+                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
+                                                    onReadClick = { onArticleClick(tip.id) },
+                                                    onNextTipClick = viewModel::nextDailyTip,
+                                                    onToggleReminder = { showThemeDialog = true }
+                                                )
+                                            }
+                                        }
+
+                                        item(key = "quick_access_cards", contentType = "quick_access") {
+                                            HomeQuickAccessCards(
+                                                activeHabitCount = activeHabitCount,
+                                                nextPostCountdownText = nextPostCountdownText,
+                                                onOpenHabitPlanner = onHabitReminderClick,
+                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                            )
+                                        }
+
+                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
+                                            TibbeNabawiBannerCard(
+                                                count = tibbeCount,
+                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                            )
+                                        }
+                                    }
+
+                                    items(
+                                        items = remainingArticles,
                                         key = { it.id },
                                         contentType = { "article_card" }
                                     ) { article ->
