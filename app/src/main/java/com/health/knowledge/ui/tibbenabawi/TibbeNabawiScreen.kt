@@ -47,8 +47,14 @@ import com.health.knowledge.ui.theme.ControlShape
 fun TibbeNabawiScreen(
     onBack: () -> Unit,
     onPostClick: (Int) -> Unit,
+    initialQuery: String = "",
     viewModel: TibbeNabawiViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) {
+            viewModel.onSearchQueryChange(initialQuery)
+        }
+    }
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val onlyBookmarked by viewModel.onlyBookmarked.collectAsState()
