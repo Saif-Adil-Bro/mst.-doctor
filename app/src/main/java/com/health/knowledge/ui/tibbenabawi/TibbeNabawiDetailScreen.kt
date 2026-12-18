@@ -40,11 +40,21 @@ import com.health.knowledge.data.local.entity.TibbeNabawiEntity
 import com.health.knowledge.data.local.entity.TibbeQuote
 import com.health.knowledge.data.local.entity.formatPageRangeBn
 import com.health.knowledge.data.local.entity.parsedQuotes
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
+import com.health.knowledge.ui.components.ErrorState
 import com.health.knowledge.ui.theme.SolaimanLipi
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.ArabicStandaloneBlock
 import com.health.knowledge.util.SmartMultilingualBody
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -60,7 +70,7 @@ fun TibbeNabawiDetailScreen(
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
-    val emeraldPrimary = Color(0xFF1B6B46)
+    val emeraldPrimary = MaterialTheme.colorScheme.primary
 
     fun buildShareText(item: TibbeNabawiEntity): String {
         val sb = StringBuilder()
@@ -102,19 +112,10 @@ fun TibbeNabawiDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "তিব্বে নববী পথ্য",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "পিছনে যান")
-                    }
-                },
+            AppTopBar(
+                title = "তিব্বে নববী পথ্য",
+                onBack = onBack,
+                style = AppTopBarStyle.Surface,
                 actions = {
                     post?.let { item ->
                         // Bookmark
@@ -148,10 +149,7 @@ fun TibbeNabawiDetailScreen(
                             Icon(Icons.Default.Share, contentDescription = "শেয়ার")
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                }
             )
         }
     ) { innerPadding ->
@@ -169,29 +167,15 @@ fun TibbeNabawiDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(24.dp),
+                        .padding(Spacing.xxl),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("📄", fontSize = 44.sp)
-                        Text(
-                            text = "পথ্যটি পাওয়া যায়নি",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Button(onClick = onBack) {
-                            Text("ফিরে যান")
-                        }
-                    }
+                    ErrorState(
+                        title = "পথ্যটি পাওয়া যায়নি",
+                        message = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                        onRetry = onBack,
+                        retryLabel = "ফিরে যান"
+                    )
                 }
             } else {
                 Box(
@@ -211,24 +195,24 @@ fun TibbeNabawiDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
                 // ── 1. Hero Header Card ──────────────────────────────
                 item(key = "hero_header", contentType = "hero_header") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = CardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = emeraldPrimary.copy(alpha = 0.08f).solidOverSurface()
                     ),
-                    border = onePxBorder()
+                    border = appBorder()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(Spacing.xl),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         // Category & Page Tag
                         Row(
@@ -238,31 +222,27 @@ fun TibbeNabawiDetailScreen(
                         ) {
                             Surface(
                                 color = emeraldPrimary,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ControlShape
                             ) {
                                 Text(
+                                    style = AppText.bodySmallBold,
                                     text = currentPost.category,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                 )
                             }
 
                             if (currentPost.sourcePages.isNotBlank()) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.surface,
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = onePxBorder()
+                                    shape = ControlShape,
+                                    border = appBorder()
                                 ) {
                                     Text(
+                                        style = AppText.labelSmall,
                                         text = "📖 পৃষ্ঠা: ${formatPageRangeBn(currentPost.sourcePages)}",
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp,
-                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                     )
                                 }
                             }
@@ -270,19 +250,17 @@ fun TibbeNabawiDetailScreen(
 
                         // Title
                         Text(
+                            style = AppText.titleLarge,
                             text = currentPost.title,
                             fontFamily = SolaimanLipi,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 26.sp
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         // Arabic Name Hero Banner - Standalone Component with Middle-Center Alignment & RTL
                         if (!currentPost.arabicName.isNullOrBlank()) {
                             ArabicStandaloneBlock(
                                 arabicText = currentPost.arabicName,
-                                fontSize = 22.sp,
+                                fontSize = AppText.headlineLarge.fontSize,
                                 textColor = emeraldPrimary,
                                 backgroundColor = MaterialTheme.colorScheme.surface
                             )
@@ -295,22 +273,21 @@ fun TibbeNabawiDetailScreen(
                 item(key = "quick_specs", contentType = "quick_specs") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = onePxBorder()
+                    border = appBorder()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         Text(
+                            style = AppText.bodyMediumBold,
                             text = "🌱 মূল উপাদান ও চারিত্রিক বৈশিষ্ট্য",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
                             color = emeraldPrimary
                         )
 
@@ -318,57 +295,48 @@ fun TibbeNabawiDetailScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "উপাদান / খাদ্য",
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = currentPost.foodName.ifBlank { "সাধারণ" },
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = AppText.bodySmallSemi,
+                                    text = currentPost.foodName.ifBlank { "সাধারণ" }
                                 )
                             }
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "প্রকৃতি / মেজাজ",
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = currentPost.nature ?: "উল্লেখ নেই",
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = AppText.bodySmallSemi,
+                                    text = currentPost.nature ?: "উল্লেখ নেই"
                                 )
                             }
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "স্বাদ",
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = currentPost.taste ?: "উল্লেখ নেই",
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = AppText.bodySmallSemi,
+                                    text = currentPost.taste ?: "উল্লেখ নেই"
                                 )
                             }
                         }
@@ -377,29 +345,25 @@ fun TibbeNabawiDetailScreen(
                         if (diseasesList.isNotEmpty()) {
                             Spacer(Modifier.height(4.dp))
                             Text(
+                                style = AppText.labelMedium,
                                 text = "যেসব রোগের নিরাময়ে কার্যকর:",
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 diseasesList.forEach { trimmed ->
                                     Surface(
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = ControlShape
                                     ) {
                                         Text(
+                                            style = AppText.labelMedium,
                                             text = "• $trimmed",
-                                            fontSize = 12.sp,
-                                            lineHeight = 16.sp,
-                                            fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                         )
                                     }
                                 }
@@ -413,17 +377,17 @@ fun TibbeNabawiDetailScreen(
                 item(key = "hadith_details", contentType = "hadith_details") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = onePxBorder()
+                    border = appBorder()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -434,9 +398,8 @@ fun TibbeNabawiDetailScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
+                                style = AppText.bodyMediumBold,
                                 text = "হাদিস ও প্রামাণ্য বিবরণ",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
                                 color = emeraldPrimary
                             )
                         }
@@ -459,23 +422,22 @@ fun TibbeNabawiDetailScreen(
                     item(key = "usage_instructions", contentType = "usage_instructions") {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = CardShape,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f).solidOverSurface()
                         ),
-                        border = onePxBorder()
+                        border = appBorder()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
+                                    style = AppText.bodyMediumBold,
                                     text = "🧪 সেবন ও ব্যবহারবিধি",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                             }
@@ -498,35 +460,30 @@ fun TibbeNabawiDetailScreen(
                 item(key = "book_reference", contentType = "book_reference") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = onePxBorder()
+                    border = appBorder()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = "📚 রেফারেন্স তথ্যসূত্র:",
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            fontWeight = FontWeight.Bold,
                             color = emeraldPrimary
                         )
                         Text(
+                            style = AppText.bodySmall,
                             text = "গ্রন্থ: আত-তিব্বুন নববী (إكرام الطب النبوي) — ইমাম ইবনুল কাইয়্যিম আল-জাওযিয়্যাহ (রহিমাহুল্লাহ)",
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (currentPost.sourcePages.isNotBlank()) {
                             Text(
+                                style = AppText.bodySmallSemi,
                                 text = "মূল কিতাবের পৃষ্ঠা: ${formatPageRangeBn(currentPost.sourcePages)}",
-                                fontSize = 12.sp,
-                                lineHeight = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -537,18 +494,16 @@ fun TibbeNabawiDetailScreen(
                 // ── 6. Related Posts in Same Category ────────────────
                 if (relatedPosts.isNotEmpty()) {
                     item(key = "related_posts", contentType = "related_posts") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         Text(
+                            style = AppText.bodyMediumBold,
                             text = "এই ক্যাটাগরির আরও পথ্য ও চিকিৎসা",
-                            fontSize = 15.sp,
-                            lineHeight = 20.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(vertical = 4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                            contentPadding = PaddingValues(vertical = Spacing.xs)
                         ) {
                             items(relatedPosts, key = { it.id }) { item ->
                                 Card(
@@ -556,34 +511,29 @@ fun TibbeNabawiDetailScreen(
                                     modifier = Modifier
                                         .width(220.dp)
                                         .defaultMinSize(minHeight = 82.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = CompactCardShape,
                                     colors = CardDefaults.cardColors(
                                         containerColor = MaterialTheme.colorScheme.surface
                                     ),
-                                    border = onePxBorder()
+                                    border = appBorder()
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            .padding(Spacing.md),
+                                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                                     ) {
                                         Text(
+                                            style = AppText.bodySmallBold,
                                             text = item.title,
-                                            fontSize = 13.sp,
-                                            lineHeight = 18.sp,
-                                            fontWeight = FontWeight.Bold,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         if (item.foodName.isNotBlank()) {
                                             Text(
+                                                style = AppText.labelSmall,
                                                 text = "🌿 ${item.foodName}",
-                                                fontSize = 11.sp,
-                                                lineHeight = 15.sp,
-                                                color = emeraldPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                color = emeraldPrimary
                                             )
                                         }
                                     }
@@ -622,15 +572,15 @@ fun TibbeQuoteCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = CompactCardShape,
         color = cardBg,
-        border = BorderStroke(1.dp, borderCol),
+        border = appBorder(borderCol),
         tonalElevation = 1.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(Spacing.lg)
         ) {
             // Header: Type badge and Reference badge
             Row(
@@ -639,33 +589,25 @@ fun TibbeQuoteCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = BadgeShape,
                     color = badgeBg
                 ) {
                     Text(
                         text = "📜 ${quote.type.ifBlank { "হাদিস" }}",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = SolaimanLipi,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeTextColor
-                        ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        style = AppText.labelMediumBold.copy(color = badgeTextColor),
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                     )
                 }
 
                 if (quote.reference.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = BadgeShape,
                         color = refBadgeBg
                     ) {
                         Text(
                             text = "📖 ${quote.reference}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = SolaimanLipi,
-                                fontWeight = FontWeight.Medium,
-                                color = refTextColor
-                            ),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            style = AppText.labelSmall.copy(color = refTextColor),
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         )
                     }
                 }
@@ -679,12 +621,8 @@ fun TibbeQuoteCard(
                         text = quote.arabic,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
-                        style = TextStyle(
-                            fontFamily = FontFamily.Serif,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Bold,
+                        style = AppText.arabicLarge.copy(
                             color = arabicTextColor,
-                            lineHeight = 36.sp,
                             textDirection = TextDirection.Rtl
                         )
                     )
@@ -697,7 +635,7 @@ fun TibbeQuoteCard(
                 HorizontalDivider(
                     color = dividerColor,
                     thickness = 0.8.dp,
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    modifier = Modifier.padding(vertical = Spacing.xs)
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
@@ -706,21 +644,14 @@ fun TibbeQuoteCard(
                     ) {
                         Text(
                             text = "অনুবাদ: ",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SolaimanLipi,
-                                fontWeight = FontWeight.Bold,
-                                color = translationLabelColor,
-                                fontSize = 14.5.sp
+                            style = AppText.bodyMediumBold.copy(
+                                color = translationLabelColor
                             )
                         )
                         Text(
                             text = quote.translation,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = SolaimanLipi,
-                                fontWeight = FontWeight.Normal,
-                                color = translationTextColor,
-                                fontSize = 14.5.sp,
-                                lineHeight = 22.sp
+                            style = AppText.bodyMedium.copy(
+                                color = translationTextColor
                             ),
                             modifier = Modifier.weight(1f)
                         )

@@ -23,6 +23,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.health.knowledge.R
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.appColors
 
 /**
  * Community / Islamic Knowledge Banner Card
@@ -37,10 +41,10 @@ fun CommunityPostBanner(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(22.dp), spotColor = Color(0x2A000000)),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E2D1F))
+            .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
+            .shadow(elevation = 3.dp, shape = DialogShape, spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f)),
+        shape = DialogShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.appColors.brandDarker)
     ) {
         Box(
             modifier = Modifier
@@ -74,7 +78,7 @@ fun CommunityPostBanner(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(14.dp),
+                    .padding(Spacing.lg),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Motivational Quote with sparkles
@@ -83,12 +87,10 @@ fun CommunityPostBanner(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
+                        style = AppText.bodySmallBold,
                         text = "“জ্ঞান-হায়া, জ্ঞান হেফাজত হালাল জ্ঞান\nইসলামি জীবনকে করে আরও সুন্দর”",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         textAlign = TextAlign.Center,
-                        lineHeight = 17.sp,
                         letterSpacing = 0.2.sp
                     )
                 }
@@ -101,26 +103,25 @@ fun CommunityPostBanner(
                 ) {
                     Surface(
                         onClick = onPostClick,
-                        shape = RoundedCornerShape(24.dp),
-                        color = Color(0xFF006B3C),
+                        shape = DialogShape,
+                        color = MaterialTheme.colorScheme.primary,
                         shadowElevation = 4.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
+                                style = AppText.bodySmallBold,
                                 text = "পোস্ট করুন",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }

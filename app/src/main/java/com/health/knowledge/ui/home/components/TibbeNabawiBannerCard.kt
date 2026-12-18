@@ -18,7 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.PillShape
 
 /**
  * Tibbe Nabawi Horizontal Promotional Banner Card
@@ -30,59 +34,57 @@ fun TibbeNabawiBannerCard(
     onOpenTibbeNabawi: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emeraldPrimary = Color(0xFF006B3C)
-    val cardBg = Color(0xFFF1F8F3)
-    val borderColor = Color(0xFFC8E6C9)
+    val emeraldPrimary = MaterialTheme.colorScheme.primary
+    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    val borderColor = MaterialTheme.colorScheme.primaryContainer
 
     Card(
         onClick = onOpenTibbeNabawi,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        shape = PillShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = onePxBorder(borderColor),
+        border = appBorder(borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 // Botanical Leaf Box
                 Surface(
-                    color = Color(0xFFE0F2E9),
-                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CompactCardShape,
                     modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = "🌿", fontSize = 22.sp)
+                        Text(style = AppText.headlineLarge, text = "🌿")
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
+                        style = AppText.titleMediumBold,
                         text = "তিব্বে নববী",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.5.sp,
-                        color = Color(0xFF1F2937)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
+                        style = AppText.labelSmall,
                         text = "হাদীস ও সুন্নাহভিত্তিক স্বাস্থ্য, ভেষজ ও রোগের চিকিৎসা",
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
-                        color = Color(0xFF4B5563),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -91,7 +93,7 @@ fun TibbeNabawiBannerCard(
 
             // Right Arrow Button
             Surface(
-                color = Color(0xFFE0F2E9),
+                color = MaterialTheme.colorScheme.primaryContainer,
                 shape = CircleShape,
                 modifier = Modifier.size(32.dp)
             ) {

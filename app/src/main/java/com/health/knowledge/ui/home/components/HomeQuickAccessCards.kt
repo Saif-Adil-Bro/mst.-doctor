@@ -23,7 +23,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.health.knowledge.habit.HabitScheduleCalculator
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.appColors
 
 /**
  * Two-column responsive quick access cards:
@@ -41,8 +45,8 @@ fun HomeQuickAccessCards(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         // Left Card: হ্যাবিট প্ল্যানার
         Card(
@@ -50,15 +54,15 @@ fun HomeQuickAccessCards(
             modifier = Modifier
                 .weight(1f)
                 .height(98.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F8F3)),
-            border = onePxBorder(Color(0xFFC8E6C9)),
+            shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+            border = appBorder(MaterialTheme.colorScheme.primaryContainer),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
             ) {
                 // Top Row: Clock icon + Forward Arrow button
                 Row(
@@ -67,7 +71,7 @@ fun HomeQuickAccessCards(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        color = Color(0xFF006B3C),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = CircleShape,
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -75,14 +79,14 @@ fun HomeQuickAccessCards(
                             Icon(
                                 imageVector = Icons.Default.AlarmOn,
                                 contentDescription = "হ্যাবিট প্ল্যানার",
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onWarning,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
                     }
 
                     Surface(
-                        color = Color(0xFFE0F2E9),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shape = CircleShape,
                         modifier = Modifier.size(22.dp)
                     ) {
@@ -90,7 +94,7 @@ fun HomeQuickAccessCards(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "যান",
-                                tint = Color(0xFF006B3C),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -100,14 +104,11 @@ fun HomeQuickAccessCards(
                 Spacer(Modifier.weight(1f))
 
                 // Title and Subtitle grouped closely together without gap
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
+                        style = AppText.bodySmallBold,
                         text = "হ্যাবিট প্ল্যানার",
-                        color = Color(0xFF1F2937),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     val rawAlarmSubtitle = when {
@@ -119,21 +120,18 @@ fun HomeQuickAccessCards(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = null,
-                            tint = Color(0xFF006B3C),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(10.dp)
                         )
                         Text(
+                            style = AppText.labelSmallSemi,
                             text = alarmSubtitle,
-                            color = Color(0xFF006B3C),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                     }
@@ -147,9 +145,9 @@ fun HomeQuickAccessCards(
             modifier = Modifier
                 .weight(1f)
                 .height(98.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF2ED)),
-            border = onePxBorder(Color(0xFFFFD9CC)),
+            shape = CardShape,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.appColors.warningContainer),
+            border = appBorder(MaterialTheme.appColors.warningContainer),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -163,7 +161,7 @@ fun HomeQuickAccessCards(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm)
                 ) {
                     // Top Row: Pregnancy icon + Forward Arrow button
                     Row(
@@ -172,17 +170,17 @@ fun HomeQuickAccessCards(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            color = Color(0xFF004D2C),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             shape = CircleShape,
                             modifier = Modifier.size(28.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("🤰", fontSize = 15.sp)
+                                Text("🤰", style = AppText.bodyMedium)
                             }
                         }
 
                         Surface(
-                            color = Color(0xFFFFE0D6),
+                            color = MaterialTheme.appColors.warningContainer,
                             shape = CircleShape,
                             modifier = Modifier.size(22.dp)
                         ) {
@@ -190,7 +188,7 @@ fun HomeQuickAccessCards(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "যান",
-                                    tint = Color(0xFFD84315),
+                                    tint = MaterialTheme.appColors.warning,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -200,23 +198,17 @@ fun HomeQuickAccessCards(
                     Spacer(Modifier.weight(1f))
 
                     // Title and Subtitle grouped closely together without gap
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(
+                            style = AppText.bodySmallBold,
                             text = "প্রেগন্যান্সি",
-                            color = Color(0xFF1F2937),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         Text(
+                            style = AppText.labelSmall,
                             text = "আগে ও পরে",
-                            color = Color(0xFF6B7280),
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -236,7 +228,7 @@ private fun MotherChildWatermark(modifier: Modifier = Modifier) {
 
         // Mother head
         drawCircle(
-            color = Color(0xFFD84315).copy(alpha = 0.12f),
+            color = MaterialTheme.appColors.warning.copy(alpha = 0.12f),
             radius = w * 0.18f,
             center = androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.35f)
         )
@@ -256,11 +248,11 @@ private fun MotherChildWatermark(modifier: Modifier = Modifier) {
             )
             close()
         }
-        drawPath(motherBody, color = Color(0xFFD84315).copy(alpha = 0.10f))
+        drawPath(motherBody, color = MaterialTheme.appColors.warning.copy(alpha = 0.10f))
 
         // Baby head
         drawCircle(
-            color = Color(0xFFD84315).copy(alpha = 0.12f),
+            color = MaterialTheme.appColors.warning.copy(alpha = 0.12f),
             radius = w * 0.11f,
             center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.62f)
         )

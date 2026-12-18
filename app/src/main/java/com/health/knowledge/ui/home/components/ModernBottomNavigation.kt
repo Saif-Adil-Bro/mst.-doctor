@@ -28,7 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.CardShape
 
 /**
  * Modern Bottom Navigation Bar with 3 destinations:
@@ -53,14 +56,14 @@ fun ModernHomeBottomNavigation(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .defaultMinSize(minHeight = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -127,7 +130,7 @@ private fun BottomNavItem(
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = 56.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(CardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -142,9 +145,9 @@ private fun BottomNavItem(
             // Active Pill Indicator behind Icon
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(CardShape)
                     .background(if (isSelected) pillColor else Color.Transparent)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -158,11 +161,10 @@ private fun BottomNavItem(
             Spacer(Modifier.height(2.dp))
 
             Text(
+                style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                 text = label,
                 color = iconColor,
-                fontSize = 11.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
