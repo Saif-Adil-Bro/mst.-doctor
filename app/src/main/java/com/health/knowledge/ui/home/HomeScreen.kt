@@ -438,9 +438,6 @@ fun HomeScreen(
                         }
                     },
                     onNotificationClick = { showThemeDialog = true },
-                    onDiscoverAdminClick = {
-                        if (isAdminMode) onAdminClick() else showPasswordDialog = true
-                    },
                     isAdminMode = isAdminMode,
                     onAdminManageClick = onAdminClick,
                     onAdminLockClick = {
@@ -1464,7 +1461,7 @@ fun ArticleCard(
                 else -> MaterialTheme.colorScheme.outlineVariant
             }
         ),
-        shape = PillShape,
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = when {
                 article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f).solidOverSurface()
@@ -1938,7 +1935,7 @@ fun UserSubmitPostDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = PillShape,
+            shape = DialogShape,
             border = appBorder(),
             modifier = Modifier
                 .fillMaxWidth()

@@ -44,7 +44,6 @@ import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.appColors
-import androidx.compose.material.icons.filled.MoreVert
 
 /**
  * Premium Dark Emerald Green Islamic Header with watermark arch,
@@ -59,7 +58,6 @@ fun HomePremiumHeader(
     onClearSearch: () -> Unit,
     onFilterClick: () -> Unit,
     onNotificationClick: () -> Unit,
-    onDiscoverAdminClick: () -> Unit = {},
     isAdminMode: Boolean,
     onAdminManageClick: () -> Unit,
     onAdminLockClick: () -> Unit,
@@ -151,7 +149,7 @@ fun HomePremiumHeader(
                         Text(
                             style = AppText.bodySmall,
                             text = "$totalCount টি স্বাস্থ্যতথ্য • অফলাইন ও অনলাইন",
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -206,38 +204,6 @@ fun HomePremiumHeader(
                             tint = MaterialTheme.appColors.onBrand,
                             modifier = Modifier.size(20.dp)
                         )
-                    }
-
-                    // Discoverable overflow menu entry for Admin panel (5-tap gesture stays active)
-                    Box {
-                        var showOverflowMenu by remember { mutableStateOf(false) }
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.22f), CircleShape)
-                                .clickable { showOverflowMenu = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "আরও অপশন",
-                                tint = MaterialTheme.appColors.onBrand,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showOverflowMenu,
-                            onDismissRequest = { showOverflowMenu = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("অ্যাডমিন প্যানেল", style = AppText.bodyMedium) },
-                                leadingIcon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null) },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    onDiscoverAdminClick()
-                                }
-                            )
-                        }
                     }
                 }
             }

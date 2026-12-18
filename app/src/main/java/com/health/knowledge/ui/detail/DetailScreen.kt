@@ -64,6 +64,7 @@ import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
@@ -961,7 +962,7 @@ fun VerificationConsentDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = PillShape,
+            shape = DialogShape,
             border = appBorder(),
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier

@@ -34,7 +34,6 @@ import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
-import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.Radius
 
 /**
@@ -81,7 +80,7 @@ fun PremiumDailyTipCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-        shape = PillShape,
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
         border = appBorder(borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
