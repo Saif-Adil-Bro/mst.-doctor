@@ -1516,7 +1516,7 @@ fun ArticleCard(
                         if (isAdminMode) {
                             IconButton(
                                 onClick = onPinToggle,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.PushPin,
@@ -1527,7 +1527,7 @@ fun ArticleCard(
                             }
                             IconButton(
                                 onClick = onDeleteClick,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.DeleteOutline,
@@ -1539,7 +1539,7 @@ fun ArticleCard(
                         }
                         IconButton(
                             onClick = onBookmarkToggle,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 if (article.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,

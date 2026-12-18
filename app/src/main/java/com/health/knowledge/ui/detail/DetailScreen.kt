@@ -1370,7 +1370,7 @@ fun FontSizeControlBar(
                     FilledTonalIconButton(
                         onClick = onDecrease,
                         enabled = fontSizeSp > UserPreferencesManager.MIN_FONT_SIZE,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Text("A-", style = AppText.bodySmallBold)
                     }
@@ -1388,7 +1388,7 @@ fun FontSizeControlBar(
                     FilledTonalIconButton(
                         onClick = onIncrease,
                         enabled = fontSizeSp < UserPreferencesManager.MAX_FONT_SIZE,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Text("A+", style = AppText.bodyMediumBold)
                     }

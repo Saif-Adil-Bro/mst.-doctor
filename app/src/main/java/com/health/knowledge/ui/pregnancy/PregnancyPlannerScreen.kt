@@ -559,7 +559,7 @@ fun PregnancyPlannerScreen(
                                     color = MaterialTheme.appColors.warningContainer,
                                     shape = CircleShape,
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .testTag("pregnancy_admin_add_post_top_button")
                                         .clickable { showAdminAddPostDialog = true }
                                 ) {
@@ -579,7 +579,7 @@ fun PregnancyPlannerScreen(
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .testTag("pregnancy_activity_report_button")
                                     .clickable { showActivityReportDialog = true }
                             ) {
@@ -597,7 +597,7 @@ fun PregnancyPlannerScreen(
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .testTag("pregnancy_profile_edit_button")
                                     .clickable { viewModel.startEditingSettings() }
                             ) {
@@ -616,7 +616,7 @@ fun PregnancyPlannerScreen(
                                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                     shape = CircleShape,
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .testTag("pregnancy_calendar_button")
                                         .clickable { openStartDatePicker() }
                                 ) {
@@ -2886,7 +2886,7 @@ internal fun PregnancyPostsHeaderBar(
                 FilledTonalIconButton(
                     onClick = onRefresh,
                     enabled = !isRefreshing,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     if (isRefreshing) {
                         CircularProgressIndicator(
@@ -3635,7 +3635,7 @@ internal fun PregnancyQuoteCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     FilledTonalIconButton(
                         onClick = onSpeakQuote,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = if (isSpeaking) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                             contentColor = if (isSpeaking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -3649,7 +3649,7 @@ internal fun PregnancyQuoteCard(
                     }
                     FilledTonalIconButton(
                         onClick = onNextQuote,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.Refresh,
@@ -3794,7 +3794,7 @@ internal fun IslamicPregnancyAmalCard(
                 // Pure Icon Button for Voice
                 FilledTonalIconButton(
                     onClick = onSpeakClick,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
