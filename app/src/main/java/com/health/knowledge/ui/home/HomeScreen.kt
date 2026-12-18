@@ -614,8 +614,39 @@ fun HomeScreen(
                                         }
                                     }
                                 }
+                                if (searchQuery.isBlank() && selectedCategory == null) {
+                                    dailyTipArticle?.let { tip ->
+                                        item(key = "daily_tip_card", contentType = "daily_tip") {
+                                            PremiumDailyTipCard(
+                                                article = tip,
+                                                reminderEnabled = dailyReminderEnabled,
+                                                reminderTimeText = viewModel.getFormattedReminderTime(),
+                                                onReadClick = { onArticleClick(tip.id) },
+                                                onNextTipClick = viewModel::nextDailyTip,
+                                                onToggleReminder = { showThemeDialog = true }
+                                            )
+                                        }
+                                    }
+
+                                    item(key = "quick_access_cards", contentType = "quick_access") {
+                                        HomeQuickAccessCards(
+                                            activeHabitCount = activeHabitCount,
+                                            nextPostCountdownText = nextPostCountdownText,
+                                            onOpenHabitPlanner = onHabitReminderClick,
+                                            onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                        )
+                                    }
+
+                                    item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
+                                        TibbeNabawiBannerCard(
+                                            count = tibbeCount,
+                                            onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                        )
+                                    }
+                                }
+
                                 if (searchQuery.isBlank()) {
-                                    // Category chips for selective filtering (moved to top so articles appear sooner)
+                                    // Category chips for selective filtering
                                     item(key = "category_chips", contentType = "header_chips") {
                                         CategoryChips(
                                             categories = categories,
@@ -746,92 +777,9 @@ fun HomeScreen(
                                             } else null
                                         )
                                     }
-                                    if (searchQuery.isBlank() && selectedCategory == null) {
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
-                                            }
-                                        }
-
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
-                                            )
-                                        }
-
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
-                                            )
-                                        }
-                                    }
                                 } else {
-                                    val showDiscoveryCards = searchQuery.isBlank() && selectedCategory == null
-                                    val firstArticles = if (showDiscoveryCards) displayedArticles.take(2) else displayedArticles
-                                    val remainingArticles = if (showDiscoveryCards) displayedArticles.drop(2) else emptyList()
-
                                     items(
-                                        items = firstArticles,
-                                        key = { it.id },
-                                        contentType = { "article_card" }
-                                    ) { article ->
-                                        ArticleCard(
-                                            article = article,
-                                            isAdminMode = isAdminMode,
-                                            onClick = { onArticleClick(article.id) },
-                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                            onReactionClick = { viewModel.toggleReaction(article) },
-                                            onVerifyClick = { articleToVerify = article },
-                                            onPinToggle = { viewModel.togglePin(article) },
-                                            onDeleteClick = { articleToDelete = article }
-                                        )
-                                    }
-
-                                    if (showDiscoveryCards) {
-                                        // Discovery cards moved below the first articles so content appears sooner
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
-                                            }
-                                        }
-
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
-                                            )
-                                        }
-
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
-                                            )
-                                        }
-                                    }
-
-                                    items(
-                                        items = remainingArticles,
+                                        items = displayedArticles,
                                         key = { it.id },
                                         contentType = { "article_card" }
                                     ) { article ->
