@@ -172,7 +172,7 @@ private fun BottomNavItem(
                 style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                 text = label,
                 color = iconColor,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
