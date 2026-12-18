@@ -371,6 +371,7 @@ fun ModernHomeSearchBar(
  */
 @Composable
 fun IslamicArchWatermark(modifier: Modifier = Modifier) {
+    val onBrand = MaterialTheme.appColors.onBrand
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
@@ -413,13 +414,13 @@ fun IslamicArchWatermark(modifier: Modifier = Modifier) {
 
         drawPath(
             path = archPath,
-            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.06f),
+            color = onBrand.copy(alpha = 0.06f),
             style = Stroke(width = 2.dp.toPx())
         )
 
         drawPath(
             path = innerArch,
-            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.04f)
+            color = onBrand.copy(alpha = 0.04f)
         )
     }
 }

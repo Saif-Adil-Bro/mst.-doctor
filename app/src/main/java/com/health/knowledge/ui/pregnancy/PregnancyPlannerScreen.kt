@@ -59,7 +59,6 @@ import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.lazy.stickyHeader
 import com.health.knowledge.ui.components.AppDialog
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
