@@ -50,6 +50,15 @@ import com.health.knowledge.ui.theme.badgeShape
 import com.health.knowledge.ui.theme.buttonShape
 import com.health.knowledge.ui.theme.cardShape
 import com.health.knowledge.ui.theme.dialogShape
+import androidx.compose.foundation.shape.RectangleShape
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 
 enum class AppTopBarStyle { Gradient, Surface, Primary }
 
@@ -396,4 +405,55 @@ fun DestructiveButton(
         ),
         content = content
     )
+}
+
+/** Remote image with fixed-slot themed placeholder, loading and error states. */
+@Composable
+fun RemoteImage(
+    url: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    shape: Shape = RectangleShape
+) {
+    val context = LocalContext.current
+    val request = remember(url) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(true)
+            .build()
+    }
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = contentScale,
+        modifier = modifier.clip(shape),
+        loading = { RemoteImagePlaceholder(isLoading = true) },
+        error = { RemoteImagePlaceholder(isLoading = false) }
+    )
+}
+
+@Composable
+private fun RemoteImagePlaceholder(isLoading: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(28.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = "ইমেজ লোড হয়নি",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+    }
 }
