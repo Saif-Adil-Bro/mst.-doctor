@@ -28,7 +28,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.health.knowledge.R
 import com.health.knowledge.domain.model.Article
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.PillShape
 
 /**
  * Featured Daily Health / Tibbe Nabawi Tip Card
@@ -66,23 +72,23 @@ fun PremiumDailyTipCard(
         "বিস্তারিত পড়ুন →"
     }
 
-    val cardBg = Color(0xFFF1F8F3) // Soft mint/cream background
-    val borderColor = Color(0xFFC8E6C9)
+    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) // Soft mint/cream background
+    val borderColor = MaterialTheme.colorScheme.primaryContainer
 
     Card(
         onClick = onReadClick,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(20.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        shape = PillShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = onePxBorder(borderColor),
+        border = appBorder(borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(Spacing.md)
         ) {
             // Badges Row
             Row(
@@ -92,40 +98,38 @@ fun PremiumDailyTipCard(
             ) {
                 // Left Badge: তিব্বে নববী টিপস
                 Surface(
-                    color = Color(0xFF006B3C),
-                    shape = RoundedCornerShape(16.dp)
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = CardShape
                 ) {
                     Text(
+                        style = AppText.labelSmallBold,
                         text = badgeTitle,
-                        color = Color.White,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                     )
                 }
 
                 // Right Badge: সময় (e.g. সকাল ০৮:০০ (AM))
                 Surface(
-                    color = Color(0xFFE0F2E9),
-                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CardShape,
                     modifier = Modifier.clickable(onClick = onToggleReminder)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Icon(
                             imageVector = if (reminderEnabled) Icons.Default.NotificationsActive else Icons.Default.CalendarToday,
                             contentDescription = null,
-                            tint = Color(0xFF006B3C),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(11.dp)
                         )
                         Text(
+                            style = AppText.labelSmallBold,
                             text = formattedTime,
-                            color = Color(0xFF006B3C),
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -136,23 +140,21 @@ fun PremiumDailyTipCard(
             // Content + Image Split Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Left Column: Headline & Herb + CTA Row
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     // Headline
                     Text(
+                        style = AppText.bodyMediumBold,
                         text = article.title,
-                        color = Color(0xFF004D2C),
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        lineHeight = 18.sp
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     // Compact Herb Tag + CTA in one row
@@ -162,29 +164,25 @@ fun PremiumDailyTipCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
+                            style = AppText.labelSmallSemi,
                             text = "🌱 $ingredientText",
-                            color = Color(0xFF2E8B57),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
                         Spacer(Modifier.width(6.dp))
 
                         Surface(
-                            color = Color(0xFFE0F2E9),
-                            shape = RoundedCornerShape(12.dp),
-                            border = onePxBorder(Color(0xFFB8DEC5)),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = ButtonShape,
+                            border = appBorder(MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.clickable(onClick = onReadClick)
                         ) {
                             Text(
+                                style = AppText.labelSmallBold,
                                 text = "বিস্তারিত →",
-                                color = Color(0xFF006B3C),
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                             )
                         }
                     }
@@ -194,9 +192,9 @@ fun PremiumDailyTipCard(
                 Box(
                     modifier = Modifier
                         .size(width = 68.dp, height = 68.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .border(onePxBorder(Color(0xFFB8DEC5)), RoundedCornerShape(14.dp)),
+                        .clip(CompactCardShape)
+                        .background(MaterialTheme.colorScheme.onPrimary)
+                        .border(appBorder(MaterialTheme.colorScheme.outlineVariant), CompactCardShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (article.photoPath.isNotBlank()) {
@@ -227,7 +225,7 @@ fun PremiumDailyTipCard(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "পরবর্তী টিপস",
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(15.dp)
                         )
                     }

@@ -14,7 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.PillShape
 
 /**
  * Section Heading + Modern Sort Chips (✨ নতুন, 🔥 জনপ্রিয়, 🏆 পুরাতন)
@@ -26,32 +29,28 @@ fun HealthArticlesSectionHeader(
     onSortChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emeraldPrimary = Color(0xFF006B3C)
+    val emeraldPrimary = MaterialTheme.colorScheme.primary
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Section Title with weight to prevent pushing chips off screen on 360dp devices
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
+            style = AppText.bodyMediumBold,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 15.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f, fill = false)
-                .padding(end = 8.dp)
+                .padding(end = Spacing.sm)
         )
 
         // Filter / Sort Chips
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val sortOptions = listOf(
@@ -65,22 +64,21 @@ fun HealthArticlesSectionHeader(
 
                 Surface(
                     onClick = { onSortChange(key) },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = PillShape,
                     color = if (isSelected) emeraldPrimary else MaterialTheme.colorScheme.surface,
-                    border = if (isSelected) null else onePxBorder(MaterialTheme.colorScheme.outlineVariant),
+                    border = if (isSelected) null else appBorder(MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.height(30.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        Text(text = emoji, fontSize = 11.sp)
+                        Text(style = AppText.labelSmall, text = emoji)
                         Text(
+                            style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                             text = label,
-                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

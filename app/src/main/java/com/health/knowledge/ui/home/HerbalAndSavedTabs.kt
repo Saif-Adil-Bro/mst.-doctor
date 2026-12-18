@@ -30,13 +30,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.health.knowledge.domain.model.Article
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.appColors
 
 @Composable
 fun DailyHealthTipCard(
@@ -50,38 +58,37 @@ fun DailyHealthTipCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
             .clickable(onClick = onReadClick),
-        shape = RoundedCornerShape(18.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        shape = CardShape,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f).solidOverSurface()
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(Spacing.lg)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val isTibbe = article.id < 0 || article.categories.contains("তিব্বে নববী")
-                val badgeColor = if (isTibbe) Color(0xFF1B6B46) else MaterialTheme.colorScheme.primary
+                val badgeColor = if (isTibbe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
                 val badgeText = if (isTibbe) "🌿 আজকের তিব্বে নববী টিপস" else "💡 আজকের স্বাস্থ্য টিপস"
 
                 Surface(
                     color = badgeColor,
-                    shape = RoundedCornerShape(20.dp)
+                    shape = PillShape
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             badgeText,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            style = AppText.bodySmallBold,
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -90,13 +97,13 @@ fun DailyHealthTipCard(
                     if (reminderEnabled && reminderTimeText.isNotBlank()) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(ButtonShape)
                                 .clickable(onClick = onToggleReminder)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -107,10 +114,9 @@ fun DailyHealthTipCard(
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
+                                    style = AppText.labelSmallBold,
                                     text = reminderTimeText,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -146,8 +152,7 @@ fun DailyHealthTipCard(
 
             Text(
                 text = article.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = AppText.titleMediumBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -172,9 +177,9 @@ fun DailyHealthTipCard(
             ) {
                 if (article.medicines.isNotEmpty()) {
                     Text(
-                        text = "🌿 ${article.medicines.take(3).joinToString(", ")}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        ")}",
+                        text = "🌿 ${article.medicines.take(3).joinToString(",
+                        style = AppText.labelSmallSemi,
                         color = MaterialTheme.colorScheme.primary
                     )
                 } else {
@@ -182,8 +187,7 @@ fun DailyHealthTipCard(
                 }
                 Text(
                     text = "বিস্তারিত পড়ুন →",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = AppText.bodySmallBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -200,7 +204,7 @@ fun SortAndResultsHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -214,7 +218,7 @@ fun SortAndResultsHeader(
                 modifier = Modifier.weight(1f)
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 SortChipItem(
                     label = "✨ নতুন",
                     selected = sortOrder == UserPreferencesManager.SORT_NEWEST,
@@ -242,19 +246,18 @@ private fun SortChipItem(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        border = if (selected) null else onePxBorder(MaterialTheme.colorScheme.outlineVariant),
+        shape = CompactCardShape,
+        border = if (selected) null else appBorder(MaterialTheme.colorScheme.outlineVariant),
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(CompactCardShape)
             .clickable(onClick = onClick)
     ) {
         Text(
+            style = if (selected) AppText.labelSmallBold else AppText.labelSmall,
             text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
         )
     }
 }
@@ -301,18 +304,18 @@ fun ThemeAndReminderDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp),
-        shape = RoundedCornerShape(20.dp),
+            .padding(horizontal = Spacing.md),
+        shape = PillShape,
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         icon = { Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("🎨 রিডিং থিম ও রিমাইন্ডার", fontWeight = FontWeight.Bold) },
+        title = { Text("🎨 রিডিং থিম ও রিমাইন্ডার", style = AppText.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Text("আপনার চোখের আরামের জন্য পছন্দের রিডিং মোড বেছে নিন:", style = MaterialTheme.typography.bodySmall)
 
@@ -326,26 +329,26 @@ fun ThemeAndReminderDialog(
                 themes.forEach { (mode, title, subtitle) ->
                     val isSelected = currentThemeMode == mode
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ButtonShape,
                         color = if (isSelected)
                             MaterialTheme.colorScheme.primaryContainer.solidOverSurface()
                         else
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f).solidOverSurface(),
-                        border = onePxBorder(
+                        border = appBorder(
                             if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(ButtonShape)
                             .clickable { onSelectTheme(mode) }
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                Text(title, style = AppText.titleSmall)
                                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             RadioButton(selected = isSelected, onClick = { onSelectTheme(mode) })
@@ -361,7 +364,7 @@ fun ThemeAndReminderDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("🔔 দৈনিক স্বাস্থ্য টিপস রিমাইন্ডার", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                        Text("🔔 দৈনিক স্বাস্থ্য টিপস রিমাইন্ডার", style = AppText.titleSmall)
                         Text("প্রতিদিনের কাস্টমাইজড টাইমে পুশ নোটিফিকেশন পান", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
@@ -380,12 +383,12 @@ fun ThemeAndReminderDialog(
                 // Customized Notification Time Selector
                 if (reminderEnabled) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ButtonShape,
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f).solidOverSurface(),
-                        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(ButtonShape)
                             .clickable {
                                 android.app.TimePickerDialog(
                                     context,
@@ -411,7 +414,7 @@ fun ThemeAndReminderDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
+                                .padding(Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -429,8 +432,7 @@ fun ThemeAndReminderDialog(
                                 Column {
                                     Text(
                                         "নোটিফিকেশনের সময়",
-                                        fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = AppText.titleSmall
                                     )
                                     Text(
                                         "ডিফল্ট: সকাল ০৮:০০ টা (ট্যাপ করে পরিবর্তন করুন)",
@@ -442,15 +444,13 @@ fun ThemeAndReminderDialog(
                             Spacer(Modifier.width(8.dp))
                             Surface(
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ControlShape
                             ) {
                                 Text(
                                     text = formattedReminderTime,
                                     color = MaterialTheme.colorScheme.onPrimary,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    style = AppText.bodySmallBold,
+                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                 )
                             }
                         }
@@ -466,9 +466,9 @@ fun ThemeAndReminderDialog(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        border = onePxBorder(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                        shape = ControlShape,
+                        border = appBorder(),
+                        contentPadding = PaddingValues(vertical = Spacing.sm)
                     ) {
                         Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
@@ -509,22 +509,22 @@ fun HerbalIndexTabContent(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 20.dp)
+        contentPadding = PaddingValues(bottom = Spacing.xl)
     ) {
         // 1. Herbal & Multi-Filter Header Card
         item(key = "herbal_header") {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = onePxBorder(),
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                shape = CardShape,
+                border = appBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f).solidOverSurface()
                 )
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -533,8 +533,7 @@ fun HerbalIndexTabContent(
                         Column {
                             Text(
                                 "🌿 ভেষজ ও উপাদান ইনডেক্স (${herbalIndex.size}টি)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = AppText.titleMediumBold
                             )
                             Text(
                                 "ভেষজ উপাদান বা একাধিক বিভাগ একসাথে ফিল্টার করুন",
@@ -546,14 +545,14 @@ fun HerbalIndexTabContent(
                             TextButton(onClick = onClearFilters) {
                                 Icon(Icons.Default.FilterAltOff, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("রিসেট", fontSize = 12.sp)
+                                Text("রিসেট", style = AppText.bodySmall)
                             }
                         }
                     }
 
                     // Multi-select category chips
-                    Text("বিভাগ ফিল্টার (একাধিক নির্বাচন করা যাবে):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("বিভাগ ফিল্টার (একাধিক নির্বাচন করা যাবে):", style = AppText.bodySmallSemi)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         items(categories) { (cat, emoji) ->
                             val isSelected = selectedMultiCategories.contains(cat)
                             FilterChip(
@@ -573,53 +572,48 @@ fun HerbalIndexTabContent(
                     ) {
                         Text(
                             "জনপ্রিয় ভেষজ উপাদানসমূহ:",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = AppText.bodySmallSemi
                         )
                         if (herbalIndex.size > 12) {
                             TextButton(onClick = { showAllHerbs = !showAllHerbs }) {
-                                Text(if (showAllHerbs) "সংক্ষিপ্ত করুন ▲" else "সব দেখুন (${herbalIndex.size}) ▼", fontSize = 12.sp)
+                                Text(if (showAllHerbs) "সংক্ষিপ্ত করুন ▲" else "সব দেখুন (${herbalIndex.size}) ▼", style = AppText.bodySmall)
                             }
                         }
                     }
 
                     val displayedHerbs = if (showAllHerbs) herbalIndex.take(60) else herbalIndex.take(12)
                     val chunkedHerbs = displayedHerbs.chunked(3)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         chunkedHerbs.forEach { rowHerbs ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 rowHerbs.forEach { stat ->
                                     val selected = selectedHerb == stat.name
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        border = if (selected) null else onePxBorder(MaterialTheme.colorScheme.outlineVariant),
+                                        shape = ButtonShape,
+                                        border = if (selected) null else appBorder(MaterialTheme.colorScheme.outlineVariant),
                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(ButtonShape)
                                             .clickable { onSelectHerb(stat.name) }
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
                                                 text = "🌿 ${stat.name}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                style = if (selected) AppText.labelSmallBold else AppText.labelSmall,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Text(
+                                                style = AppText.labelSmallBold,
                                                 text = "${stat.count}",
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -650,10 +644,9 @@ fun HerbalIndexTabContent(
                 } else {
                     "সকল ভেষজ স্বাস্থ্যতথ্য (${filteredArticles.size}টি)"
                 },
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = AppText.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
             )
         }
 
@@ -742,45 +735,45 @@ fun SavedAndHistoryTabContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(16.dp),
-            border = onePxBorder(),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            shape = CardShape,
+            border = appBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f).solidOverSurface()
             )
         ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     item {
                         FilterChip(
                             selected = savedSubTab == "bookmarks",
                             onClick = { onSubTabChange("bookmarks") },
-                            label = { Text("🔖 সেভ (${bookmarkedArticles.size})", fontSize = 12.sp) }
+                            label = { Text("🔖 সেভ (${bookmarkedArticles.size})", style = AppText.bodySmall) }
                         )
                     }
                     item {
                         FilterChip(
                             selected = savedSubTab == "my_posts",
                             onClick = { onSubTabChange("my_posts") },
-                            label = { Text("✍️ আমার পোস্ট (${myArticles.size})", fontSize = 12.sp) }
+                            label = { Text("✍️ আমার পোস্ট (${myArticles.size})", style = AppText.bodySmall) }
                         )
                     }
                     item {
                         FilterChip(
                             selected = savedSubTab == "history",
                             onClick = { onSubTabChange("history") },
-                            label = { Text("🕒 হিস্ট্রি (${historyArticles.size})", fontSize = 12.sp) }
+                            label = { Text("🕒 হিস্ট্রি (${historyArticles.size})", style = AppText.bodySmall) }
                         )
                     }
                     item {
                         FilterChip(
                             selected = savedSubTab == "notes",
                             onClick = { onSubTabChange("notes") },
-                            label = { Text("📓 নোটস (${notedArticles.size})", fontSize = 12.sp) }
+                            label = { Text("📓 নোটস (${notedArticles.size})", style = AppText.bodySmall) }
                         )
                     }
                 }
@@ -790,7 +783,7 @@ fun SavedAndHistoryTabContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(
                             onClick = {
                                 onExportBackup { json ->
@@ -799,33 +792,33 @@ fun SavedAndHistoryTabContent(
                                     exportLauncher.launch("health_knowledge_backup_$dateStr.json")
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                             modifier = Modifier.height(34.dp)
                         ) {
                             Icon(Icons.Default.UploadFile, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("ব্যাকআপ এক্সপোর্ট", fontSize = 11.sp)
+                            Text("ব্যাকআপ এক্সপোর্ট", style = AppText.labelSmall)
                         }
 
                         OutlinedButton(
                             onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                             modifier = Modifier.height(34.dp)
                         ) {
                             Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("রিস্টোর", fontSize = 11.sp)
+                            Text("রিস্টোর", style = AppText.labelSmall)
                         }
                     }
 
                     if (savedSubTab == "history" && historyArticles.isNotEmpty()) {
                         TextButton(
                             onClick = onClearHistory,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                         ) {
                             Icon(Icons.Default.DeleteSweep, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("মুছুন", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                            Text("মুছুন", style = AppText.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -849,7 +842,7 @@ fun SavedAndHistoryTabContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = Spacing.lg)
         ) {
             // Analytics Dashboard for My Posts
             if (savedSubTab == "my_posts" && myArticles.isNotEmpty()) {
@@ -857,31 +850,30 @@ fun SavedAndHistoryTabContent(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                        shape = CardShape,
+                        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface()
                         )
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(Spacing.lg)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
-                                Text("📊", fontSize = 16.sp)
+                                Text("📊", style = AppText.bodyLarge)
                                 Text(
                                     "আপনার পোস্টের লাইভ অ্যানালিটিক্স",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    style = AppText.bodyMediumBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Spacer(Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                             ) {
                                 MyMetricBox(
                                     title = "মোট পোস্ট",
@@ -892,19 +884,19 @@ fun SavedAndHistoryTabContent(
                                 MyMetricBox(
                                     title = "⏳ পেন্ডিং",
                                     value = "$myPendingCount",
-                                    color = Color(0xFFFF8F00),
+                                    color = MaterialTheme.appColors.warning,
                                     modifier = Modifier.weight(1f)
                                 )
                                 MyMetricBox(
                                     title = "✅ অনুমোদিত",
                                     value = "$myApprovedCount",
-                                    color = Color(0xFF2E7D32),
+                                    color = MaterialTheme.appColors.success,
                                     modifier = Modifier.weight(1f)
                                 )
                                 MyMetricBox(
                                     title = "❤️ রিয়্যাকশন",
                                     value = "$myTotalReactions",
-                                    color = Color(0xFFE91E63),
+                                    color = MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -918,7 +910,7 @@ fun SavedAndHistoryTabContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(48.dp),
+                            .padding(Spacing.huge),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -929,7 +921,7 @@ fun SavedAndHistoryTabContent(
                                     "my_posts" -> "✍️"
                                     else -> "🔖"
                                 },
-                                fontSize = 42.sp
+                                style = AppText.emojiLarge
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(emptyMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -948,13 +940,12 @@ fun SavedAndHistoryTabContent(
                                 shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 24.dp)
+                                    .padding(horizontal = Spacing.xxl)
                             ) {
                                 Text(
                                     text = "📓 আপনার নোট: ${article.userNote}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    style = AppText.labelMedium,
+                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                 )
                             }
                         }
@@ -984,25 +975,23 @@ private fun MyMetricBox(
 ) {
     Surface(
         color = color.copy(alpha = 0.14f),
-        shape = RoundedCornerShape(10.dp),
+        shape = ControlShape,
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = Spacing.sm, horizontal = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
+                style = AppText.bodyMediumBold,
                 text = value,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
                 color = color
             )
             Spacer(Modifier.height(2.dp))
             Text(
+                style = AppText.labelSmall,
                 text = title,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

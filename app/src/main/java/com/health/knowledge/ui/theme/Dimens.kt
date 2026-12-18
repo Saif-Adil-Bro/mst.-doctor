@@ -37,6 +37,15 @@ object Radius {
     val pillPercent = 50
 }
 
+/** Reusable shape instances built from the radius scale. */
+val BadgeShape = RoundedCornerShape(Radius.badge)
+val ControlShape = RoundedCornerShape(Radius.control)
+val ButtonShape = RoundedCornerShape(Radius.button)
+val CompactCardShape = RoundedCornerShape(Radius.compactCard)
+val CardShape = RoundedCornerShape(Radius.card)
+val DialogShape = RoundedCornerShape(Radius.dialog)
+val PillShape = RoundedCornerShape(percent = Radius.pillPercent)
+
 /** Single border token: 1dp outlineVariant at 55% opacity. */
 val AppBorderWidth = 1.dp
 const val AppBorderAlpha = 0.55f
