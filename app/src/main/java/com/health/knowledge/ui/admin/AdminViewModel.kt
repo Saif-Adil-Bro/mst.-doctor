@@ -132,21 +132,25 @@ class AdminViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            val result = repository.addArticleToFirebase(
-                title = title.trim(),
-                content = content.trim(),
-                medicines = medicines.trim(),
-                categories = selectedCategories.joinToString(","),
-                photoUrl = photoUrl.trim(),
-                date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                    .format(java.util.Date()),
-                isPinned = isPinned,
-                source = source.trim()
-            )
-            _uiState.value = if (result.isSuccess) {
-                AdminUiState(isSuccess = true, message = "✅ সফলভাবে পোস্ট যোগ ও গ্লোবাল সিঙ্ক হয়েছে!")
-            } else {
-                AdminUiState(error = "আপলোড ব্যর্থ হয়েছে।")
+            try {
+                val result = repository.addArticleToFirebase(
+                    title = title.trim(),
+                    content = content.trim(),
+                    medicines = medicines.trim(),
+                    categories = selectedCategories.joinToString(","),
+                    photoUrl = photoUrl.trim(),
+                    date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+                        .format(java.util.Date()),
+                    isPinned = isPinned,
+                    source = source.trim()
+                )
+                _uiState.value = if (result.isSuccess) {
+                    AdminUiState(isSuccess = true, message = "✅ সফলভাবে পোস্ট যোগ ও গ্লোবাল সিঙ্ক হয়েছে!")
+                } else {
+                    AdminUiState(error = "আপলোড ব্যর্থ হয়েছে।")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "আপলোড ব্যর্থ হয়েছে।")
             }
         }
     }
@@ -168,29 +172,41 @@ class AdminViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            repository.saveDraftArticle(
-                title = title.trim(),
-                content = content.trim(),
-                medicines = medicines.trim(),
-                categories = selectedCategories.joinToString(","),
-                photoUrl = photoUrl.trim(),
-                date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
-                    .format(java.util.Date()),
-                isPinned = isPinned,
-                source = source.trim()
-            )
-            _uiState.value = AdminUiState(isSuccess = true, message = "📝 পোস্টটি ড্রাফট হিসেবে সেভ করা হয়েছে!")
+            try {
+                val savedId = repository.saveDraftArticle(
+                    title = title.trim(),
+                    content = content.trim(),
+                    medicines = medicines.trim(),
+                    categories = selectedCategories.joinToString(","),
+                    photoUrl = photoUrl.trim(),
+                    date = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+                        .format(java.util.Date()),
+                    isPinned = isPinned,
+                    source = source.trim()
+                )
+                _uiState.value = if (savedId > 0L) {
+                    AdminUiState(isSuccess = true, message = "📝 পোস্টটি ড্রাফট হিসেবে সেভ করা হয়েছে!")
+                } else {
+                    AdminUiState(error = "ড্রাফট সেভ করা যায়নি। আবার চেষ্টা করুন।")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "ড্রাফট সেভ করা যায়নি। আবার চেষ্টা করুন।")
+            }
         }
     }
 
     fun approveArticle(article: Article) {
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            val res = repository.approveArticle(article)
-            _uiState.value = if (res.isSuccess) {
-                AdminUiState(isSuccess = true, message = "✅ পোস্টটি অনুমোদিত ও পাবলিক করা হয়েছে! নোটিফিকেশন পাঠানো হয়েছে।")
-            } else {
-                AdminUiState(error = "পোস্ট অনুমোদন করতে সমস্যা হয়েছে")
+            try {
+                val res = repository.approveArticle(article)
+                _uiState.value = if (res.isSuccess) {
+                    AdminUiState(isSuccess = true, message = "✅ পোস্টটি অনুমোদিত ও পাবলিক করা হয়েছে! নোটিফিকেশন পাঠানো হয়েছে।")
+                } else {
+                    AdminUiState(error = "পোস্ট অনুমোদন ব্যর্থ হয়েছে")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "পোস্ট অনুমোদন ব্যর্থ হয়েছে")
             }
         }
     }
@@ -198,20 +214,34 @@ class AdminViewModel @Inject constructor(
     fun publishDraft(article: Article) {
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            val res = repository.publishDraftArticle(article)
-            _uiState.value = if (res.isSuccess) {
-                AdminUiState(isSuccess = true, message = "🚀 ড্রাফট পোস্ট সফলভাবে পাবলিশ হয়েছে!")
-            } else {
-                AdminUiState(error = "ড্রাফট পাবলিশ করতে সমস্যা হয়েছে")
+            try {
+                val res = repository.publishDraftArticle(article)
+                _uiState.value = if (res.isSuccess) {
+                    AdminUiState(isSuccess = true, message = "🚀 ড্রাফট পোস্ট সফলভাবে পাবলিশ হয়েছে!")
+                } else {
+                    AdminUiState(error = "ড্রাফট পাবলিশ ব্যর্থ হয়েছে")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "ড্রাফট পাবলিশ ব্যর্থ হয়েছে")
             }
         }
     }
 
     fun togglePin(article: Article) {
         viewModelScope.launch {
-            repository.togglePinArticle(article)
-            val msg = if (!article.isPinned) "📌 পোস্ট পিন করা হয়েছে" else "পিন সরানো হয়েছে"
-            _uiState.value = AdminUiState(isSuccess = true, message = msg)
+            try {
+                val expectedPinned = !article.isPinned
+                repository.togglePinArticle(article)
+                val updated = repository.getById(article.id)
+                if (updated != null && updated.isPinned == expectedPinned) {
+                    val msg = if (expectedPinned) "📌 পোস্ট পিন করা হয়েছে" else "পিন সরানো হয়েছে"
+                    _uiState.value = AdminUiState(isSuccess = true, message = msg)
+                } else {
+                    _uiState.value = AdminUiState(error = "পিন পরিবর্তন ব্যর্থ হয়েছে")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "পিন পরিবর্তন ব্যর্থ হয়েছে")
+            }
         }
     }
 
@@ -230,31 +260,53 @@ class AdminViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            repository.updateArticleGlobally(
-                article = article,
-                title = title.trim(),
-                content = content.trim(),
-                medicines = medicines.trim(),
-                categories = categories.trim(),
-                photoUrl = photoUrl.trim(),
-                isReviewed = true,
-                source = source.trim()
-            )
-            _uiState.value = AdminUiState(isSuccess = true, message = "✅ পোস্ট আপডেট ও রিভিউ সম্পন্ন হয়েছে!")
+            try {
+                repository.updateArticleGlobally(
+                    article = article,
+                    title = title.trim(),
+                    content = content.trim(),
+                    medicines = medicines.trim(),
+                    categories = categories.trim(),
+                    photoUrl = photoUrl.trim(),
+                    isReviewed = true,
+                    source = source.trim()
+                )
+                val updated = repository.getById(article.id)
+                if (updated != null && updated.title == title.trim() && updated.content == content.trim()) {
+                    _uiState.value = AdminUiState(isSuccess = true, message = "✅ পোস্ট আপডেট ও রিভিউ সম্পন্ন হয়েছে!")
+                } else {
+                    _uiState.value = AdminUiState(error = "পোস্ট আপডেট ব্যর্থ হয়েছে")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "পোস্ট আপডেট ব্যর্থ হয়েছে")
+            }
         }
     }
 
     fun deleteArticle(article: Article) {
         viewModelScope.launch {
-            repository.deleteArticleGlobally(article)
-            _uiState.value = AdminUiState(isSuccess = true, message = "🗑️ পোস্ট ডিলিট করা হয়েছে!")
+            try {
+                repository.deleteArticleGlobally(article)
+                val updated = repository.getById(article.id)
+                if (updated == null || updated.isDeleted) {
+                    _uiState.value = AdminUiState(isSuccess = true, message = "🗑️ পোস্ট ডিলিট করা হয়েছে!")
+                } else {
+                    _uiState.value = AdminUiState(error = "পোস্ট ডিলিট ব্যর্থ হয়েছে")
+                }
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "পোস্ট ডিলিট ব্যর্থ হয়েছে")
+            }
         }
     }
 
     fun exportFullBackup(onReady: (String) -> Unit) {
         viewModelScope.launch {
-            val json = repository.exportBackupJson(includeAllArticles = true)
-            onReady(json)
+            try {
+                val json = repository.exportBackupJson(includeAllArticles = true)
+                onReady(json)
+            } catch (e: Exception) {
+                _uiState.value = AdminUiState(error = "ব্যাকআপ এক্সপোর্ট ব্যর্থ হয়েছে")
+            }
         }
     }
 
