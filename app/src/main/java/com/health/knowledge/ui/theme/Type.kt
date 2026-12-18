@@ -138,6 +138,7 @@ object AppText {
     val bodySmall = AppTypography.bodySmall
     val bodySmallSemi = AppTypography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
     val bodySmallBold = AppTypography.bodySmall.copy(fontWeight = FontWeight.Bold)
+    val labelLarge = AppTypography.labelLarge
     val labelMedium = AppTypography.labelMedium
     val labelMediumBold = AppTypography.labelMedium.copy(fontWeight = FontWeight.Bold)
     val bodyMedium = AppTypography.bodyMedium

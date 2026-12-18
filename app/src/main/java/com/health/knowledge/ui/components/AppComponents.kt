@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -50,7 +52,7 @@ import com.health.knowledge.ui.theme.badgeShape
 import com.health.knowledge.ui.theme.buttonShape
 import com.health.knowledge.ui.theme.cardShape
 import com.health.knowledge.ui.theme.dialogShape
-import androidx.compose.foundation.shape.RectangleShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.draw.clip
@@ -314,7 +316,7 @@ fun AppDialog(
         ) {
             Column(
                 modifier = Modifier
-                    heightIn(max = 760.dp)
+                    .heightIn(max = 760.dp)
                     .then(
                         if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
                     )
