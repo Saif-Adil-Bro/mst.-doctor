@@ -62,6 +62,7 @@ fun DetailScreen(
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val article by viewModel.article.collectAsState()
+    val notFound by viewModel.notFound.collectAsState()
     val relatedArticles by viewModel.relatedArticles.collectAsState()
     val verifierEntries by viewModel.verifierEntries.collectAsState()
     val fontSizeSp by viewModel.fontSizeSp.collectAsState()
@@ -413,10 +414,10 @@ fun DetailScreen(
                                         }
                                     }
                                     Surface(
-                                        color = if (art.isVerified) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant,
+                                        color = if (art.isVerified) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                         shape = RoundedCornerShape(16.dp),
                                         border = onePxBorder(
-                                            if (art.isVerified) Color(0xFF2E7D32).copy(alpha = 0.5f)
+                                            if (art.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                                             else MaterialTheme.colorScheme.outlineVariant
                                         ),
                                         modifier = Modifier
@@ -428,7 +429,7 @@ fun DetailScreen(
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (art.isVerified) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (art.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -476,7 +477,7 @@ fun DetailScreen(
                                         Icon(
                                             Icons.Default.MenuBook,
                                             contentDescription = "তথ্যসূত্র",
-                                            tint = MaterialTheme.colorScheme.secondary,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -612,10 +613,10 @@ fun DetailScreen(
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         Card(
                             colors = CardDefaults.cardColors(
-                                containerColor = if (art.isVerified) Color(0xFFF1F8E9) else MaterialTheme.colorScheme.surface
+                                containerColor = if (art.isVerified) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface() else MaterialTheme.colorScheme.surface
                             ),
                             border = onePxBorder(
-                                if (art.isVerified) Color(0xFF2E7D32).copy(alpha = 0.45f)
+                                if (art.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -637,7 +638,7 @@ fun DetailScreen(
                                         Icon(
                                             Icons.Default.Verified,
                                             contentDescription = null,
-                                            tint = Color(0xFF2E7D32),
+                                            tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp)
                                         )
                                         Spacer(Modifier.width(8.dp))
@@ -645,11 +646,11 @@ fun DetailScreen(
                                             text = "পরীক্ষিত ও ফলাফল যাচাই",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (art.isVerified) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurface
+                                            color = if (art.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                     Surface(
-                                        color = Color(0xFF2E7D32).copy(alpha = 0.12f),
+                                        color = MaterialTheme.colorScheme.primaryContainer,
                                         shape = RoundedCornerShape(20.dp)
                                     ) {
                                         Text(
@@ -657,7 +658,7 @@ fun DetailScreen(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF1B5E20)
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
                                 }
@@ -665,7 +666,7 @@ fun DetailScreen(
                                 Text(
                                     text = "এই পরামর্শ বা ভেষজ সমাধানটি আপনার পরীক্ষিত বা এর দ্বারা উপকার হয়ে থাকলে নিচের বাটনে ক্লিক করে সত্যায়ন ও মতামত প্রকাশ করুন।",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (art.isVerified) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (art.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
                                 Button(
@@ -673,7 +674,7 @@ fun DetailScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (art.isVerified) Color(0xFF2E7D32) else MaterialTheme.colorScheme.primary
+                                        containerColor = MaterialTheme.colorScheme.primary
                                     )
                                 ) {
                                     Icon(
@@ -722,7 +723,7 @@ fun DetailScreen(
                                                     text = "✅ ${entry.name.ifBlank { "একজন পাঠক" }} (সত্যায়িত)",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF2E7D32)
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                                 if (entry.comment.isNotBlank()) {
                                                     Text(
@@ -925,8 +926,39 @@ fun DetailScreen(
                 }
             }
             } ?: run {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                if (notFound) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("📄", fontSize = 44.sp)
+                            Text(
+                                text = "পোস্টটি পাওয়া যায়নি",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "এই পোস্টটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(onClick = onBack) {
+                                Text("ফিরে যান")
+                            }
+                        }
+                    }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }

@@ -4,7 +4,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -56,6 +55,7 @@ fun TibbeNabawiDetailScreen(
     viewModel: TibbeNabawiDetailViewModel = hiltViewModel()
 ) {
     val post by viewModel.post.collectAsState()
+    val notFound by viewModel.notFound.collectAsState()
     val relatedPosts by viewModel.relatedPosts.collectAsState()
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -164,13 +164,44 @@ fun TibbeNabawiDetailScreen(
             val currentPost = post
 
         if (currentPost == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = emeraldPrimary)
+            if (notFound) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("📄", fontSize = 44.sp)
+                        Text(
+                            text = "পথ্যটি পাওয়া যায়নি",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(onClick = onBack) {
+                            Text("ফিরে যান")
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             }
         } else {
             val diseasesList = remember(currentPost.id, currentPost.diseases) {
@@ -577,17 +608,17 @@ fun TibbeQuoteCard(
     quote: TibbeQuote,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
-    val emeraldPrimary = if (isDark) Color(0xFF81C784) else Color(0xFF006B3C)
-    val cardBg = if (isDark) Color(0xFF1B2E23) else Color(0xFFF4F9F5)
-    val borderCol = if (isDark) emeraldPrimary.copy(alpha = 0.35f) else emeraldPrimary.copy(alpha = 0.25f)
-    val arabicTextColor = if (isDark) Color(0xFFA5D6A7) else Color(0xFF006B3C)
-    val translationLabelColor = if (isDark) Color(0xFF81C784) else Color(0xFF006B3C)
+    val accent = MaterialTheme.colorScheme.primary
+    val cardBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f).solidOverSurface()
+    val borderCol = accent.copy(alpha = 0.3f)
+    val arabicTextColor = accent
+    val translationLabelColor = accent
     val translationTextColor = MaterialTheme.colorScheme.onSurface
-    val badgeBg = if (isDark) Color(0xFF264734) else emeraldPrimary.copy(alpha = 0.12f)
-    val refBadgeBg = if (isDark) Color(0xFF2A2D30) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-    val refTextColor = if (isDark) Color(0xFFD1D5DB) else MaterialTheme.colorScheme.onSurfaceVariant
-    val dividerColor = if (isDark) emeraldPrimary.copy(alpha = 0.25f) else emeraldPrimary.copy(alpha = 0.15f)
+    val badgeBg = MaterialTheme.colorScheme.primaryContainer
+    val badgeTextColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val refBadgeBg = MaterialTheme.colorScheme.surfaceVariant
+    val refTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -616,7 +647,7 @@ fun TibbeQuoteCard(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFamily = SolaimanLipi,
                             fontWeight = FontWeight.Bold,
-                            color = emeraldPrimary
+                            color = badgeTextColor
                         ),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )

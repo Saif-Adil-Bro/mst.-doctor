@@ -60,15 +60,23 @@ class DetailViewModel @Inject constructor(
             .toList()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val _notFound = MutableStateFlow(false)
+    val notFound: StateFlow<Boolean> = _notFound.asStateFlow()
+
     val fontSizeSp: StateFlow<Float> = prefsManager.fontSizeSp
     val themeMode: StateFlow<String> = prefsManager.themeMode
     val isAdminMode: StateFlow<Boolean> = prefsManager.isAdminMode
 
     fun loadArticle(id: Int) {
         _articleId.value = id
+        _notFound.value = false
         viewModelScope.launch {
             repository.markArticleRead(id)
-            repository.getById(id)?.toDomain()?.let { loaded ->
+            val entity = repository.getById(id)
+            if (entity == null) {
+                _notFound.value = true
+            } else {
+                val loaded = entity.toDomain()
                 repository.refreshLiveReactions(loaded)
                 _verifierEntries.value = repository.fetchVerifierEntries(loaded.postKey)
             }

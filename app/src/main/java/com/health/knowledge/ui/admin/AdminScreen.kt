@@ -597,7 +597,7 @@ private fun ManagePostsTab(
                         containerColor = if (article.isDraft)
                             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f).solidOverSurface()
                         else if (!article.isReviewed)
-                            Color(0xFFFFF8E1)
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f).solidOverSurface()
                         else
                             MaterialTheme.colorScheme.surface
                     )
@@ -611,14 +611,14 @@ private fun ManagePostsTab(
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (!article.isReviewed && !article.isDraft) {
                                     Surface(
-                                        color = Color(0xFFFFB300),
+                                        color = MaterialTheme.colorScheme.secondary,
                                         shape = RoundedCornerShape(4.dp)
                                     ) {
                                         Text(
                                             "⏳ পেন্ডিং রিভিউ",
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = Color.Black,
+                                            color = MaterialTheme.colorScheme.onSecondary,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }

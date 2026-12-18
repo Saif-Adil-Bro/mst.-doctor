@@ -504,14 +504,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // Pull-to-refresh cloud sync
-    fun refreshFromCloud(onDone: (Int) -> Unit = {}) {
+    // Pull-to-refresh cloud sync (reports success/failure truthfully)
+    fun refreshFromCloud(onDone: (Int, Boolean) -> Unit = { _, _ -> }) {
         if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
-            val count = repository.syncFromCloudNow()
+            val result = repository.syncFromCloudNow()
             _isRefreshing.value = false
-            onDone(count)
+            onDone(result.getOrDefault(0), result.isSuccess)
         }
     }
 
