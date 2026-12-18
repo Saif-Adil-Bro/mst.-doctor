@@ -1,6 +1,7 @@
 package com.health.knowledge.ui.habit
 
 import android.Manifest
+import com.health.knowledge.ui.theme.PillShape
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -42,13 +43,21 @@ import com.health.knowledge.habit.HabitDateAndReportEngine
 import com.health.knowledge.habit.HabitPeriodReport
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.habit.ReportPeriod
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.HealthNotificationHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.appColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -194,7 +203,7 @@ fun HabitReminderScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -209,27 +218,26 @@ fun HabitReminderScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "ফিরে যান",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         Column {
                             Text(
+                                style = AppText.titleLarge,
                                 text = "হ্যাবিট প্ল্যানার",
-                                color = Color.White,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                             Text(
+                                style = AppText.bodySmall,
                                 text = "${HabitScheduleCalculator.toBengaliDigits(activeHabitCount.toString())}টি চালু",
-                                color = Color.White.copy(alpha = 0.86f),
-                                fontSize = 12.sp
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
                             )
                         }
                     }
 
                     // Pure Icon Button for '+' without text
                     Surface(
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape,
                         modifier = Modifier
                             .size(40.dp)
@@ -253,22 +261,22 @@ fun HabitReminderScreen(
                 TabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("⏰ তালিকা", fontWeight = FontWeight.SemiBold) }
+                        text = { Text("⏰ তালিকা", style = AppText.titleLarge) }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("🌙 সাউন্ড", fontWeight = FontWeight.SemiBold) }
+                        text = { Text("🌙 সাউন্ড", style = AppText.titleLarge) }
                     )
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        text = { Text("📜 ইতিহাস", fontWeight = FontWeight.SemiBold) }
+                        text = { Text("📜 ইতিহাস", style = AppText.titleLarge) }
                     )
                 }
             }
@@ -436,16 +444,15 @@ private fun ActiveHabitsDashboardTab(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .padding(Spacing.xxxl),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("⏰", fontSize = 48.sp)
+                Text("⏰", style = AppText.emojiLarge)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = "কোনো রুটিন নেই",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = AppText.titleMediumBold
                 )
                 Spacer(Modifier.height(14.dp))
                 FilledIconButton(
@@ -461,8 +468,8 @@ private fun ActiveHabitsDashboardTab(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         // 1. Period Filter Chips (দৈনিক | সাপ্তাহিক | মাসিক | বাৎসরিক)
         item(key = "dashboard_period_filter") {
@@ -549,7 +556,7 @@ private fun CollapsibleHabitRoutineCard(
         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.12f).solidOverSurface()
     }
     val borderColor = when {
-        isCompletedOnDate -> Color(0xFF2E7D32).copy(alpha = 0.55f)
+        isCompletedOnDate -> MaterialTheme.appColors.success.copy(alpha = 0.55f)
         pendingPostLog != null -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
         isFutureTimeSlot -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
         isActive -> MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
@@ -585,15 +592,15 @@ private fun CollapsibleHabitRoutineCard(
             .fillMaxWidth()
             .testTag("habit_card_${habit.id}")
             .clickable { onToggleExpand() },
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(borderColor)
+        border = appBorder(borderColor)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md)
         ) {
             // ── COLLAPSED COMPACT ROW ──
             Row(
@@ -611,15 +618,15 @@ private fun CollapsibleHabitRoutineCard(
                         } else {
                             MaterialTheme.colorScheme.surface
                         },
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder(
+                        shape = ButtonShape,
+                        border = appBorder(
                             if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier.size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(categoryEmoji, fontSize = 20.sp)
+                            Text(categoryEmoji, style = AppText.headlineMedium)
                         }
                     }
 
@@ -628,73 +635,66 @@ private fun CollapsibleHabitRoutineCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = habit.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = AppText.bodyMediumBold,
                             color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(2.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             Text(
                                 text = anchorFormatted,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.bodySmallBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             if (pendingPostLog != null && pendingPostLog.scheduledTime > nowMillis) {
                                 val minsLeft = max(1L, (pendingPostLog.scheduledTime - nowMillis + 59_000L) / 60_000L)
                                 Surface(
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                    shape = RoundedCornerShape(50)
+                                    shape = PillShape
                                 ) {
                                     Text(
+                                        style = AppText.labelSmallBold,
                                         text = "${HabitScheduleCalculator.toBengaliDigits(minsLeft.toString())}মি বাকি",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                     )
                                 }
                             } else if (isCompletedOnDate) {
                                 Surface(
-                                    color = Color(0xFF2E7D32).copy(alpha = 0.14f),
-                                    shape = RoundedCornerShape(50)
+                                    color = MaterialTheme.appColors.success.copy(alpha = 0.14f),
+                                    shape = PillShape
                                 ) {
                                     Text(
+                                        style = AppText.labelSmallBold,
                                         text = "সম্পন্ন",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF2E7D32),
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        color = MaterialTheme.appColors.success,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                     )
                                 }
                             } else if (isFutureTimeSlot) {
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                                    shape = RoundedCornerShape(50)
+                                    shape = PillShape
                                 ) {
                                     Text(
+                                        style = AppText.labelSmallSemi,
                                         text = "আসন্ন",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                     )
                                 }
                             } else if (!isScheduledOnDate) {
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "বিরতি",
-                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             } else if (!isActive) {
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "বন্ধ",
-                                    fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -707,16 +707,16 @@ private fun CollapsibleHabitRoutineCard(
                 // Date-Specific Toggle Button (Locked for future slots) + Expand Icon
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Button(
                         onClick = onMarkDoneClick,
                         modifier = Modifier.testTag("mark_done_${habit.id}"),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = ControlShape,
                         colors = when {
                             isCompletedOnDate -> ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2E7D32),
-                                contentColor = Color.White
+                                containerColor = MaterialTheme.appColors.success,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                             isFutureTimeSlot -> ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
@@ -724,16 +724,15 @@ private fun CollapsibleHabitRoutineCard(
                             )
                             else -> ButtonDefaults.buttonColors()
                         },
-                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = when {
                                 isCompletedOnDate -> "✓ সম্পন্ন"
                                 isFutureTimeSlot -> "🔒 সময় হয়নি"
                                 else -> "✓ টিক দিন"
-                            },
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold
+                            }
                         )
                     }
 
@@ -759,8 +758,8 @@ private fun CollapsibleHabitRoutineCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(top = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     HorizontalDivider(
                         thickness = 0.8.dp,
@@ -770,7 +769,7 @@ private fun CollapsibleHabitRoutineCard(
                     // 3 Equal Timeline Columns
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         PhaseTimelineBadge(
@@ -816,37 +815,36 @@ private fun CollapsibleHabitRoutineCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         bengaliWeekDays.forEach { (dayNum, dayLabel) ->
                             val on = dayNum in activeDays
                             Surface(
                                 color = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
-                                shape = RoundedCornerShape(6.dp),
-                                border = onePxBorder(
+                                shape = BadgeShape,
+                                border = appBorder(
                                     if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                     else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                                 )
                             ) {
                                 Text(
+                                    style = if (on) AppText.labelSmallBold else AppText.labelSmall,
                                     text = dayLabel,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                                     color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                                 )
                             }
                         }
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(6.dp)
+                            shape = BadgeShape
                         ) {
                             Text(
+                                style = AppText.labelSmall,
                                 text = audioBadge,
-                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                             )
                         }
                     }
@@ -858,7 +856,7 @@ private fun CollapsibleHabitRoutineCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             FilledTonalIconButton(
@@ -943,29 +941,27 @@ private fun PhaseTimelineBadge(
 
     Surface(
         color = bgColor,
-        shape = RoundedCornerShape(10.dp),
-        border = onePxBorder(borderColor),
+        shape = ControlShape,
+        border = appBorder(borderColor),
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
+                style = AppText.labelSmallBold,
                 text = title,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
                 color = if (isPrimary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))
             Text(
+                style = AppText.labelSmallBold,
                 text = subtitle,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1004,8 +1000,8 @@ private fun ExecutionLogsTabContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         // 1. Period Filter Chips (দৈনিক | সাপ্তাহিক | মাসিক | বাৎসরিক)
         item(key = "history_period_filter") {
@@ -1038,7 +1034,7 @@ private fun ExecutionLogsTabContent(
                     modifier = Modifier
                         .weight(1f)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     listOf(
                         "ALL" to "সব",
@@ -1049,7 +1045,7 @@ private fun ExecutionLogsTabContent(
                         FilterChip(
                             selected = statusFilter == key,
                             onClick = { statusFilter = key },
-                            label = { Text(label, fontSize = 12.sp) }
+                            label = { Text(label, style = AppText.bodySmall) }
                         )
                     }
                 }
@@ -1070,11 +1066,11 @@ private fun ExecutionLogsTabContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 28.dp),
+                        .padding(vertical = Spacing.xxl),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("📜", fontSize = 36.sp)
+                        Text("📜", style = AppText.displayLarge)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "এই সময়ে কোনো লগ নেই",
@@ -1094,36 +1090,33 @@ private fun ExecutionLogsTabContent(
                     else -> ""
                 }
                 val (statusLabel, statusColor) = when (log.status) {
-                    HabitScheduleCalculator.STATUS_COMPLETED -> "সম্পন্ন" to Color(0xFF2E7D32)
-                    HabitScheduleCalculator.STATUS_PENDING -> "বাকি" to Color(0xFFE65100)
-                    HabitScheduleCalculator.STATUS_SNOOZED -> "স্নুজ" to Color(0xFF1565C0)
-                    HabitScheduleCalculator.STATUS_DISMISSED -> "বন্ধ" to Color(0xFF616161)
-                    else -> "মিসড" to Color(0xFFC62828)
+                    HabitScheduleCalculator.STATUS_COMPLETED -> "সম্পন্ন" to MaterialTheme.appColors.success
+                    HabitScheduleCalculator.STATUS_PENDING -> "বাকি" to MaterialTheme.appColors.warning
+                    HabitScheduleCalculator.STATUS_SNOOZED -> "স্নুজ" to MaterialTheme.appColors.info
+                    HabitScheduleCalculator.STATUS_DISMISSED -> "বন্ধ" to MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> "মিসড" to MaterialTheme.appColors.danger
                 }
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CompactCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f).solidOverSurface()
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = habitTitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = AppText.bodyMediumBold,
                             )
                             val timeToShow = log.executedTime ?: log.scheduledTime
                             Text(
@@ -1137,15 +1130,14 @@ private fun ExecutionLogsTabContent(
 
                         Surface(
                             color = statusColor.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(50),
-                            border = onePxBorder(statusColor.copy(alpha = 0.4f))
+                            shape = PillShape,
+                            border = appBorder(statusColor.copy(alpha = 0.4f))
                         ) {
                             Text(
                                 text = statusLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.labelSmallBold,
                                 color = statusColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                             )
                         }
                     }

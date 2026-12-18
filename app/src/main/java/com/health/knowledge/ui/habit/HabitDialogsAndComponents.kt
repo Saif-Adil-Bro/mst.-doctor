@@ -35,10 +35,17 @@ import com.health.knowledge.data.local.entity.HabitEntity
 import com.health.knowledge.data.local.entity.ReminderConfigEntity
 import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.habit.HabitScheduleCalculator
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import java.util.Calendar
 import kotlin.math.max
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.DialogShape
 
 val habitCategoryOptions = listOf(
     HabitScheduleCalculator.CATEGORY_MEAL_LINKED to "🍽️ খাবার",
@@ -126,8 +133,8 @@ fun HomeHabitQuickMenuCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         // Left Column Card: হ্যাবিট প্ল্যানার
         Card(
@@ -135,16 +142,16 @@ fun HomeHabitQuickMenuCard(
                 .weight(1f)
                 .testTag("habit_reminder_menu_card")
                 .clickable { onOpenHabitModule() },
-            shape = RoundedCornerShape(16.dp),
+            shape = CardShape,
             colors = CardDefaults.cardColors(containerColor = cardBg),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = onePxBorder(borderColor)
+            border = appBorder(borderColor)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -153,7 +160,7 @@ fun HomeHabitQuickMenuCard(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ButtonShape,
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -183,11 +190,10 @@ fun HomeHabitQuickMenuCard(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
                         text = "হ্যাবিট প্ল্যানার",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -198,8 +204,7 @@ fun HomeHabitQuickMenuCard(
                         } else {
                             "${HabitScheduleCalculator.toBengaliDigits(activeHabitCount.toString())}টি চালু রুটিন"
                         },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
+                        style = AppText.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -214,16 +219,16 @@ fun HomeHabitQuickMenuCard(
                 .weight(1f)
                 .testTag("pregnancy_planner_menu_card")
                 .clickable { onOpenPregnancyModule() },
-            shape = RoundedCornerShape(16.dp),
+            shape = CardShape,
             colors = CardDefaults.cardColors(containerColor = cardBg),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = onePxBorder(borderColor)
+            border = appBorder(borderColor)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -232,11 +237,11 @@ fun HomeHabitQuickMenuCard(
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ButtonShape,
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("🤰", fontSize = 18.sp)
+                            Text("🤰", style = AppText.titleLarge)
                         }
                     }
 
@@ -257,19 +262,17 @@ fun HomeHabitQuickMenuCard(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
                         text = "প্রেগন্যান্সি",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "আগে ও পরে",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
+                        style = AppText.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -300,20 +303,20 @@ fun SleepWindowAndAudioTabContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         // 1. Night Quiet Hours Card (No technical "DND" or "Sleep Window" terms)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = CardShape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f).solidOverSurface()
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(Spacing.lg)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -325,19 +328,18 @@ fun SleepWindowAndAudioTabContent(
                     ) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("🌙", fontSize = 20.sp)
+                                Text("🌙", style = AppText.headlineMedium)
                             }
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "রাতের নীরব সময়",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.titleMediumBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -358,12 +360,12 @@ fun SleepWindowAndAudioTabContent(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        shape = ButtonShape,
+                        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
@@ -379,7 +381,7 @@ fun SleepWindowAndAudioTabContent(
                             }
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(Spacing.md),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -390,8 +392,7 @@ fun SleepWindowAndAudioTabContent(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = HabitScheduleCalculator.formatHourMinuteBengali(sleepStartHour, sleepStartMinute),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.bodyMediumBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -399,8 +400,8 @@ fun SleepWindowAndAudioTabContent(
 
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        shape = ButtonShape,
+                        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
                             .clickable {
@@ -416,7 +417,7 @@ fun SleepWindowAndAudioTabContent(
                             }
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(Spacing.md),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -427,8 +428,7 @@ fun SleepWindowAndAudioTabContent(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = HabitScheduleCalculator.formatHourMinuteBengali(sleepEndHour, sleepEndMinute),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.bodyMediumBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -440,16 +440,16 @@ fun SleepWindowAndAudioTabContent(
         // 2. Bangla Voice & Sound Studio Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = CardShape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f).solidOverSurface()
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -459,19 +459,18 @@ fun SleepWindowAndAudioTabContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("🗣️", fontSize = 20.sp)
+                                Text("🗣️", style = AppText.headlineMedium)
                             }
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = "বাংলা ভয়েস ও টিউন",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.titleMediumBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -503,7 +502,7 @@ fun SleepWindowAndAudioTabContent(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     SoundStudioPreviewTile(
                         emoji = "💧",
@@ -556,20 +555,19 @@ private fun SoundStudioPreviewTile(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        shape = ButtonShape,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = modifier.clickable { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(emoji, fontSize = 20.sp)
+            Text(emoji, style = AppText.headlineMedium)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodySmallBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -660,18 +658,18 @@ fun HabitEditorDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            shape = RoundedCornerShape(22.dp),
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
+            shape = DialogShape,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
-            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 // Header Row
                 Row(
@@ -681,8 +679,7 @@ fun HabitEditorDialog(
                 ) {
                     Text(
                         text = if (initialHabit == null) "নতুন রুটিন" else "রুটিন সম্পাদনা",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = AppText.titleMediumBold
                     )
                     IconButton(
                         onClick = onDismiss,
@@ -695,13 +692,13 @@ fun HabitEditorDialog(
                 // ── LIVE TIMELINE PREVIEW CARD (3 Equal Columns, Zero Overlap) ──
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.34f).solidOverSurface(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
+                    shape = CompactCardShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -710,8 +707,7 @@ fun HabitEditorDialog(
                         ) {
                             Text(
                                 text = title.ifBlank { "স্বাস্থ্য রুটিন" },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.bodyMediumBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -726,7 +722,7 @@ fun HabitEditorDialog(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             LivePreviewStepPill(
@@ -755,7 +751,7 @@ fun HabitEditorDialog(
                 // ── 3-STEP INDICATOR PILLS ──
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     WizardStepTabChip(
                         stepNum = "১",
@@ -784,18 +780,17 @@ fun HabitEditorDialog(
                 AnimatedContent(targetState = currentStep, label = "wizard_step_content") { step ->
                     when (step) {
                         1 -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 if (initialHabit == null) {
                                     Text(
                                         text = "প্রিসেট:",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = AppText.bodySmallBold
                                     )
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                                     ) {
                                         quickHabitTemplates.forEach { tpl ->
                                             AssistChip(
@@ -807,7 +802,7 @@ fun HabitEditorDialog(
                                                     postOffset = tpl.postOffset
                                                     presetSoundKey = tpl.soundKey
                                                 },
-                                                label = { Text(tpl.label, fontSize = 12.sp) }
+                                                label = { Text(tpl.label, style = AppText.bodySmall) }
                                             )
                                         }
                                     }
@@ -826,12 +821,11 @@ fun HabitEditorDialog(
 
                                 Text(
                                     text = "ধরন:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.bodySmallBold
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                                 ) {
                                     habitCategoryOptions.forEach { (catKey, catLabel) ->
                                         val isSelected = category == catKey
@@ -841,8 +835,8 @@ fun HabitEditorDialog(
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f)
                                             },
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = onePxBorder(
+                                            shape = ControlShape,
+                                            border = appBorder(
                                                 if (isSelected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             ),
@@ -856,13 +850,12 @@ fun HabitEditorDialog(
                                                 }
                                         ) {
                                             Text(
+                                                style = AppText.bodySmallBold,
                                                 text = catLabel,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
                                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 1,
-                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                                                modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
                                     }
@@ -871,8 +864,8 @@ fun HabitEditorDialog(
                                 // Clean Anchor Time Picker Card (No T_anchor or 14:00 jargon)
                                 Surface(
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
+                                    shape = CompactCardShape,
+                                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
@@ -890,7 +883,7 @@ fun HabitEditorDialog(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -902,8 +895,7 @@ fun HabitEditorDialog(
                                             )
                                             Text(
                                                 text = anchorTimeFormatted,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
+                                                style = AppText.titleMediumBold,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -919,9 +911,9 @@ fun HabitEditorDialog(
                                                     false
                                                 ).show()
                                             },
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = ControlShape
                                         ) {
-                                            Text("বদলান", fontWeight = FontWeight.Bold)
+                                            Text("বদলান", style = AppText.titleLarge)
                                         }
                                     }
                                 }
@@ -929,15 +921,15 @@ fun HabitEditorDialog(
                         }
 
                         2 -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 // Pre-Event Offset Card
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                                    shape = CompactCardShape,
+                                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
+                                    Column(modifier = Modifier.padding(Spacing.md)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -946,8 +938,7 @@ fun HabitEditorDialog(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = "আগের অ্যালার্ম",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.Bold
+                                                    style = AppText.bodyMediumBold
                                                 )
                                                 Text(
                                                     text = if (hasPre) "$preTimeFormatted (${HabitScheduleCalculator.toBengaliDigits(preOffset.toString())}মি আগে)" else "বন্ধ",
@@ -961,14 +952,14 @@ fun HabitEditorDialog(
                                             Spacer(Modifier.height(8.dp))
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                                             ) {
                                                 listOf(15, 20, 30, 45, 60).forEach { mins ->
                                                     val selected = preOffset == mins
                                                     Surface(
                                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        border = onePxBorder(
+                                                        shape = ControlShape,
+                                                        border = appBorder(
                                                             if (selected) MaterialTheme.colorScheme.primary
                                                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                                         ),
@@ -977,12 +968,11 @@ fun HabitEditorDialog(
                                                             .clickable { preOffset = mins }
                                                     ) {
                                                         Text(
+                                                            style = AppText.bodySmallBold,
                                                             text = "${HabitScheduleCalculator.toBengaliDigits(mins.toString())}মি",
-                                                            fontSize = 12.sp,
-                                                            fontWeight = FontWeight.Bold,
                                                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                             textAlign = TextAlign.Center,
-                                                            modifier = Modifier.padding(vertical = 8.dp)
+                                                            modifier = Modifier.padding(vertical = Spacing.sm)
                                                         )
                                                     }
                                                 }
@@ -994,11 +984,11 @@ fun HabitEditorDialog(
                                 // Post-Event Offset Card
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                                    shape = CompactCardShape,
+                                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(modifier = Modifier.padding(12.dp)) {
+                                    Column(modifier = Modifier.padding(Spacing.md)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1007,8 +997,7 @@ fun HabitEditorDialog(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = "পরের অ্যালার্ম",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.Bold
+                                                    style = AppText.bodyMediumBold
                                                 )
                                                 Text(
                                                     text = if (hasPost) "সম্পন্নের ${HabitScheduleCalculator.toBengaliDigits(postOffset.toString())}মি পরে" else "বন্ধ",
@@ -1022,14 +1011,14 @@ fun HabitEditorDialog(
                                             Spacer(Modifier.height(8.dp))
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                                             ) {
                                                 listOf(15, 30, 45, 60, 90).forEach { mins ->
                                                     val selected = postOffset == mins
                                                     Surface(
                                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        border = onePxBorder(
+                                                        shape = ControlShape,
+                                                        border = appBorder(
                                                             if (selected) MaterialTheme.colorScheme.primary
                                                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                                         ),
@@ -1038,12 +1027,11 @@ fun HabitEditorDialog(
                                                             .clickable { postOffset = mins }
                                                     ) {
                                                         Text(
+                                                            style = AppText.bodySmallBold,
                                                             text = "${HabitScheduleCalculator.toBengaliDigits(mins.toString())}মি",
-                                                            fontSize = 12.sp,
-                                                            fontWeight = FontWeight.Bold,
                                                             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                             textAlign = TextAlign.Center,
-                                                            modifier = Modifier.padding(vertical = 8.dp)
+                                                            modifier = Modifier.padding(vertical = Spacing.sm)
                                                         )
                                                     }
                                                 }
@@ -1055,19 +1043,18 @@ fun HabitEditorDialog(
                                 // 7-Day Selector
                                 Text(
                                     text = "দিন:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.bodySmallBold
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                                 ) {
                                     bengaliWeekDays.forEach { (dayNum, dayLabel) ->
                                         val isSelected = dayNum in repeatDays
                                         Surface(
                                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = onePxBorder(
+                                            shape = ControlShape,
+                                            border = appBorder(
                                                 if (isSelected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             ),
@@ -1085,11 +1072,10 @@ fun HabitEditorDialog(
                                         ) {
                                             Text(
                                                 text = dayLabel,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
+                                                style = AppText.labelSmallBold,
                                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(vertical = 10.dp)
+                                                modifier = Modifier.padding(vertical = Spacing.md)
                                             )
                                         }
                                     }
@@ -1098,15 +1084,14 @@ fun HabitEditorDialog(
                         }
 
                         else -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 Text(
                                     text = "ধরন:",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.bodySmallBold
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                                 ) {
                                     listOf(
                                         HabitScheduleCalculator.AUDIO_TTS_VOICE to "🗣️ বাংলা ভয়েস",
@@ -1116,8 +1101,8 @@ fun HabitEditorDialog(
                                         val selected = audioMode == modeKey
                                         Surface(
                                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = onePxBorder(
+                                            shape = ControlShape,
+                                            border = appBorder(
                                                 if (selected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             ),
@@ -1126,13 +1111,12 @@ fun HabitEditorDialog(
                                                 .clickable { audioMode = modeKey }
                                         ) {
                                             Text(
+                                                style = AppText.bodySmallBold,
                                                 text = modeLabel,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 1,
-                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                                                modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
                                     }
@@ -1145,8 +1129,7 @@ fun HabitEditorDialog(
                                 ) {
                                     Text(
                                         text = "সাউন্ড:",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold
+                                        style = AppText.bodySmallBold
                                     )
                                     // Pure Icon Button for audio test
                                     FilledTonalIconButton(
@@ -1168,7 +1151,7 @@ fun HabitEditorDialog(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                                 ) {
                                     listOf(
                                         HabitAudioManager.SOUND_WATER_DROP to "💧 পানির শব্দ",
@@ -1178,8 +1161,8 @@ fun HabitEditorDialog(
                                         val selected = presetSoundKey == soundKey
                                         Surface(
                                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
-                                            shape = RoundedCornerShape(10.dp),
-                                            border = onePxBorder(
+                                            shape = ControlShape,
+                                            border = appBorder(
                                                 if (selected) MaterialTheme.colorScheme.primary
                                                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             ),
@@ -1188,13 +1171,12 @@ fun HabitEditorDialog(
                                                 .clickable { presetSoundKey = soundKey }
                                         ) {
                                             Text(
+                                                style = AppText.bodySmallBold,
                                                 text = soundLabel,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 1,
-                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                                                modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
                                     }
@@ -1203,11 +1185,11 @@ fun HabitEditorDialog(
                                 // Collapsible optional custom Bangla messages
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                    shape = ButtonShape,
+                                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
+                                    Column(modifier = Modifier.padding(Spacing.md)) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1217,8 +1199,7 @@ fun HabitEditorDialog(
                                         ) {
                                             Text(
                                                 text = "কাস্টম মেসেজ (ঐচ্ছিক)",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold
+                                                style = AppText.bodySmallBold
                                             )
                                             Icon(
                                                 imageVector = if (showCustomMessages) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -1231,8 +1212,8 @@ fun HabitEditorDialog(
                                             exit = shrinkVertically() + fadeOut()
                                         ) {
                                             Column(
-                                                modifier = Modifier.padding(top = 8.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                modifier = Modifier.padding(top = Spacing.sm),
+                                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                                             ) {
                                                 OutlinedTextField(
                                                     value = preMsg,
@@ -1273,7 +1254,7 @@ fun HabitEditorDialog(
                     if (currentStep > 1) {
                         OutlinedIconButton(
                             onClick = { currentStep -= 1 },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             modifier = Modifier.size(42.dp)
                         ) {
                             Icon(
@@ -1288,7 +1269,7 @@ fun HabitEditorDialog(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (currentStep < 3) {
@@ -1312,7 +1293,7 @@ fun HabitEditorDialog(
                                             postMsg
                                         )
                                     },
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = ButtonShape
                                 ) {
                                     Text("সেভ")
                                 }
@@ -1320,7 +1301,7 @@ fun HabitEditorDialog(
 
                             FilledIconButton(
                                 onClick = { currentStep += 1 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = ButtonShape,
                                 modifier = Modifier.size(42.dp)
                             ) {
                                 Icon(
@@ -1348,10 +1329,10 @@ fun HabitEditorDialog(
                                         postMsg
                                     )
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = ButtonShape,
                                 modifier = Modifier.testTag("save_habit_button")
                             ) {
-                                Text("সেভ করুন", fontWeight = FontWeight.Bold)
+                                Text("সেভ করুন", style = AppText.titleLarge)
                             }
                         }
                     }
@@ -1375,32 +1356,30 @@ private fun LivePreviewStepPill(
             isHighlight -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
             else -> MaterialTheme.colorScheme.surface
         },
-        shape = RoundedCornerShape(10.dp),
-        border = onePxBorder(
+        shape = ControlShape,
+        border = appBorder(
             if (isHighlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         ),
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
+                style = AppText.labelSmallBold,
                 text = label,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
                 color = if (isHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))
             Text(
+                style = AppText.labelSmallBold,
                 text = value,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -1428,24 +1407,23 @@ private fun WizardStepTabChip(
 
     Surface(
         color = bg,
-        shape = RoundedCornerShape(10.dp),
-        border = onePxBorder(
+        shape = ControlShape,
+        border = appBorder(
             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         ),
         modifier = modifier.clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Text(
+                style = AppText.bodySmallBold,
                 text = "$stepNum. $label",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
                 color = fg,
-                maxLines = 1
+                maxLines = 2
             )
         }
     }
