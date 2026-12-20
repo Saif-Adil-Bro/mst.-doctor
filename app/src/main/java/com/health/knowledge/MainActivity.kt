@@ -21,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.health.knowledge.habit.HabitAlarmReceiver
+import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.sync.DailyTipNotificationWorker
 import com.health.knowledge.sync.SyncWorker
 import com.health.knowledge.ui.admin.AdminScreen
@@ -42,6 +43,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var prefsManager: UserPreferencesManager
+
+    @Inject
+    lateinit var habitAudioManager: HabitAudioManager
 
     private val targetArticleIdState = mutableStateOf<Int?>(null)
     private val targetTibbeIdState = mutableStateOf<Int?>(null)
@@ -85,6 +89,8 @@ class MainActivity : ComponentActivity() {
             targetArticleIdState.value = initialId
         }
         if (intent?.getBooleanExtra("open_habit_module", false) == true) {
+            // Tapping a habit notification opens the app: stop alert audio immediately
+            habitAudioManager.stopAllAlertAudio()
             openHabitModuleState.value = true
         }
 
@@ -267,6 +273,7 @@ class MainActivity : ComponentActivity() {
             targetArticleIdState.value = id
         }
         if (intent.getBooleanExtra("open_habit_module", false)) {
+            habitAudioManager.stopAllAlertAudio()
             openHabitModuleState.value = true
         }
     }

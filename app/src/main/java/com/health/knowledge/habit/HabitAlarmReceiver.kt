@@ -51,6 +51,15 @@ class HabitAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
+        // Stop audio immediately on the broadcast thread for every user action
+        if (action == ACTION_MEAL_DONE ||
+            action == ACTION_SNOOZE ||
+            action == ACTION_DISMISS ||
+            action == ACTION_PHASE_DONE ||
+            action == ACTION_NOTIFICATION_DISMISSED
+        ) {
+            audioManager.stopAllAlertAudio()
+        }
         val pendingResult = goAsync()
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -61,6 +70,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                     ACTION_SNOOZE -> handleSnoozeAction(context, intent)
                     ACTION_DISMISS -> handleDismissAction(context, intent)
                     ACTION_PHASE_DONE -> handlePhaseDoneAction(context, intent)
+                    ACTION_NOTIFICATION_DISMISSED -> handleNotificationDismissedAction()
 
                     Intent.ACTION_BOOT_COMPLETED,
                     Intent.ACTION_MY_PACKAGE_REPLACED,
@@ -158,6 +168,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Passes habit_id and timestamp T_done, marks EXACT_EVENT completed, and schedules dynamic T_post.
      */
     private suspend fun handleMealDoneAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
         val now = System.currentTimeMillis()
@@ -191,6 +202,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Adds 10 minutes to current notification and reschedules alarm.
      */
     private suspend fun handleSnoozeAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_EXACT_EVENT
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -208,6 +220,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Closes notification and marks status as DISMISSED.
      */
     private suspend fun handleDismissAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_EXACT_EVENT
         val logId = intent.getStringExtra(EXTRA_LOG_ID)
@@ -240,6 +253,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Marks PRE_EVENT or POST_EVENT as COMPLETED from notification bar.
      */
     private suspend fun handlePhaseDoneAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_PRE_EVENT
         val logId = intent.getStringExtra(EXTRA_LOG_ID)
@@ -267,12 +281,21 @@ class HabitAlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    /**
+     * Triggered when the user swipes a habit notification away.
+     * Stops any playing alert audio immediately.
+     */
+    private fun handleNotificationDismissedAction() {
+        audioManager.stopAllAlertAudio()
+    }
+
     companion object {
         const val ACTION_HABIT_ALARM = "com.health.knowledge.ACTION_HABIT_ALARM"
         const val ACTION_MEAL_DONE = "com.health.knowledge.ACTION_MEAL_DONE"
         const val ACTION_SNOOZE = "com.health.knowledge.ACTION_SNOOZE"
         const val ACTION_DISMISS = "com.health.knowledge.ACTION_DISMISS"
         const val ACTION_PHASE_DONE = "com.health.knowledge.ACTION_PHASE_DONE"
+        const val ACTION_NOTIFICATION_DISMISSED = "com.health.knowledge.ACTION_HABIT_NOTIFICATION_DISMISSED"
 
         const val EXTRA_HABIT_ID = "extra_habit_id"
         const val EXTRA_PHASE = "extra_phase"
@@ -400,6 +423,18 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            // Swipe-away stops any playing alert audio
+            val deleteIntent = Intent(context, HabitAlarmReceiver::class.java).apply {
+                action = ACTION_NOTIFICATION_DISMISSED
+                putExtra(EXTRA_NOTIFICATION_ID, notifId)
+            }
+            val deletePendingIntent = PendingIntent.getBroadcast(
+                context,
+                notifId + 4,
+                deleteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("${habit.title} • $phaseBadge")
@@ -408,6 +443,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 .setPriority(if (isUrgent) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
                 .setCategory(if (isUrgent) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(contentPendingIntent)
+                .setDeleteIntent(deletePendingIntent)
                 .setAutoCancel(true)
                 .setGroup(GROUP_KEY_HABIT_ALERTS)
                 .addAction(android.R.drawable.checkbox_on_background, "সম্পন্ন", donePendingIntent)
