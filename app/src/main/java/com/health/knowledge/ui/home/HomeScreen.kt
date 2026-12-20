@@ -890,13 +890,6 @@ fun HomeScreen(
                                         }
                                     }
                                 }
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
