@@ -339,9 +339,9 @@ fun PregnancyPlannerScreen(
 
     fun openDeliveryDatePicker() {
         val cal = Calendar.getInstance().apply {
-            timeInMillis = if (deliveryMillis > 0L) deliveryMillis else System.currentTimeMillis()
+            if (deliveryMillis > 0L) timeInMillis = deliveryMillis
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 val picked = Calendar.getInstance().apply {
@@ -354,7 +354,9 @@ fun PregnancyPlannerScreen(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     if (showPeriodUpdateDialog) {
@@ -372,7 +374,7 @@ fun PregnancyPlannerScreen(
 
     if (showDeliveryDialog) {
         DeliveryConfirmationDialog(
-            initialDeliveryMillis = if (deliveryMillis > 0L) deliveryMillis else System.currentTimeMillis(),
+            initialDeliveryMillis = deliveryMillis,
             initialDeliveryType = deliveryType,
             initialBabyGender = babyGender,
             onDismiss = { showDeliveryDialog = false },
@@ -2204,12 +2206,27 @@ private fun PeriodStartEndUpdateDialog(
     onSave: (Long, Long) -> Unit
 ) {
     val context = LocalContext.current
+    val todayStart = remember { HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis()) }
+    // No default dates: start empty unless editing an existing saved date.
     var startMillis by remember {
-        mutableLongStateOf(if (initialStartMillis > 0L) initialStartMillis else System.currentTimeMillis())
+        mutableLongStateOf(if (initialStartMillis > 0L) initialStartMillis else 0L)
     }
     var endMillis by remember {
         mutableLongStateOf(initialEndMillis)
     }
+
+    val startDateError: String? = when {
+        startMillis > 0L && startMillis > todayStart -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val endDateError: String? = when {
+        endMillis <= 0L -> null
+        startMillis <= 0L -> "আগে মাসিক শুরুর তারিখ বাছাই করুন।"
+        endMillis < startMillis -> "মাসিক শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।"
+        endMillis > todayStart -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না।"
+        else -> null
+    }
+    val canSave = startMillis > 0L && startDateError == null && endDateError == null
 
     val durationDays = remember(startMillis, endMillis) {
         if (startMillis > 0L && endMillis >= startMillis) {
@@ -2223,45 +2240,43 @@ private fun PeriodStartEndUpdateDialog(
         val cal = Calendar.getInstance().apply {
             if (startMillis > 0L) timeInMillis = startMillis
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
-                val picked = Calendar.getInstance().apply {
+                startMillis = Calendar.getInstance().apply {
                     set(year, month, dayOfMonth, 0, 0, 0)
                     set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                startMillis = picked
-                if (endMillis > 0L && endMillis < picked) {
-                    endMillis = picked
-                }
             },
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     val openEndDatePicker = {
         val cal = Calendar.getInstance().apply {
-            if (endMillis > 0L) timeInMillis = endMillis else timeInMillis = startMillis
+            when {
+                endMillis > 0L -> timeInMillis = endMillis
+                startMillis > 0L -> timeInMillis = startMillis
+            }
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
-                val picked = Calendar.getInstance().apply {
+                endMillis = Calendar.getInstance().apply {
                     set(year, month, dayOfMonth, 0, 0, 0)
                     set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                if (picked >= startMillis) {
-                    endMillis = picked
-                } else {
-                    Toast.makeText(context, "শেষের তারিখ শুরুর তারিখের পরে হতে হবে", Toast.LENGTH_SHORT).show()
-                }
             },
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     AppDialog(
@@ -2269,7 +2284,10 @@ private fun PeriodStartEndUpdateDialog(
         title = "🩸 নতুন মাসিক শুরু ও শেষ আপডেট",
         icon = { Text("🩸", style = AppText.headlineLarge) },
         confirmButton = {
-            PrimaryButton(onClick = { onSave(startMillis, endMillis) }) {
+            PrimaryButton(
+                onClick = { if (canSave) onSave(startMillis, endMillis) },
+                enabled = canSave
+            ) {
                 Text("সংরক্ষণ করুন")
             }
         },
@@ -2304,12 +2322,21 @@ Column(
                         Column {
                             Text("মাসিক শুরুর তারিখ (LMP)", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                style = AppText.bodySmallBold,
-                                text = HabitDateAndReportEngine.formatFullDateBn(startMillis)
+                                style = if (startMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (startMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(startMillis) else "তারিখ বাছাই করুন",
+                                color = if (startMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
+                }
+
+                if (startDateError != null) {
+                    Text(
+                        text = "⚠️ $startDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
 
                 OutlinedCard(
@@ -2327,8 +2354,8 @@ Column(
                         Column {
                             Text("মাসিক শেষ হওয়ার তারিখ (ঐচ্ছিক)", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                style = AppText.bodySmallBold,
-                                text = if (endMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(endMillis) else "তারিখ নির্বাচন করুন",
+                                style = if (endMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (endMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(endMillis) else "তারিখ বাছাই করুন (ঐচ্ছিক)",
                                 color = if (endMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -2336,7 +2363,23 @@ Column(
                     }
                 }
 
-                if (durationDays > 0) {
+                if (endDateError != null) {
+                    Text(
+                        text = "⚠️ $endDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (!canSave) {
+                    Text(
+                        text = startDateError ?: endDateError ?: "সংরক্ষণ করতে আগে মাসিক শুরুর তারিখ বাছাই করুন।",
+                        style = AppText.bodySmallSemi,
+                        color = if (startDateError != null || endDateError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (durationDays > 0 && endDateError == null) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         shape = ControlShape
@@ -2385,9 +2428,16 @@ private fun DeliveryConfirmationDialog(
     onSnooze: () -> Unit
 ) {
     val context = LocalContext.current
+    val todayStart = remember { HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis()) }
+    // No default dates: delivery date starts empty unless editing an existing saved date.
     var deliveryDateMillis by remember {
-        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else System.currentTimeMillis())
+        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else 0L)
     }
+    val deliveryDateError: String? = when {
+        deliveryDateMillis > todayStart -> "জন্মের তারিখ ভবিষ্যতে হতে পারে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val canConfirm = deliveryDateMillis > 0L && deliveryDateError == null
     var deliveryType by remember {
         mutableStateOf(if (initialDeliveryType.isNotBlank()) initialDeliveryType else UserPreferencesManager.DELIVERY_TYPE_NORMAL)
     }
@@ -2396,8 +2446,10 @@ private fun DeliveryConfirmationDialog(
     }
 
     val openDatePicker = {
-        val cal = Calendar.getInstance().apply { timeInMillis = deliveryDateMillis }
-        DatePickerDialog(
+        val cal = Calendar.getInstance().apply {
+            if (deliveryDateMillis > 0L) timeInMillis = deliveryDateMillis
+        }
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 val picked = Calendar.getInstance().apply {
@@ -2409,7 +2461,9 @@ private fun DeliveryConfirmationDialog(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     AppDialog(
@@ -2417,7 +2471,10 @@ private fun DeliveryConfirmationDialog(
         title = "👶 মা ও নবজাতক তথ্য হালনাগাদ",
         icon = { Text("👶", style = AppText.headlineLarge) },
         confirmButton = {
-            PrimaryButton(onClick = { onConfirm(deliveryDateMillis, deliveryType, babyGender) }) {
+            PrimaryButton(
+                onClick = { if (canConfirm) onConfirm(deliveryDateMillis, deliveryType, babyGender) },
+                enabled = canConfirm
+            ) {
                 Text("নিশ্চিত করুন 👶")
             }
         },
@@ -2452,13 +2509,31 @@ Column(
                         Column {
                             Text("বাচ্চা জন্মের তারিখ", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                style = AppText.bodySmallBold,
-                                text = HabitDateAndReportEngine.formatFullDateBn(deliveryDateMillis)
+                                style = if (deliveryDateMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (deliveryDateMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(deliveryDateMillis) else "তারিখ বাছাই করুন",
+                                color = if (deliveryDateMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
+
+                if (deliveryDateError != null) {
+                    Text(
+                        text = "⚠️ $deliveryDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (!canConfirm) {
+                    Text(
+                        text = deliveryDateError ?: "নিশ্চিত করতে আগে জন্মের তারিখ বাছাই করুন।",
+                        style = AppText.bodySmallSemi,
+                        color = if (deliveryDateError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
 
                 Text("প্রসবের ধরন:", style = AppText.bodySmallBold)
                 Row(

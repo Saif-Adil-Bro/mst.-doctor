@@ -343,9 +343,7 @@ class UserPreferencesManager @Inject constructor(
     }
 
     // ── PREGNANCY PLANNER ("প্রেগন্যান্সি — আগে ও পরে") ──────────────────────
-    private val defaultPregnancyStartMillis: Long by lazy {
-        System.currentTimeMillis() - (84L * 86_400_000L) // Default 12 weeks (84 days)
-    }
+    // No default dates: a new profile starts empty until the user picks dates.
 
     private val _pregnancyOnboarded = MutableStateFlow(
         prefs.getBoolean(KEY_PREGNANCY_ONBOARDED, false)
@@ -363,7 +361,7 @@ class UserPreferencesManager @Inject constructor(
     val pregnancyStageMode: StateFlow<String> = _pregnancyStageMode.asStateFlow()
 
     private val _pregnancyStartMillis = MutableStateFlow(
-        prefs.getLong(KEY_PREGNANCY_START_MILLIS, defaultPregnancyStartMillis)
+        prefs.getLong(KEY_PREGNANCY_START_MILLIS, 0L)
     )
     val pregnancyStartMillis: StateFlow<Long> = _pregnancyStartMillis.asStateFlow()
 
