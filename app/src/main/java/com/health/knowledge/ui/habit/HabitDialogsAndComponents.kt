@@ -35,7 +35,11 @@ import com.health.knowledge.data.local.entity.HabitEntity
 import com.health.knowledge.data.local.entity.ReminderConfigEntity
 import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.habit.HabitScheduleCalculator
+import com.health.knowledge.habit.WaterIntakeCalculator
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.WaterIntakeCalculatorDialog
 import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.theme.solidOverSurface
 import java.util.Calendar
 import kotlin.math.max
@@ -635,6 +639,8 @@ fun HabitEditorDialog(
     var showCustomMessages by remember {
         mutableStateOf(preMsg.isNotBlank() || exactMsg.isNotBlank() || postMsg.isNotBlank())
     }
+    var showWaterCalculator by remember { mutableStateOf(false) }
+    var waterTargetResult by remember { mutableStateOf<WaterIntakeCalculator.Result?>(null) }
 
     val (anchorH, anchorM) = HabitScheduleCalculator.parseAnchorTime(anchorTime)
     val anchorCal = remember(anchorH, anchorM) {
@@ -650,6 +656,16 @@ fun HabitEditorDialog(
     val anchorTimeFormatted = HabitScheduleCalculator.formatHourMinuteBengali(anchorH, anchorM)
     val postSampleMillis = HabitScheduleCalculator.calculateDynamicPostEventTriggerMillis(anchorCal.timeInMillis, postOffset)
     val postSampleFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(postSampleMillis)
+
+    if (showWaterCalculator) {
+        WaterIntakeCalculatorDialog(
+            onDismiss = { showWaterCalculator = false },
+            onConfirm = { result ->
+                waterTargetResult = result
+                showWaterCalculator = false
+            }
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -857,6 +873,82 @@ fun HabitEditorDialog(
                                                 maxLines = 1,
                                                 modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
+                                        }
+                                    }
+                                }
+
+                                // Hydration target calculator guidance (HabitEntity has no numeric target field)
+                                if (category == HabitScheduleCalculator.CATEGORY_HYDRATION) {
+                                    SecondaryButton(
+                                        onClick = { showWaterCalculator = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("ওজন অনুযায়ী হিসাব করুন")
+                                    }
+
+                                    waterTargetResult?.let { result ->
+                                        val isHigh = result.exceedsWarningThreshold
+                                        Surface(
+                                            color = if (isHigh) {
+                                                MaterialTheme.appColors.warningContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f).solidOverSurface()
+                                            },
+                                            shape = CompactCardShape,
+                                            border = appBorder(
+                                                if (isHigh) MaterialTheme.appColors.warning
+                                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(Spacing.md),
+                                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                            ) {
+                                                Text(
+                                                    text = "দৈনিক পানির লক্ষ্য (পথনির্দেশ)",
+                                                    style = AppText.labelMediumBold,
+                                                    color = if (isHigh) {
+                                                        MaterialTheme.appColors.onWarningContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primary
+                                                    }
+                                                )
+                                                Text(
+                                                    text = WaterIntakeCalculator.targetSummaryBn(result),
+                                                    style = AppText.bodyMediumBold,
+                                                    color = if (isHigh) {
+                                                        MaterialTheme.appColors.onWarningContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    }
+                                                )
+                                                Text(
+                                                    text = "এটি শুধু পথনির্দেশ হিসেবে দেখানো হচ্ছে।",
+                                                    style = AppText.labelSmall,
+                                                    color = if (isHigh) {
+                                                        MaterialTheme.appColors.onWarningContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
+                                                if (isHigh) {
+                                                    Text(
+                                                        text = WaterIntakeCalculator.HIGH_WARNING_BN,
+                                                        style = AppText.bodySmall,
+                                                        color = MaterialTheme.appColors.onWarningContainer
+                                                    )
+                                                }
+                                                Text(
+                                                    text = WaterIntakeCalculator.FOOD_AND_KIDNEY_NOTE_BN,
+                                                    style = AppText.bodySmall,
+                                                    color = if (isHigh) {
+                                                        MaterialTheme.appColors.onWarningContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }

@@ -80,6 +80,7 @@ import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.WaterIntakeCalculatorDialog
 import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
@@ -178,6 +179,7 @@ fun HomeScreen(
     }
     val herbalListState = rememberLazyListState()
     var showUserPostDialog by remember { mutableStateOf(false) }
+    var showWaterCalculator by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
 
     // Automatically request POST_NOTIFICATIONS on Android 13+ if reminder is enabled and not yet granted
@@ -405,6 +407,12 @@ fun HomeScreen(
                     Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                 }
             }
+        )
+    }
+
+    if (showWaterCalculator) {
+        WaterIntakeCalculatorDialog(
+            onDismiss = { showWaterCalculator = false }
         )
     }
 
@@ -641,6 +649,12 @@ fun HomeScreen(
                                         TibbeNabawiBannerCard(
                                             count = tibbeCount,
                                             onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                        )
+                                    }
+
+                                    item(key = "water_calculator_card", contentType = "water_calculator") {
+                                        WaterIntakeCalculatorCard(
+                                            onClick = { showWaterCalculator = true }
                                         )
                                     }
                                 }
