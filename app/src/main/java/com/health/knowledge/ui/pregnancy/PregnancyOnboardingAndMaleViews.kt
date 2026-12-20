@@ -221,6 +221,80 @@ fun CycleDaysSelector(
 }
 
 @Composable
+fun PregnancyNoProfileState(
+    onCreateProfile: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .padding(horizontal = Spacing.lg)
+            .testTag("pregnancy_no_profile_state"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = CardShape,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f).solidOverSurface()
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    shape = CircleShape,
+                    modifier = Modifier.size(72.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("🤰", style = AppText.displayMedium)
+                    }
+                }
+                Text(
+                    text = "এখনো কোনো প্রোফাইল তৈরি হয়নি",
+                    style = AppText.titleMediumBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "গর্ভাবস্থার সপ্তাহ, শিশুর বৃদ্ধি, আসন্ন তারিখ ও আজকের করণীয় ব্যক্তিগতভাবে দেখতে প্রথমে আপনার প্রোফাইল তৈরি করুন। তারিখ আপনি নিজেই বাছাই করবেন।",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Button(
+                    onClick = onCreateProfile,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("create_pregnancy_profile_button"),
+                    shape = CompactCardShape
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(
+                        text = "প্রোফাইল তৈরি করুন",
+                        style = AppText.bodyMediumBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun PregnancyMedicalDisclaimerFooter(
     modifier: Modifier = Modifier
 ) {
