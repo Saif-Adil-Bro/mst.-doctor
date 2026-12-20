@@ -151,6 +151,7 @@ fun HomeScreen(
     val selectedMultiCategories by viewModel.selectedMultiCategories.collectAsState()
     val advancedFilteredArticles by viewModel.advancedFilteredArticles.collectAsState()
     val tibbeCount by viewModel.tibbeCount.collectAsState()
+    val tibbeSearchResults by viewModel.tibbeSearchResults.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -713,122 +714,182 @@ fun HomeScreen(
                                         }
                                     }
                                 }
-
-                                // 4. Results header + Sort chips (✨ নতুন / 🔥 জনপ্রিয় / 🏆 পুরাতন)
-                                item(key = "results_header", contentType = "header_text") {
-                                    val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
-                                    val headerText = when {
-                                        selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
-                                        searchQuery.isNotBlank() -> "\"$searchQuery\": $countText"
-                                        else -> "সকল স্বাস্থ্যতথ্য ($countText)"
-                                    }
-                                    HealthArticlesSectionHeader(
-                                        title = headerText,
-                                        currentSort = sortOrder,
-                                        onSortChange = viewModel::onSortOrderChange
-                                    )
-                                }
-
                                 if (searchQuery.isNotBlank()) {
-                                    item(key = "search_tibbe_nabawi_suggestion") {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                            shape = ButtonShape,
-                                            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                                                .clickable { onTibbeNabawiClick(searchQuery) }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    modifier = Modifier.weight(1f)
+                                    if (tibbeSearchResults.isNotEmpty()) {
+                                        item(key = "tibbe_section_header") {
+                                            Text(
+                                                text = "তিব্বে নববী (${HabitScheduleCalculator.toBengaliDigits(tibbeSearchResults.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = tibbeSearchResults,
+                                            key = { "tibbe_${it.id}" },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                    }
+                                    if (articles.isNotEmpty()) {
+                                        item(key = "general_section_header") {
+                                            Text(
+                                                text = "সাধারণ পোস্ট (${HabitScheduleCalculator.toBengaliDigits(articles.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    Text("🌿", style = AppText.titleLarge)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Column {
-                                                        Text(
-                                                            style = AppText.bodySmallBold,
-                                                            text = "তিব্বে নববীতে \"$searchQuery\" এর ফলাফল দেখুন",
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
                                                             color = MaterialTheme.colorScheme.primary
                                                         )
+                                                        Spacer(Modifier.width(Spacing.sm))
                                                         Text(
-                                                            style = AppText.labelSmall,
-                                                            text = "হাদিস ও সুন্নাহভিত্তিক নির্ভরযোগ্য পথ্য কালেকশন",
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
                                                     }
                                                 }
-                                                Text("→", style = AppText.titleMediumBold, color = MaterialTheme.colorScheme.primary)
                                             }
                                         }
                                     }
-                                }
-
-                                if (articles.isEmpty()) {
-                                    item(key = "empty_state") {
-                                        val emptyTitle = when {
-                                            searchQuery.isNotBlank() -> "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি"
-                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
-                                            else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
-                                        }
-                                        EmptyState(
-                                            emoji = "🔍",
-                                            title = emptyTitle,
-                                            message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
-                                            modifier = Modifier.fillMaxWidth(),
-                                            action = if (searchQuery.isNotBlank() || selectedCategory != null) {
-                                                {
+                                    if (tibbeSearchResults.isEmpty() && articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = {
                                                     PrimaryButton(onClick = viewModel::clearSearch) {
                                                         Text("ফিল্টার মুছুন")
                                                     }
                                                 }
-                                            } else null
-                                        )
+                                            )
+                                        }
                                     }
                                 } else {
-                                    items(
-                                        items = displayedArticles,
-                                        key = { it.id },
-                                        contentType = { "article_card" }
-                                    ) { article ->
-                                        ArticleCard(
-                                            article = article,
-                                            isAdminMode = isAdminMode,
-                                            onClick = { onArticleClick(article.id) },
-                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                            onReactionClick = { viewModel.toggleReaction(article) },
-                                            onVerifyClick = { articleToVerify = article },
-                                            onPinToggle = { viewModel.togglePin(article) },
-                                            onDeleteClick = { articleToDelete = article }
+                                    item(key = "results_header", contentType = "header_text") {
+                                        val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
+                                        val headerText = when {
+                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
+                                            else -> "সকল স্বাস্থ্যতথ্য ($countText)"
+                                        }
+                                        HealthArticlesSectionHeader(
+                                            title = headerText,
+                                            currentSort = sortOrder,
+                                            onSortChange = viewModel::onSortOrderChange
                                         )
                                     }
-
-                                    if (hasMoreArticles) {
-                                        item(key = "loading_more_posts") {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = Spacing.md),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                    if (articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            val emptyTitle = when {
+                                                selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
+                                                else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
+                                            }
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = emptyTitle,
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = if (selectedCategory != null) {
+                                                    {
+                                                        PrimaryButton(onClick = viewModel::clearSearch) {
+                                                            Text("ফিল্টার মুছুন")
+                                                        }
+                                                    }
+                                                } else null
+                                            )
+                                        }
+                                    } else {
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                    Text(
-                                                        text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
-                                                        style = MaterialTheme.typography.bodySmall,
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                        Spacer(Modifier.width(Spacing.sm))
+                                                        Text(
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
