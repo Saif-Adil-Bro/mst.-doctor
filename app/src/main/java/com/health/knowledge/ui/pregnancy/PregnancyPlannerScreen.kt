@@ -101,24 +101,38 @@ fun PregnancyPlannerScreen(
 
     var onboardingStep by remember { mutableIntStateOf(1) }
     var showCreateProfileForm by remember { mutableStateOf(false) }
-    val handlePregnancyBack: () -> Unit = {
-        when {
-            isEditingSettings -> viewModel.cancelEditingSettings()
-            !isOnboarded && showCreateProfileForm && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
-            !isOnboarded && showCreateProfileForm -> showCreateProfileForm = false
-            else -> onBack()
-        }
-    }
-    BackHandler {
-        handlePregnancyBack()
-    }
+    var postSubTab by remember { mutableIntStateOf(0) } // 0=বৃদ্ধি, 1=করণীয়, 2=দোয়া, 3=অ্যালার্ম, 4=পোস্ট
+    var postpartumTab by remember { mutableIntStateOf(0) }
+    var maleTab by remember { mutableIntStateOf(0) }
 
+    val postBackStack = remember { mutableStateListOf<Int>() }
+    val postpartumBackStack = remember { mutableStateListOf<Int>() }
+    val maleBackStack = remember { mutableStateListOf<Int>() }
+
+    fun navigatePostSubTab(new: Int) {
+        if (new == postSubTab) return
+        if (postBackStack.isEmpty() || postBackStack.last() != postSubTab) {
+            if (postBackStack.size < 50) postBackStack.add(postSubTab)
+        }
+        postSubTab = new
+    }
+    fun navigatePostpartumTab(new: Int) {
+        if (new == postpartumTab) return
+        if (postpartumBackStack.isEmpty() || postpartumBackStack.last() != postpartumTab) {
+            if (postpartumBackStack.size < 50) postpartumBackStack.add(postpartumTab)
+        }
+        postpartumTab = new
+    }
+    fun navigateMaleTab(new: Int) {
+        if (new == maleTab) return
+        if (maleBackStack.isEmpty() || maleBackStack.last() != maleTab) {
+            if (maleBackStack.size < 50) maleBackStack.add(maleTab)
+        }
+        maleTab = new
+    }
     var showActivityReportDialog by remember { mutableStateOf(false) }
     var showHaizReportDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = isEditingSettings) {
-        viewModel.cancelEditingSettings()
-    }
 
     fun openReminderTimePicker(preset: PregnancyReminderPreset, currentAnchorTime: String) {
         val (curH, curM) = HabitScheduleCalculator.parseAnchorTime(currentAnchorTime)
@@ -147,6 +161,62 @@ fun PregnancyPlannerScreen(
     var showMissedPeriodDialog by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
     var articleToDelete by remember { mutableStateOf<Article?>(null) }
+
+    val handlePregnancyBack: () -> Unit = {
+        when {
+            // 1. Dialogs: close topmost open dialog first
+            showHaizReportDialog -> showHaizReportDialog = false
+            showActivityReportDialog -> showActivityReportDialog = false
+            showPeriodUpdateDialog -> showPeriodUpdateDialog = false
+            showDeliveryDialog -> showDeliveryDialog = false
+            showMissedPeriodDialog -> {
+                viewModel.snoozeMissedPeriodPrompt(days = 2)
+                showMissedPeriodDialog = false
+            }
+            showPasswordDialog -> showPasswordDialog = false
+            showAdminAddPostDialog -> showAdminAddPostDialog = false
+            articleToVerify != null -> articleToVerify = null
+            articleToDelete != null -> articleToDelete = null
+            // 2. Settings editing
+            isEditingSettings -> viewModel.cancelEditingSettings()
+            // 3. Onboarding
+            !isOnboarded && showCreateProfileForm && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
+            !isOnboarded && showCreateProfileForm -> showCreateProfileForm = false
+            // 4. Inner back stacks by current context
+            userGender == UserPreferencesManager.GENDER_MALE -> {
+                if (maleBackStack.isNotEmpty()) {
+                    maleTab = maleBackStack.removeAt(maleBackStack.lastIndex)
+                } else if (maleTab != 0) {
+                    maleTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> {
+                if (postpartumBackStack.isNotEmpty()) {
+                    postpartumTab = postpartumBackStack.removeAt(postpartumBackStack.lastIndex)
+                } else if (postpartumTab != 0) {
+                    postpartumTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION -> {
+                if (postBackStack.isNotEmpty()) {
+                    postSubTab = postBackStack.removeAt(postBackStack.lastIndex)
+                } else if (postSubTab != 0) {
+                    postSubTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            else -> onBack()
+        }
+    }
+    BackHandler {
+        handlePregnancyBack()
+    }
+
 
     val timelineStatus = remember(startMillis, cycleDays) {
         PregnancyPlannerEngine.calculateTimelineStatus(
@@ -190,8 +260,6 @@ fun PregnancyPlannerScreen(
     var selectedWeekForGrowth by remember(timelineStatus.currentWeek) {
         mutableIntStateOf(timelineStatus.currentWeek)
     }
-
-    var postSubTab by remember { mutableIntStateOf(0) } // 0=বৃদ্ধি, 1=করণীয়, 2=দোয়া, 3=অ্যালার্ম, 4=পোস্ট
 
     val quotes = PregnancyPlannerEngine.emotionalAndMotivationalQuotes
     val currentQuote = quotes.getOrElse(quoteIndex % quotes.size.coerceAtLeast(1)) {
@@ -723,6 +791,8 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    selectedMaleTab = maleTab,
+                    onSelectMaleTab = { navigateMaleTab(it) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -762,6 +832,8 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    postpartumSubTab = postpartumTab,
+                    onSelectPostpartumSubTab = { navigatePostpartumTab(it) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -817,7 +889,7 @@ fun PregnancyPlannerScreen(
                     selectedWeek = selectedWeekForGrowth,
                     onSelectWeek = { selectedWeekForGrowth = it.coerceIn(1, 40) },
                     postSubTab = postSubTab,
-                    onSelectSubTab = { postSubTab = it },
+                    onSelectSubTab = { navigatePostSubTab(it) },
                     quote = currentQuote,
                     completedChecks = completedChecks,
                     activeHabitIds = activeHabitIds,
@@ -1690,10 +1762,12 @@ private fun PostpartumBabyCareStageContent(
     onVerifyClick: (Article) -> Unit,
     onPinToggle: (Article) -> Unit,
     onDeleteClick: (Article) -> Unit,
-    onOpenAdminPostDialog: () -> Unit,
+        onOpenAdminPostDialog: () -> Unit,
+    postpartumSubTab: Int = 0,
+    onSelectPostpartumSubTab: (Int) -> Unit = {},
     modifier: Modifier = Modifier
+
 ) {
-    var postpartumSubTab by remember { mutableIntStateOf(0) }
     var babyCareCategoryFilter by remember { mutableStateOf("ALL") }
 
     val filteredBabyCareItems = remember(babyCareCategoryFilter) {
@@ -1729,7 +1803,7 @@ private fun PostpartumBabyCareStageContent(
                 ).forEach { (idx, label) ->
                     FilterChip(
                         selected = postpartumSubTab == idx,
-                        onClick = { postpartumSubTab = idx },
+                        onClick = { onSelectPostpartumSubTab(idx) },
                         label = {
                             Text(
                                 style = if (postpartumSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,

@@ -1537,6 +1537,8 @@ fun MaleHealthAndFatherhoodDashboard(
     allHabits: List<com.health.knowledge.data.local.entity.HabitEntity> = emptyList(),
     pregnancyPosts: List<Article> = emptyList(),
     isAdminMode: Boolean = false,
+    selectedMaleTab: Int = 0,
+    onSelectMaleTab: (Int) -> Unit = {},
     onNextQuote: () -> Unit,
     isSpeaking: Boolean = false,
     onSpeakText: (String) -> Unit,
@@ -1553,7 +1555,7 @@ fun MaleHealthAndFatherhoodDashboard(
     onOpenAdminPostDialog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedMaleTab by remember { mutableIntStateOf(0) } // 0=ট্রিকস, 1=পুষ্টি, 2=দায়িত্ব, 3=দোয়া, 4=পোস্ট
+    // selectedMaleTab is hoisted to the parent; onSelectMaleTab handles changes
 
     val fatherDuties = PregnancyPlannerEngine.fatherhoodChecklist
     val doneDutyCount = fatherDuties.count { it.id in completedChecks }
@@ -1701,7 +1703,7 @@ fun MaleHealthAndFatherhoodDashboard(
                 ).forEach { (idx, label) ->
                     FilterChip(
                         selected = selectedMaleTab == idx,
-                        onClick = { selectedMaleTab = idx },
+                        onClick = { onSelectMaleTab(idx) },
                         label = {
                             Text(
                                 style = if (selectedMaleTab == idx) AppText.bodySmallBold else AppText.labelMedium,
