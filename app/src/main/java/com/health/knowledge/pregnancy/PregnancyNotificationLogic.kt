@@ -67,22 +67,39 @@ object PregnancyNotificationLogic {
     fun emotionalMedicineText(
         habitTitle: String,
         habitId: String,
-        phase: String
+        phase: String,
+        femaleProfile: Boolean = true
     ): EmotionalMedicineText {
         val foodNote = foodTimingNoteBn(habitId)
         val foodPhrase = if (foodNote != null) "$foodNote নেওয়ার কথা মনে রেখো। " else ""
         return if (phase == HabitScheduleCalculator.PHASE_MED_FOLLOWUP) {
             EmotionalMedicineText(
-                titleBn = "মা, একটু মনে করিয়ে দিই",
+                titleBn = if (femaleProfile) "মা, একটু মনে করিয়ে দিই" else "একটু মনে করিয়ে দিই",
                 bodyBn = "${habitTitle} এখনো খাওয়া হয়নি। ${foodPhrase}খুব বেশি ভাবনার কিছু নেই—যদি খেয়ে থাকো, '✅ খেয়েছি' চেপে দাও। আজকের মতো আর মনে করিয়ে দেব না।"
             )
         } else {
             EmotionalMedicineText(
-                titleBn = "আম্মু, এখন ওষুধ খাওয়ার সময় হয়েছে",
-                bodyBn = "আজকের ওষুধ: ${habitTitle}। ${foodPhrase}একটু পানি নিয়ে ধীরে খেয়ে নাও, তারপর '✅ খেয়েছি' চেপে দাও। তুমি নিজের যত্ন নিচ্ছ, এটাই শিশুর জন্য সবচেয়ে বড় পাওয়া।"
+                titleBn = if (femaleProfile) "আম্মু, এখন ওষুধ খাওয়ার সময় হয়েছে" else "এখন ওষুধ খাওয়ার সময় হয়েছে",
+                bodyBn = if (femaleProfile) {
+                    "আজকের ওষুধ: ${habitTitle}। ${foodPhrase}একটু পানি নিয়ে ধীরে খেয়ে নাও, তারপর '✅ খেয়েছি' চেপে দাও। তুমি নিজের যত্ন নিচ্ছ, এটাই শিশুর জন্য সবচেয়ে বড় পাওয়া।"
+                } else {
+                    "আজকের ওষুধ: ${habitTitle}। ${foodPhrase}একটু পানি নিয়ে ধীরে খেয়ে নাও, তারপর '✅ খেয়েছি' চেপে দাও। নিজের যত্ন নেওয়া শিশুর জন্য গুরুত্বপূর্ণ।"
+                }
             )
         }
     }
+
+    fun emotionalMedicineText(
+        habitTitle: String,
+        habitId: String,
+        phase: String,
+        gender: String
+    ): EmotionalMedicineText = emotionalMedicineText(
+        habitTitle = habitTitle,
+        habitId = habitId,
+        phase = phase,
+        femaleProfile = gender == "FEMALE" || gender.equals("female", ignoreCase = true)
+    )
 
     /**
      * "❌ খাইনি" from the main dose schedules ONE gentle follow-up after 30 minutes.

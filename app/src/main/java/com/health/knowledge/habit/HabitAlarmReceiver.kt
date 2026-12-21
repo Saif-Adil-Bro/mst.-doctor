@@ -135,7 +135,12 @@ class HabitAlarmReceiver : BroadcastReceiver() {
             emotionalEnabled = prefsManager.pregnancyMedicineEmotionalEnabled.value
         )
         val emotionalText = if (emotionalMedicine) {
-            PregnancyNotificationLogic.emotionalMedicineText(habit.title, habit.id, phase)
+            PregnancyNotificationLogic.emotionalMedicineText(
+                habitTitle = habit.title,
+                habitId = habit.id,
+                phase = phase,
+                femaleProfile = prefsManager.pregnancyGender.value == UserPreferencesManager.GENDER_FEMALE
+            )
         } else {
             null
         }

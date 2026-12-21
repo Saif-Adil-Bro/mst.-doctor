@@ -66,6 +66,7 @@ class PregnancyNotificationReceiver : BroadcastReceiver() {
         )
         if (prefsManager.pregnancyDailyTipEnabled.value && !sleeping) {
             val currentWeek = currentPregnancyWeek()
+            val femaleProfile = prefsManager.pregnancyGender.value == UserPreferencesManager.GENDER_FEMALE
             val pool = PregnancyNotificationLogic.dailyTipPool(currentWeek)
             val selection = PregnancyNotificationLogic.selectNextDailyTip(
                 pool = pool,
@@ -73,10 +74,20 @@ class PregnancyNotificationReceiver : BroadcastReceiver() {
             )
             if (selection != null) {
                 prefsManager.setPregnancyTipShownIds(selection.shownIds)
-                PregnancyNotificationHelper.showDailyBabyVoiceNotification(context, selection.item)
+                // The baby-voice "আম্মু" wording is only for a female pregnancy profile.
+                // Male or unset profiles get the same message with the mother address removed.
+                val displayMessage = if (femaleProfile) {
+                    selection.item
+                } else {
+                    selection.item.copy(
+                        titleBn = selection.item.titleBn.removePrefix("আম্মু, ").removePrefix("আম্মু।"),
+                        bodyBn = selection.item.bodyBn.replace("আম্মু, ", "")
+                    )
+                }
+                PregnancyNotificationHelper.showDailyBabyVoiceNotification(context, displayMessage)
                 // TTS, when used, speaks only the title and the first sentence.
                 audioManager.speakWithFallback(
-                    PregnancyNotificationLogic.spokenDailyTipText(selection.item)
+                    PregnancyNotificationLogic.spokenDailyTipText(displayMessage)
                 )
             }
         }
