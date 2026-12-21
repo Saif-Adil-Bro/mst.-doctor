@@ -74,6 +74,7 @@ class PregnancyPlannerViewModel @Inject constructor(
     val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = prefsManager.pregnancyWeights
     val isAdminMode: StateFlow<Boolean> = prefsManager.isAdminMode
     val pregnancyDailyTipEnabled: StateFlow<Boolean> = prefsManager.pregnancyDailyTipEnabled
+    val pregnancyDailyTipTtsEnabled: StateFlow<Boolean> = prefsManager.pregnancyDailyTipTtsEnabled
     val pregnancyDailyTipHour: StateFlow<Int> = prefsManager.pregnancyDailyTipHour
     val pregnancyDailyTipMinute: StateFlow<Int> = prefsManager.pregnancyDailyTipMinute
     val pregnancyWeekNotificationEnabled: StateFlow<Boolean> = prefsManager.pregnancyWeekNotificationEnabled
@@ -476,6 +477,10 @@ class PregnancyPlannerViewModel @Inject constructor(
     fun setPregnancyDailyTipEnabled(enabled: Boolean) {
         prefsManager.setPregnancyDailyTipEnabled(enabled)
         pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyDailyTipTtsEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyDailyTipTtsEnabled(enabled)
     }
 
     fun setPregnancyDailyTipTime(hour: Int, minute: Int) {

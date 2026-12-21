@@ -40,6 +40,7 @@ data class PregnancyNotificationSettings(
     val dailyTipEnabled: Boolean = true,
     val dailyTipHour: Int = PregnancyNotificationLogic.DEFAULT_DAILY_TIP_HOUR,
     val dailyTipMinute: Int = PregnancyNotificationLogic.DEFAULT_DAILY_TIP_MINUTE,
+    val dailyTipTtsEnabled: Boolean = true,
     val weekEnabled: Boolean = true,
     val weekHour: Int = PregnancyNotificationLogic.DEFAULT_WEEK_HOUR,
     val weekMinute: Int = PregnancyNotificationLogic.DEFAULT_WEEK_MINUTE,
@@ -55,6 +56,7 @@ data class PregnancyNotificationSettings(
 fun PregnancyNotificationSettingsSection(
     settings: PregnancyNotificationSettings,
     onToggleDailyTip: (Boolean) -> Unit,
+    onToggleDailyTipTts: (Boolean) -> Unit,
     onToggleWeek: (Boolean) -> Unit,
     onToggleMedicineEmotional: (Boolean) -> Unit,
     onChangeDailyTipTime: () -> Unit,
@@ -153,6 +155,14 @@ fun PregnancyNotificationSettingsSection(
                 tag = "preg_notif_daily_tip_time",
                 enabled = settings.dailyTipEnabled,
                 onClick = onChangeDailyTipTime
+            )
+
+            NotificationSettingToggleRow(
+                title = "প্রতিদিনের বার্তায় ভয়েস (TTS)",
+                subtitle = "বন্ধ করলে বার্তা আসবে, কিন্তু এই পথে কোনো ভয়েস বলবে না।",
+                checked = settings.dailyTipTtsEnabled,
+                tag = "preg_notif_daily_tip_tts_switch",
+                onToggle = onToggleDailyTipTts
             )
 
             NotificationSettingToggleRow(

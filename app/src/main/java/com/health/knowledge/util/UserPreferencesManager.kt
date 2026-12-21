@@ -351,6 +351,11 @@ class UserPreferencesManager @Inject constructor(
     )
     val pregnancyDailyTipEnabled: StateFlow<Boolean> = _pregnancyDailyTipEnabled.asStateFlow()
 
+    private val _pregnancyDailyTipTtsEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED, true)
+    )
+    val pregnancyDailyTipTtsEnabled: StateFlow<Boolean> = _pregnancyDailyTipTtsEnabled.asStateFlow()
+
     private val _pregnancyDailyTipHour = MutableStateFlow(
         prefs.getInt(KEY_PREG_NOTIF_DAILY_TIP_HOUR, DEFAULT_PREG_DAILY_TIP_HOUR).coerceIn(0, 23)
     )
@@ -394,6 +399,11 @@ class UserPreferencesManager @Inject constructor(
     fun setPregnancyDailyTipEnabled(enabled: Boolean) {
         _pregnancyDailyTipEnabled.value = enabled
         prefs.edit().putBoolean(KEY_PREG_NOTIF_DAILY_TIP_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyDailyTipTtsEnabled(enabled: Boolean) {
+        _pregnancyDailyTipTtsEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED, enabled).apply()
     }
 
     fun setPregnancyDailyTipTime(hour: Int, minute: Int) {
@@ -936,6 +946,7 @@ class UserPreferencesManager @Inject constructor(
         private const val KEY_HABIT_SLEEP_END_M = "habit_sleep_end_minute"
 
         private const val KEY_PREG_NOTIF_DAILY_TIP_ENABLED = "pregnancy_notif_daily_tip_enabled"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED = "pregnancy_notif_daily_tip_tts_enabled"
         private const val KEY_PREG_NOTIF_DAILY_TIP_HOUR = "pregnancy_notif_daily_tip_hour"
         private const val KEY_PREG_NOTIF_DAILY_TIP_MINUTE = "pregnancy_notif_daily_tip_minute"
         private const val KEY_PREG_NOTIF_WEEK_ENABLED = "pregnancy_notif_week_enabled"

@@ -85,10 +85,13 @@ class PregnancyNotificationReceiver : BroadcastReceiver() {
                     )
                 }
                 PregnancyNotificationHelper.showDailyBabyVoiceNotification(context, displayMessage)
-                // TTS, when used, speaks only the title and the first sentence.
-                audioManager.speakWithFallback(
-                    PregnancyNotificationLogic.spokenDailyTipText(displayMessage)
-                )
+                // TTS is a separate preference; when OFF the notification still arrives silently.
+                if (prefsManager.pregnancyDailyTipTtsEnabled.value) {
+                    // TTS, when used, speaks only the title and the first sentence.
+                    audioManager.speakWithFallback(
+                        PregnancyNotificationLogic.spokenDailyTipText(displayMessage)
+                    )
+                }
             }
         }
         scheduler.scheduleDailyTip()

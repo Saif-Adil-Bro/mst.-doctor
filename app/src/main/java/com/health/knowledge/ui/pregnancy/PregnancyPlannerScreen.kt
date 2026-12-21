@@ -103,6 +103,7 @@ fun PregnancyPlannerScreen(
     val speakingText by viewModel.speakingText.collectAsState()
     val isEditingSettings by viewModel.isEditingSettings.collectAsState()
     val dailyTipEnabled by viewModel.pregnancyDailyTipEnabled.collectAsState()
+    val dailyTipTtsEnabled by viewModel.pregnancyDailyTipTtsEnabled.collectAsState()
     val dailyTipHour by viewModel.pregnancyDailyTipHour.collectAsState()
     val dailyTipMinute by viewModel.pregnancyDailyTipMinute.collectAsState()
     val weekNotificationEnabled by viewModel.pregnancyWeekNotificationEnabled.collectAsState()
@@ -982,6 +983,7 @@ fun PregnancyPlannerScreen(
                     currentWeekForSmoronika = if (startMillis > 0L) timelineStatus.currentWeek else null,
                     notificationSettings = PregnancyNotificationSettings(
                         dailyTipEnabled = dailyTipEnabled,
+                        dailyTipTtsEnabled = dailyTipTtsEnabled,
                         dailyTipHour = dailyTipHour,
                         dailyTipMinute = dailyTipMinute,
                         weekEnabled = weekNotificationEnabled,
@@ -990,6 +992,7 @@ fun PregnancyPlannerScreen(
                         medicineEmotionalEnabled = medicineEmotionalEnabled
                     ),
                     onToggleDailyTipNotification = viewModel::setPregnancyDailyTipEnabled,
+                    onToggleDailyTipTts = viewModel::setPregnancyDailyTipTtsEnabled,
                     onToggleWeekNotification = viewModel::setPregnancyWeekNotificationEnabled,
                     onToggleMedicineEmotional = viewModel::setPregnancyMedicineEmotionalEnabled,
                     onChangeDailyTipTime = {
@@ -1486,6 +1489,7 @@ private fun PostConceptionStageContent(
     currentWeekForSmoronika: Int? = null,
     notificationSettings: PregnancyNotificationSettings = PregnancyNotificationSettings(),
     onToggleDailyTipNotification: (Boolean) -> Unit = {},
+    onToggleDailyTipTts: (Boolean) -> Unit = {},
     onToggleWeekNotification: (Boolean) -> Unit = {},
     onToggleMedicineEmotional: (Boolean) -> Unit = {},
     onChangeDailyTipTime: () -> Unit = {},
@@ -1830,6 +1834,7 @@ private fun PostConceptionStageContent(
                     PregnancyNotificationSettingsSection(
                         settings = notificationSettings,
                         onToggleDailyTip = onToggleDailyTipNotification,
+                        onToggleDailyTipTts = onToggleDailyTipTts,
                         onToggleWeek = onToggleWeekNotification,
                         onToggleMedicineEmotional = onToggleMedicineEmotional,
                         onChangeDailyTipTime = onChangeDailyTipTime,
