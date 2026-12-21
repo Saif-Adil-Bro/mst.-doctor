@@ -20,6 +20,7 @@ import com.health.knowledge.pregnancy.PregnancyReminderPreset
 import com.health.knowledge.security.AdminLoginOutcome
 import com.health.knowledge.security.AdminResetOutcome
 import com.health.knowledge.security.AdminSetupOutcome
+import com.health.knowledge.sync.PregnancyNotificationScheduler
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,8 @@ class PregnancyPlannerViewModel @Inject constructor(
     private val repository: ArticleRepository,
     private val habitDao: HabitDao,
     private val habitScheduler: HabitScheduler,
-    private val audioManager: HabitAudioManager
+    private val audioManager: HabitAudioManager,
+    private val pregnancyNotificationScheduler: PregnancyNotificationScheduler
 ) : ViewModel() {
 
     companion object {
@@ -71,6 +73,13 @@ class PregnancyPlannerViewModel @Inject constructor(
     val pregnancyNotes: StateFlow<List<PregnancyNote>> = prefsManager.pregnancyNotes
     val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = prefsManager.pregnancyWeights
     val isAdminMode: StateFlow<Boolean> = prefsManager.isAdminMode
+    val pregnancyDailyTipEnabled: StateFlow<Boolean> = prefsManager.pregnancyDailyTipEnabled
+    val pregnancyDailyTipHour: StateFlow<Int> = prefsManager.pregnancyDailyTipHour
+    val pregnancyDailyTipMinute: StateFlow<Int> = prefsManager.pregnancyDailyTipMinute
+    val pregnancyWeekNotificationEnabled: StateFlow<Boolean> = prefsManager.pregnancyWeekNotificationEnabled
+    val pregnancyWeekNotificationHour: StateFlow<Int> = prefsManager.pregnancyWeekNotificationHour
+    val pregnancyWeekNotificationMinute: StateFlow<Int> = prefsManager.pregnancyWeekNotificationMinute
+    val pregnancyMedicineEmotionalEnabled: StateFlow<Boolean> = prefsManager.pregnancyMedicineEmotionalEnabled
 
     private val initialCal = Calendar.getInstance()
     private val _selectedHaizYear = MutableStateFlow(initialCal.get(Calendar.YEAR))
@@ -462,6 +471,30 @@ class PregnancyPlannerViewModel @Inject constructor(
 
     fun stopSpeaking() {
         audioManager.stopSpeaking()
+    }
+
+    fun setPregnancyDailyTipEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyDailyTipEnabled(enabled)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyDailyTipTime(hour: Int, minute: Int) {
+        prefsManager.setPregnancyDailyTipTime(hour, minute)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyWeekNotificationEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyWeekNotificationEnabled(enabled)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyWeekNotificationTime(hour: Int, minute: Int) {
+        prefsManager.setPregnancyWeekNotificationTime(hour, minute)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyMedicineEmotionalEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyMedicineEmotionalEnabled(enabled)
     }
 
     fun updateReminderCustomTime(

@@ -68,6 +68,8 @@ fun PregnancyPlannerScreen(
     onOpenHabitPlanner: () -> Unit = {},
     onArticleClick: (Int) -> Unit = {},
     onAdminClick: () -> Unit = {},
+    initialSmoronikaItemId: String? = null,
+    onInitialSmoronikaConsumed: () -> Unit = {},
     viewModel: PregnancyPlannerViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -100,6 +102,13 @@ fun PregnancyPlannerScreen(
     val isSpeaking by viewModel.isSpeaking.collectAsState()
     val speakingText by viewModel.speakingText.collectAsState()
     val isEditingSettings by viewModel.isEditingSettings.collectAsState()
+    val dailyTipEnabled by viewModel.pregnancyDailyTipEnabled.collectAsState()
+    val dailyTipHour by viewModel.pregnancyDailyTipHour.collectAsState()
+    val dailyTipMinute by viewModel.pregnancyDailyTipMinute.collectAsState()
+    val weekNotificationEnabled by viewModel.pregnancyWeekNotificationEnabled.collectAsState()
+    val weekNotificationHour by viewModel.pregnancyWeekNotificationHour.collectAsState()
+    val weekNotificationMinute by viewModel.pregnancyWeekNotificationMinute.collectAsState()
+    val medicineEmotionalEnabled by viewModel.pregnancyMedicineEmotionalEnabled.collectAsState()
 
     var onboardingStep by remember { mutableIntStateOf(1) }
     var showCreateProfileForm by remember { mutableStateOf(false) }
@@ -112,6 +121,22 @@ fun PregnancyPlannerScreen(
     val postBackStack = remember { mutableStateListOf<Int>() }
     val postpartumBackStack = remember { mutableStateListOf<Int>() }
     val maleBackStack = remember { mutableStateListOf<Int>() }
+
+    // Notification tap opens the স্মরণিকা page at the chosen item when the profile is ready.
+    LaunchedEffect(initialSmoronikaItemId, isOnboarded, stageMode, userGender) {
+        val targetId = initialSmoronikaItemId
+        if (!targetId.isNullOrBlank()) {
+            if (isOnboarded &&
+                stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION &&
+                userGender == UserPreferencesManager.GENDER_FEMALE
+            ) {
+                postSubTab = 0
+                activePregnancyTool = PregnancyToolKeys.SMORONIKA
+                expandedSmoronikaId = targetId
+            }
+            onInitialSmoronikaConsumed()
+        }
+    }
 
     fun navigatePostSubTab(new: Int) {
         if (new == postSubTab) return
@@ -137,6 +162,16 @@ fun PregnancyPlannerScreen(
     var showActivityReportDialog by remember { mutableStateOf(false) }
     var showHaizReportDialog by remember { mutableStateOf(false) }
 
+
+    fun openPregnancyNotificationTimePicker(currentHour: Int, currentMinute: Int, onPicked: (Int, Int) -> Unit) {
+        android.app.TimePickerDialog(
+            context,
+            { _, selH, selM -> onPicked(selH, selM) },
+            currentHour,
+            currentMinute,
+            false
+        ).show()
+    }
 
     fun openReminderTimePicker(preset: PregnancyReminderPreset, currentAnchorTime: String) {
         val (curH, curM) = HabitScheduleCalculator.parseAnchorTime(currentAnchorTime)
@@ -945,6 +980,28 @@ fun PregnancyPlannerScreen(
                     smoronikaExpandedId = expandedSmoronikaId,
                     onToggleSmoronikaItem = { expandedSmoronikaId = it },
                     currentWeekForSmoronika = if (startMillis > 0L) timelineStatus.currentWeek else null,
+                    notificationSettings = PregnancyNotificationSettings(
+                        dailyTipEnabled = dailyTipEnabled,
+                        dailyTipHour = dailyTipHour,
+                        dailyTipMinute = dailyTipMinute,
+                        weekEnabled = weekNotificationEnabled,
+                        weekHour = weekNotificationHour,
+                        weekMinute = weekNotificationMinute,
+                        medicineEmotionalEnabled = medicineEmotionalEnabled
+                    ),
+                    onToggleDailyTipNotification = viewModel::setPregnancyDailyTipEnabled,
+                    onToggleWeekNotification = viewModel::setPregnancyWeekNotificationEnabled,
+                    onToggleMedicineEmotional = viewModel::setPregnancyMedicineEmotionalEnabled,
+                    onChangeDailyTipTime = {
+                        openPregnancyNotificationTimePicker(dailyTipHour, dailyTipMinute) { h, m ->
+                            viewModel.setPregnancyDailyTipTime(h, m)
+                        }
+                    },
+                    onChangeWeekTime = {
+                        openPregnancyNotificationTimePicker(weekNotificationHour, weekNotificationMinute) { h, m ->
+                            viewModel.setPregnancyWeekNotificationTime(h, m)
+                        }
+                    },
                     kickSessions = kickSessions,
                     onSaveKickSession = viewModel::saveKickSession,
                     hospitalBagChecked = hospitalBagChecked,
@@ -1427,6 +1484,12 @@ private fun PostConceptionStageContent(
     smoronikaExpandedId: String? = null,
     onToggleSmoronikaItem: (String?) -> Unit = {},
     currentWeekForSmoronika: Int? = null,
+    notificationSettings: PregnancyNotificationSettings = PregnancyNotificationSettings(),
+    onToggleDailyTipNotification: (Boolean) -> Unit = {},
+    onToggleWeekNotification: (Boolean) -> Unit = {},
+    onToggleMedicineEmotional: (Boolean) -> Unit = {},
+    onChangeDailyTipTime: () -> Unit = {},
+    onChangeWeekTime: () -> Unit = {},
     kickSessions: List<KickSession> = emptyList(),
     onSaveKickSession: (Int, Int, Long) -> Unit = { _, _, _ -> },
     hospitalBagChecked: Set<String> = emptySet(),
@@ -1761,6 +1824,17 @@ private fun PostConceptionStageContent(
                             Text("কাস্টম টাইম", style = AppText.bodySmallBold)
                         }
                     }
+                }
+
+                item(key = "pregnancy_notification_settings") {
+                    PregnancyNotificationSettingsSection(
+                        settings = notificationSettings,
+                        onToggleDailyTip = onToggleDailyTipNotification,
+                        onToggleWeek = onToggleWeekNotification,
+                        onToggleMedicineEmotional = onToggleMedicineEmotional,
+                        onChangeDailyTipTime = onChangeDailyTipTime,
+                        onChangeWeekTime = onChangeWeekTime
+                    )
                 }
 
                 items(PregnancyPlannerEngine.reminderPresets, key = { it.id }) { preset ->

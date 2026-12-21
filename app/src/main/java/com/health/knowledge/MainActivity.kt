@@ -23,6 +23,7 @@ import androidx.navigation.navArgument
 import com.health.knowledge.habit.HabitAlarmReceiver
 import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.sync.DailyTipNotificationWorker
+import com.health.knowledge.sync.PregnancyNotificationScheduler
 import com.health.knowledge.sync.SyncWorker
 import com.health.knowledge.ui.admin.AdminScreen
 import com.health.knowledge.ui.detail.DetailScreen
@@ -47,9 +48,14 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var habitAudioManager: HabitAudioManager
 
+    @Inject
+    lateinit var pregnancyNotificationScheduler: PregnancyNotificationScheduler
+
     private val targetArticleIdState = mutableStateOf<Int?>(null)
     private val targetTibbeIdState = mutableStateOf<Int?>(null)
     private val openHabitModuleState = mutableStateOf(false)
+    private val openPregnancyDashboardState = mutableStateOf(false)
+    private val openSmoronikaItemIdState = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +84,8 @@ class MainActivity : ComponentActivity() {
             targetHour = prefsManager.dailyReminderHour.value,
             targetMinute = prefsManager.dailyReminderMinute.value
         )
+        // Schedule pregnancy emotional notifications (daily স্মরণিকা tip + new-week news)
+        pregnancyNotificationScheduler.scheduleAll()
 
         val initialId = intent?.getIntExtra("open_article_id", -1) ?: -1
         val initialTibbeId = intent?.getIntExtra("open_tibbe_id", -1) ?: -1
@@ -93,6 +101,22 @@ class MainActivity : ComponentActivity() {
             habitAudioManager.stopAllAlertAudio()
             openHabitModuleState.value = true
         }
+        val initialSmoronikaItemId = intent?.getStringExtra(
+            com.health.knowledge.util.PregnancyNotificationHelper.EXTRA_OPEN_SMORONIKA_ITEM_ID
+        )
+        if (!initialSmoronikaItemId.isNullOrBlank()) {
+            // Tapping the daily স্মরণিকা tip opens that item; any alert audio stops immediately.
+            habitAudioManager.stopAllAlertAudio()
+            openSmoronikaItemIdState.value = initialSmoronikaItemId
+        }
+        if (intent?.getBooleanExtra(
+                com.health.knowledge.util.PregnancyNotificationHelper.EXTRA_OPEN_PREGNANCY_DASHBOARD,
+                false
+            ) == true
+        ) {
+            habitAudioManager.stopAllAlertAudio()
+            openPregnancyDashboardState.value = true
+        }
 
         setContent {
             val themeMode by prefsManager.themeMode.collectAsState()
@@ -103,6 +127,8 @@ class MainActivity : ComponentActivity() {
                     val targetId by targetArticleIdState
                     val targetTibbeId by targetTibbeIdState
                     val openHabitModule by openHabitModuleState
+                    val openPregnancyDashboard by openPregnancyDashboardState
+                    val openSmoronikaItemId by openSmoronikaItemIdState
 
                     LaunchedEffect(targetId) {
                         targetId?.let { id ->
@@ -126,6 +152,19 @@ class MainActivity : ComponentActivity() {
                         if (openHabitModule) {
                             navController.navigate("habit_reminder")
                             openHabitModuleState.value = false
+                        }
+                    }
+
+                    LaunchedEffect(openPregnancyDashboard) {
+                        if (openPregnancyDashboard) {
+                            navController.navigate("pregnancy_planner")
+                            openPregnancyDashboardState.value = false
+                        }
+                    }
+
+                    LaunchedEffect(openSmoronikaItemId) {
+                        if (!openSmoronikaItemId.isNullOrBlank()) {
+                            navController.navigate("pregnancy_planner")
                         }
                     }
 
@@ -233,7 +272,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onAdminClick = {
                                     navController.navigate("admin")
-                                }
+                                },
+                                initialSmoronikaItemId = openSmoronikaItemId,
+                                onInitialSmoronikaConsumed = { openSmoronikaItemIdState.value = null }
                             )
                         }
 
@@ -275,6 +316,21 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("open_habit_module", false)) {
             habitAudioManager.stopAllAlertAudio()
             openHabitModuleState.value = true
+        }
+        val smoronikaItemId = intent.getStringExtra(
+            com.health.knowledge.util.PregnancyNotificationHelper.EXTRA_OPEN_SMORONIKA_ITEM_ID
+        )
+        if (!smoronikaItemId.isNullOrBlank()) {
+            habitAudioManager.stopAllAlertAudio()
+            openSmoronikaItemIdState.value = smoronikaItemId
+        }
+        if (intent.getBooleanExtra(
+                com.health.knowledge.util.PregnancyNotificationHelper.EXTRA_OPEN_PREGNANCY_DASHBOARD,
+                false
+            )
+        ) {
+            habitAudioManager.stopAllAlertAudio()
+            openPregnancyDashboardState.value = true
         }
     }
 
