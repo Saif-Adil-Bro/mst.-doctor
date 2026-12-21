@@ -345,6 +345,100 @@ class UserPreferencesManager @Inject constructor(
             .apply()
     }
 
+    // ── PREGNANCY EMOTIONAL NOTIFICATIONS ───────────────────────────────────
+    private val _pregnancyDailyTipEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_DAILY_TIP_ENABLED, true)
+    )
+    val pregnancyDailyTipEnabled: StateFlow<Boolean> = _pregnancyDailyTipEnabled.asStateFlow()
+
+    private val _pregnancyDailyTipHour = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_DAILY_TIP_HOUR, DEFAULT_PREG_DAILY_TIP_HOUR).coerceIn(0, 23)
+    )
+    val pregnancyDailyTipHour: StateFlow<Int> = _pregnancyDailyTipHour.asStateFlow()
+
+    private val _pregnancyDailyTipMinute = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_DAILY_TIP_MINUTE, 0).coerceIn(0, 59)
+    )
+    val pregnancyDailyTipMinute: StateFlow<Int> = _pregnancyDailyTipMinute.asStateFlow()
+
+    private val _pregnancyWeekNotificationEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_WEEK_ENABLED, true)
+    )
+    val pregnancyWeekNotificationEnabled: StateFlow<Boolean> = _pregnancyWeekNotificationEnabled.asStateFlow()
+
+    private val _pregnancyWeekNotificationHour = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_WEEK_HOUR, DEFAULT_PREG_WEEK_HOUR).coerceIn(0, 23)
+    )
+    val pregnancyWeekNotificationHour: StateFlow<Int> = _pregnancyWeekNotificationHour.asStateFlow()
+
+    private val _pregnancyWeekNotificationMinute = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_WEEK_MINUTE, 0).coerceIn(0, 59)
+    )
+    val pregnancyWeekNotificationMinute: StateFlow<Int> = _pregnancyWeekNotificationMinute.asStateFlow()
+
+    private val _pregnancyMedicineEmotionalEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED, true)
+    )
+    val pregnancyMedicineEmotionalEnabled: StateFlow<Boolean> = _pregnancyMedicineEmotionalEnabled.asStateFlow()
+
+    private val _pregnancyTipShownIds = MutableStateFlow(
+        prefs.getStringSet(KEY_PREG_NOTIF_TIP_SHOWN_IDS, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyTipShownIds: StateFlow<Set<String>> = _pregnancyTipShownIds.asStateFlow()
+
+    private val _pregnancyLastNotifiedWeek = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_LAST_WEEK, 0)
+    )
+    val pregnancyLastNotifiedWeek: StateFlow<Int> = _pregnancyLastNotifiedWeek.asStateFlow()
+
+    fun setPregnancyDailyTipEnabled(enabled: Boolean) {
+        _pregnancyDailyTipEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_DAILY_TIP_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyDailyTipTime(hour: Int, minute: Int) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        _pregnancyDailyTipHour.value = safeHour
+        _pregnancyDailyTipMinute.value = safeMinute
+        prefs.edit()
+            .putInt(KEY_PREG_NOTIF_DAILY_TIP_HOUR, safeHour)
+            .putInt(KEY_PREG_NOTIF_DAILY_TIP_MINUTE, safeMinute)
+            .apply()
+    }
+
+    fun setPregnancyWeekNotificationEnabled(enabled: Boolean) {
+        _pregnancyWeekNotificationEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_WEEK_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyWeekNotificationTime(hour: Int, minute: Int) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        _pregnancyWeekNotificationHour.value = safeHour
+        _pregnancyWeekNotificationMinute.value = safeMinute
+        prefs.edit()
+            .putInt(KEY_PREG_NOTIF_WEEK_HOUR, safeHour)
+            .putInt(KEY_PREG_NOTIF_WEEK_MINUTE, safeMinute)
+            .apply()
+    }
+
+    fun setPregnancyMedicineEmotionalEnabled(enabled: Boolean) {
+        _pregnancyMedicineEmotionalEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyTipShownIds(ids: Set<String>) {
+        val safe = ids.toSet()
+        _pregnancyTipShownIds.value = safe
+        prefs.edit().putStringSet(KEY_PREG_NOTIF_TIP_SHOWN_IDS, safe).apply()
+    }
+
+    fun setPregnancyLastNotifiedWeek(week: Int) {
+        _pregnancyLastNotifiedWeek.value = week
+        prefs.edit().putInt(KEY_PREG_NOTIF_LAST_WEEK, week).apply()
+    }
+
     // ── PREGNANCY PLANNER ("প্রেগন্যান্সি — আগে ও পরে") ──────────────────────
     // No default dates: a new profile starts empty until the user picks dates.
 
@@ -840,6 +934,19 @@ class UserPreferencesManager @Inject constructor(
         private const val KEY_HABIT_SLEEP_START_M = "habit_sleep_start_minute"
         private const val KEY_HABIT_SLEEP_END_H = "habit_sleep_end_hour"
         private const val KEY_HABIT_SLEEP_END_M = "habit_sleep_end_minute"
+
+        private const val KEY_PREG_NOTIF_DAILY_TIP_ENABLED = "pregnancy_notif_daily_tip_enabled"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_HOUR = "pregnancy_notif_daily_tip_hour"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_MINUTE = "pregnancy_notif_daily_tip_minute"
+        private const val KEY_PREG_NOTIF_WEEK_ENABLED = "pregnancy_notif_week_enabled"
+        private const val KEY_PREG_NOTIF_WEEK_HOUR = "pregnancy_notif_week_hour"
+        private const val KEY_PREG_NOTIF_WEEK_MINUTE = "pregnancy_notif_week_minute"
+        private const val KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED = "pregnancy_notif_med_emotional_enabled"
+        private const val KEY_PREG_NOTIF_TIP_SHOWN_IDS = "pregnancy_notif_tip_shown_ids"
+        private const val KEY_PREG_NOTIF_LAST_WEEK = "pregnancy_notif_last_week"
+
+        const val DEFAULT_PREG_DAILY_TIP_HOUR = 9
+        const val DEFAULT_PREG_WEEK_HOUR = 9
 
         private const val KEY_PREGNANCY_ONBOARDED = "pregnancy_profile_onboarded_v2"
         private const val KEY_PREGNANCY_GENDER = "pregnancy_user_gender"
