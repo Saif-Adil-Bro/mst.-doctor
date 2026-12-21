@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.health.knowledge.habit.HabitScheduleCalculator
+import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.pregnancy.PregnancyNotificationLogic
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.util.PregnancyNotificationHelper
@@ -27,6 +28,9 @@ class PregnancyNotificationReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var scheduler: PregnancyNotificationScheduler
+
+    @Inject
+    lateinit var audioManager: HabitAudioManager
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
@@ -69,7 +73,11 @@ class PregnancyNotificationReceiver : BroadcastReceiver() {
             )
             if (selection != null) {
                 prefsManager.setPregnancyTipShownIds(selection.shownIds)
-                PregnancyNotificationHelper.showDailySmoronikaNotification(context, selection.item)
+                PregnancyNotificationHelper.showDailyBabyVoiceNotification(context, selection.item)
+                // TTS, when used, speaks only the title and the first sentence.
+                audioManager.speakWithFallback(
+                    PregnancyNotificationLogic.spokenDailyTipText(selection.item)
+                )
             }
         }
         scheduler.scheduleDailyTip()

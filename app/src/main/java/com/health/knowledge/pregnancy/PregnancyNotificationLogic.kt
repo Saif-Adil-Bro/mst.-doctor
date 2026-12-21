@@ -74,12 +74,12 @@ object PregnancyNotificationLogic {
         return if (phase == HabitScheduleCalculator.PHASE_MED_FOLLOWUP) {
             EmotionalMedicineText(
                 titleBn = "মা, একটু মনে করিয়ে দিই",
-                bodyBn = "${habitTitle} এখনো খাওয়া হয়নি। $foodPhraseখুব বেশি ভাবনার কিছু নেই—যদি খেয়ে থাকো, '✅ খেয়েছি' চেপে দাও। আজকের মতো আর মনে করিয়ে দেব না।"
+                bodyBn = "${habitTitle} এখনো খাওয়া হয়নি। ${foodPhrase}খুব বেশি ভাবনার কিছু নেই—যদি খেয়ে থাকো, '✅ খেয়েছি' চেপে দাও। আজকের মতো আর মনে করিয়ে দেব না।"
             )
         } else {
             EmotionalMedicineText(
                 titleBn = "আম্মু, এখন ওষুধ খাওয়ার সময় হয়েছে",
-                bodyBn = "আজকের ওষুধ: ${habitTitle}। $foodPhraseএকটু পানি নিয়ে ধীরে খেয়ে নাও, তারপর '✅ খেয়েছি' চেপে দাও। তুমি নিজের যত্ন নিচ্ছ, এটাই শিশুর জন্য সবচেয়ে বড় পাওয়া।"
+                bodyBn = "আজকের ওষুধ: ${habitTitle}। ${foodPhrase}একটু পানি নিয়ে ধীরে খেয়ে নাও, তারপর '✅ খেয়েছি' চেপে দাও। তুমি নিজের যত্ন নিচ্ছ, এটাই শিশুর জন্য সবচেয়ে বড় পাওয়া।"
             )
         }
     }
@@ -127,13 +127,13 @@ object PregnancyNotificationLogic {
      * Daily tip pool: danger-sign (সতর্কতা) items are never pushed as notifications.
      * Items relevant to the current week come first, then the rest in week order.
      */
-    fun dailyTipPool(currentWeek: Int?): List<SmoronikaItem> {
-        val safe = SmoronikaCatalog.items.filter { it.categoryBn != SmoronikaCatalog.CAT_CAUTION }
-        return SmoronikaCatalog.orderedForWeek(safe, currentWeek)
+    fun dailyTipPool(currentWeek: Int?): List<BabyVoiceMessage> {
+        val safe = BabyVoiceCatalog.messages
+        return BabyVoiceCatalog.orderedForWeek(safe, currentWeek)
     }
 
     data class DailyTipSelection(
-        val item: SmoronikaItem,
+        val item: BabyVoiceMessage,
         val shownIds: Set<String>
     )
 
@@ -142,7 +142,7 @@ object PregnancyNotificationLogic {
      * When every item has been shown, the cycle restarts with the first item.
      */
     fun selectNextDailyTip(
-        pool: List<SmoronikaItem>,
+        pool: List<BabyVoiceMessage>,
         shownIds: Set<String>
     ): DailyTipSelection? {
         if (pool.isEmpty()) return null
@@ -162,6 +162,11 @@ object PregnancyNotificationLogic {
         val firstEnd = clean.indexOf('।')
         val sentence = if (firstEnd in 1 until maxChars) clean.substring(0, firstEnd + 1) else clean
         return if (sentence.length > maxChars) sentence.take(maxChars).trimEnd() + "…" else sentence
+    }
+
+    /** Spoken TTS text for the daily baby-voice tip: title plus the first sentence only. */
+    fun spokenDailyTipText(message: BabyVoiceMessage): String {
+        return "${message.titleBn}। ${shortTipBody(message.bodyBn)}"
     }
 
     // ── New week notification ─────────────────────────────────────────────────

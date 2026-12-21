@@ -67,7 +67,7 @@ class PregnancyNotificationScheduler @Inject constructor(
 
     private fun setAlarm(action: String, requestCode: Int, triggerAtMillis: Long) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pendingIntent = buildPendingIntent(action, requestCode)
+        val pendingIntent = buildPendingIntent(action, requestCode) ?: return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {

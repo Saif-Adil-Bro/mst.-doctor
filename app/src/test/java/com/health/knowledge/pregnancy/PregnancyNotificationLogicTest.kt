@@ -18,13 +18,11 @@ class PregnancyNotificationLogicTest {
     }
 
     @Test
-    fun `daily tip pool excludes caution items and is not empty`() {
+    fun `daily tip pool uses the baby voice catalog and is not empty`() {
         val pool = PregnancyNotificationLogic.dailyTipPool(currentWeek = 20)
         assertTrue(pool.isNotEmpty())
-        assertTrue(pool.none { it.categoryBn == SmoronikaCatalog.CAT_CAUTION })
-        // Every non-caution item is present exactly once.
-        val expectedCount = SmoronikaCatalog.items.count { it.categoryBn != SmoronikaCatalog.CAT_CAUTION }
-        assertEquals(expectedCount, pool.size)
+        // Every baby-voice message is present exactly once.
+        assertEquals(BabyVoiceCatalog.messages.size, pool.size)
         assertEquals(pool.size, pool.map { it.id }.distinct().size)
     }
 
@@ -32,13 +30,13 @@ class PregnancyNotificationLogicTest {
     fun `daily tip pool puts current week relevant items first`() {
         val week = 20
         val pool = PregnancyNotificationLogic.dailyTipPool(week)
-        val firstRelevantIndex = pool.indexOfFirst { SmoronikaCatalog.isRelevantToWeek(it, week) }
-        val lastRelevantIndex = pool.indexOfLast { SmoronikaCatalog.isRelevantToWeek(it, week) }
+        val firstRelevantIndex = pool.indexOfFirst { BabyVoiceCatalog.isRelevantToWeek(it, week) }
+        val lastRelevantIndex = pool.indexOfLast { BabyVoiceCatalog.isRelevantToWeek(it, week) }
         assertTrue(firstRelevantIndex == 0)
         assertTrue(lastRelevantIndex >= firstRelevantIndex)
         // No relevant item appears after a non-relevant one.
         for (i in firstRelevantIndex..lastRelevantIndex) {
-            assertTrue(SmoronikaCatalog.isRelevantToWeek(pool[i], week))
+            assertTrue(BabyVoiceCatalog.isRelevantToWeek(pool[i], week))
         }
     }
 
