@@ -5,7 +5,10 @@ import android.provider.Settings
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.health.knowledge.habit.HabitDateAndReportEngine
+import com.health.knowledge.pregnancy.KickSession
 import com.health.knowledge.pregnancy.PeriodCycleEntry
+import com.health.knowledge.pregnancy.PregnancyNote
+import com.health.knowledge.pregnancy.PregnancyWeightEntry
 import com.health.knowledge.security.AdminCredentialManager
 import com.health.knowledge.security.AdminCredentialStorage
 import com.health.knowledge.security.AdminLoginOutcome
@@ -673,6 +676,130 @@ class UserPreferencesManager @Inject constructor(
         prefs.edit().putStringSet(KEY_PREGNANCY_CHECKS, immutable).apply()
     }
 
+    // ── PREGNANCY DASHBOARD LOCAL TOOLS DATA ────────────────────────────────
+
+    private val kickSessionsListType = object : TypeToken<List<KickSession>>() {}.type
+    private val pregnancyNotesListType = object : TypeToken<List<PregnancyNote>>() {}.type
+    private val pregnancyWeightsListType = object : TypeToken<List<PregnancyWeightEntry>>() {}.type
+
+    private fun <T> loadJsonList(key: String, type: java.lang.reflect.Type): List<T> {
+        val raw = prefs.getString(key, null)
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val parsed: List<T>? = gson.fromJson(raw, type)
+            parsed ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private val _pregnancyKickSessions = MutableStateFlow(
+        loadJsonList<KickSession>(KEY_PREGNANCY_KICK_SESSIONS_JSON, kickSessionsListType)
+    )
+    val pregnancyKickSessions: StateFlow<List<KickSession>> = _pregnancyKickSessions.asStateFlow()
+
+    private val _pregnancyHospitalBagChecked = MutableStateFlow(
+        prefs.getStringSet(KEY_PREGNANCY_HOSPITAL_BAG, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyHospitalBagChecked: StateFlow<Set<String>> = _pregnancyHospitalBagChecked.asStateFlow()
+
+    private val _pregnancyFavoriteNames = MutableStateFlow(
+        prefs.getStringSet(KEY_PREGNANCY_FAVORITE_NAMES, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyFavoriteNames: StateFlow<Set<String>> = _pregnancyFavoriteNames.asStateFlow()
+
+    private val _pregnancyNotes = MutableStateFlow(
+        loadJsonList<PregnancyNote>(KEY_PREGNANCY_NOTES_JSON, pregnancyNotesListType)
+    )
+    val pregnancyNotes: StateFlow<List<PregnancyNote>> = _pregnancyNotes.asStateFlow()
+
+    private val _pregnancyWeights = MutableStateFlow(
+        loadJsonList<PregnancyWeightEntry>(KEY_PREGNANCY_WEIGHTS_JSON, pregnancyWeightsListType)
+    )
+    val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = _pregnancyWeights.asStateFlow()
+
+    fun addPregnancyKickSession(kickCount: Int, durationSeconds: Int, startedAtMillis: Long) {
+        if (kickCount <= 0) return
+        val session = KickSession(
+            id = "kick_${startedAtMillis}_${UUID.randomUUID().toString().take(6)}",
+            startedAtMillis = startedAtMillis,
+            durationSeconds = durationSeconds.coerceAtLeast(0),
+            kickCount = kickCount
+        )
+        val updated = (_pregnancyKickSessions.value + session)
+            .sortedByDescending { it.startedAtMillis }
+            .take(100)
+        _pregnancyKickSessions.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_KICK_SESSIONS_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun togglePregnancyHospitalBagItem(itemId: String) {
+        val current = _pregnancyHospitalBagChecked.value.toMutableSet()
+        if (!current.remove(itemId)) {
+            current.add(itemId)
+        }
+        val immutable = current.toSet()
+        _pregnancyHospitalBagChecked.value = immutable
+        prefs.edit().putStringSet(KEY_PREGNANCY_HOSPITAL_BAG, immutable).apply()
+    }
+
+    fun togglePregnancyFavoriteName(nameId: String) {
+        val current = _pregnancyFavoriteNames.value.toMutableSet()
+        if (!current.remove(nameId)) {
+            current.add(nameId)
+        }
+        val immutable = current.toSet()
+        _pregnancyFavoriteNames.value = immutable
+        prefs.edit().putStringSet(KEY_PREGNANCY_FAVORITE_NAMES, immutable).apply()
+    }
+
+    fun addPregnancyNote(text: String) {
+        val clean = text.trim()
+        if (clean.isBlank()) return
+        val now = System.currentTimeMillis()
+        val note = PregnancyNote(
+            id = "note_${now}_${UUID.randomUUID().toString().take(6)}",
+            text = clean.take(600),
+            createdAtMillis = now
+        )
+        val updated = (_pregnancyNotes.value + note)
+            .sortedByDescending { it.createdAtMillis }
+            .take(200)
+        _pregnancyNotes.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_NOTES_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun deletePregnancyNote(noteId: String) {
+        val updated = _pregnancyNotes.value.filterNot { it.id == noteId }
+        _pregnancyNotes.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_NOTES_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun addPregnancyWeight(weightKg: Float, recordedAtMillis: Long = System.currentTimeMillis()) {
+        if (weightKg.isNaN() || weightKg.isInfinite() || weightKg < 20f || weightKg > 250f) return
+        val cleanTime = HabitDateAndReportEngine.startOfDayMillis(recordedAtMillis).let {
+            if (it <= 0L) recordedAtMillis else it
+        }
+        val entry = PregnancyWeightEntry(
+            id = "weight_${cleanTime}_${UUID.randomUUID().toString().take(6)}",
+            weightKg = weightKg,
+            recordedAtMillis = cleanTime
+        )
+        val updated = (_pregnancyWeights.value.filterNot {
+            HabitDateAndReportEngine.isSameDay(it.recordedAtMillis, cleanTime)
+        } + entry)
+            .sortedByDescending { it.recordedAtMillis }
+            .take(150)
+        _pregnancyWeights.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_WEIGHTS_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun deletePregnancyWeight(entryId: String) {
+        val updated = _pregnancyWeights.value.filterNot { it.id == entryId }
+        _pregnancyWeights.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_WEIGHTS_JSON, gson.toJson(updated)).apply()
+    }
+
     private fun sha256(input: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }
@@ -728,6 +855,11 @@ class UserPreferencesManager @Inject constructor(
         private const val KEY_PREGNANCY_CYCLE_DAYS = "pregnancy_cycle_days"
         private const val KEY_PREGNANCY_SYMPTOMS = "pregnancy_reported_symptoms"
         private const val KEY_PREGNANCY_CHECKS = "pregnancy_completed_checks"
+        private const val KEY_PREGNANCY_KICK_SESSIONS_JSON = "pregnancy_kick_sessions_json"
+        private const val KEY_PREGNANCY_HOSPITAL_BAG = "pregnancy_hospital_bag_checked"
+        private const val KEY_PREGNANCY_FAVORITE_NAMES = "pregnancy_favorite_baby_names"
+        private const val KEY_PREGNANCY_NOTES_JSON = "pregnancy_dashboard_notes_json"
+        private const val KEY_PREGNANCY_WEIGHTS_JSON = "pregnancy_dashboard_weights_json"
 
         const val GENDER_MALE = "MALE"
         const val GENDER_FEMALE = "FEMALE"

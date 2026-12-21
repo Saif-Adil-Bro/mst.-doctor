@@ -11,7 +11,10 @@ import com.health.knowledge.domain.model.toDomain
 import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.habit.HabitScheduler
+import com.health.knowledge.pregnancy.KickSession
 import com.health.knowledge.pregnancy.PeriodCycleEntry
+import com.health.knowledge.pregnancy.PregnancyNote
+import com.health.knowledge.pregnancy.PregnancyWeightEntry
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.pregnancy.PregnancyReminderPreset
 import com.health.knowledge.security.AdminLoginOutcome
@@ -62,6 +65,11 @@ class PregnancyPlannerViewModel @Inject constructor(
     val cycleDays: StateFlow<Int> = prefsManager.pregnancyCycleDays
     val selectedSymptoms: StateFlow<Set<String>> = prefsManager.pregnancySymptoms
     val completedChecks: StateFlow<Set<String>> = prefsManager.pregnancyCompletedChecks
+    val pregnancyKickSessions: StateFlow<List<KickSession>> = prefsManager.pregnancyKickSessions
+    val pregnancyHospitalBagChecked: StateFlow<Set<String>> = prefsManager.pregnancyHospitalBagChecked
+    val pregnancyFavoriteNames: StateFlow<Set<String>> = prefsManager.pregnancyFavoriteNames
+    val pregnancyNotes: StateFlow<List<PregnancyNote>> = prefsManager.pregnancyNotes
+    val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = prefsManager.pregnancyWeights
     val isAdminMode: StateFlow<Boolean> = prefsManager.isAdminMode
 
     private val initialCal = Calendar.getInstance()
@@ -411,6 +419,34 @@ class PregnancyPlannerViewModel @Inject constructor(
 
     fun toggleCheckItem(itemKey: String) {
         prefsManager.togglePregnancyCheckItem(itemKey)
+    }
+
+    fun saveKickSession(kickCount: Int, durationSeconds: Int, startedAtMillis: Long) {
+        prefsManager.addPregnancyKickSession(kickCount, durationSeconds, startedAtMillis)
+    }
+
+    fun toggleHospitalBagItem(itemId: String) {
+        prefsManager.togglePregnancyHospitalBagItem(itemId)
+    }
+
+    fun toggleFavoriteBabyName(nameId: String) {
+        prefsManager.togglePregnancyFavoriteName(nameId)
+    }
+
+    fun addPregnancyNote(text: String) {
+        prefsManager.addPregnancyNote(text)
+    }
+
+    fun deletePregnancyNote(noteId: String) {
+        prefsManager.deletePregnancyNote(noteId)
+    }
+
+    fun addPregnancyWeight(weightKg: Float, recordedAtMillis: Long = System.currentTimeMillis()) {
+        prefsManager.addPregnancyWeight(weightKg, recordedAtMillis)
+    }
+
+    fun deletePregnancyWeight(entryId: String) {
+        prefsManager.deletePregnancyWeight(entryId)
     }
 
     fun nextQuote() {
