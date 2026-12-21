@@ -5,7 +5,10 @@ import android.provider.Settings
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.health.knowledge.habit.HabitDateAndReportEngine
+import com.health.knowledge.pregnancy.KickSession
 import com.health.knowledge.pregnancy.PeriodCycleEntry
+import com.health.knowledge.pregnancy.PregnancyNote
+import com.health.knowledge.pregnancy.PregnancyWeightEntry
 import com.health.knowledge.security.AdminCredentialManager
 import com.health.knowledge.security.AdminCredentialStorage
 import com.health.knowledge.security.AdminLoginOutcome
@@ -342,10 +345,112 @@ class UserPreferencesManager @Inject constructor(
             .apply()
     }
 
-    // ── PREGNANCY PLANNER ("প্রেগন্যান্সি — আগে ও পরে") ──────────────────────
-    private val defaultPregnancyStartMillis: Long by lazy {
-        System.currentTimeMillis() - (84L * 86_400_000L) // Default 12 weeks (84 days)
+    // ── PREGNANCY EMOTIONAL NOTIFICATIONS ───────────────────────────────────
+    private val _pregnancyDailyTipEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_DAILY_TIP_ENABLED, true)
+    )
+    val pregnancyDailyTipEnabled: StateFlow<Boolean> = _pregnancyDailyTipEnabled.asStateFlow()
+
+    private val _pregnancyDailyTipTtsEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED, true)
+    )
+    val pregnancyDailyTipTtsEnabled: StateFlow<Boolean> = _pregnancyDailyTipTtsEnabled.asStateFlow()
+
+    private val _pregnancyDailyTipHour = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_DAILY_TIP_HOUR, DEFAULT_PREG_DAILY_TIP_HOUR).coerceIn(0, 23)
+    )
+    val pregnancyDailyTipHour: StateFlow<Int> = _pregnancyDailyTipHour.asStateFlow()
+
+    private val _pregnancyDailyTipMinute = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_DAILY_TIP_MINUTE, 0).coerceIn(0, 59)
+    )
+    val pregnancyDailyTipMinute: StateFlow<Int> = _pregnancyDailyTipMinute.asStateFlow()
+
+    private val _pregnancyWeekNotificationEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_WEEK_ENABLED, true)
+    )
+    val pregnancyWeekNotificationEnabled: StateFlow<Boolean> = _pregnancyWeekNotificationEnabled.asStateFlow()
+
+    private val _pregnancyWeekNotificationHour = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_WEEK_HOUR, DEFAULT_PREG_WEEK_HOUR).coerceIn(0, 23)
+    )
+    val pregnancyWeekNotificationHour: StateFlow<Int> = _pregnancyWeekNotificationHour.asStateFlow()
+
+    private val _pregnancyWeekNotificationMinute = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_WEEK_MINUTE, 0).coerceIn(0, 59)
+    )
+    val pregnancyWeekNotificationMinute: StateFlow<Int> = _pregnancyWeekNotificationMinute.asStateFlow()
+
+    private val _pregnancyMedicineEmotionalEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED, true)
+    )
+    val pregnancyMedicineEmotionalEnabled: StateFlow<Boolean> = _pregnancyMedicineEmotionalEnabled.asStateFlow()
+
+    private val _pregnancyTipShownIds = MutableStateFlow(
+        prefs.getStringSet(KEY_PREG_NOTIF_TIP_SHOWN_IDS, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyTipShownIds: StateFlow<Set<String>> = _pregnancyTipShownIds.asStateFlow()
+
+    private val _pregnancyLastNotifiedWeek = MutableStateFlow(
+        prefs.getInt(KEY_PREG_NOTIF_LAST_WEEK, 0)
+    )
+    val pregnancyLastNotifiedWeek: StateFlow<Int> = _pregnancyLastNotifiedWeek.asStateFlow()
+
+    fun setPregnancyDailyTipEnabled(enabled: Boolean) {
+        _pregnancyDailyTipEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_DAILY_TIP_ENABLED, enabled).apply()
     }
+
+    fun setPregnancyDailyTipTtsEnabled(enabled: Boolean) {
+        _pregnancyDailyTipTtsEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyDailyTipTime(hour: Int, minute: Int) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        _pregnancyDailyTipHour.value = safeHour
+        _pregnancyDailyTipMinute.value = safeMinute
+        prefs.edit()
+            .putInt(KEY_PREG_NOTIF_DAILY_TIP_HOUR, safeHour)
+            .putInt(KEY_PREG_NOTIF_DAILY_TIP_MINUTE, safeMinute)
+            .apply()
+    }
+
+    fun setPregnancyWeekNotificationEnabled(enabled: Boolean) {
+        _pregnancyWeekNotificationEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_WEEK_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyWeekNotificationTime(hour: Int, minute: Int) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        _pregnancyWeekNotificationHour.value = safeHour
+        _pregnancyWeekNotificationMinute.value = safeMinute
+        prefs.edit()
+            .putInt(KEY_PREG_NOTIF_WEEK_HOUR, safeHour)
+            .putInt(KEY_PREG_NOTIF_WEEK_MINUTE, safeMinute)
+            .apply()
+    }
+
+    fun setPregnancyMedicineEmotionalEnabled(enabled: Boolean) {
+        _pregnancyMedicineEmotionalEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED, enabled).apply()
+    }
+
+    fun setPregnancyTipShownIds(ids: Set<String>) {
+        val safe = ids.toSet()
+        _pregnancyTipShownIds.value = safe
+        prefs.edit().putStringSet(KEY_PREG_NOTIF_TIP_SHOWN_IDS, safe).apply()
+    }
+
+    fun setPregnancyLastNotifiedWeek(week: Int) {
+        _pregnancyLastNotifiedWeek.value = week
+        prefs.edit().putInt(KEY_PREG_NOTIF_LAST_WEEK, week).apply()
+    }
+
+    // ── PREGNANCY PLANNER ("প্রেগন্যান্সি — আগে ও পরে") ──────────────────────
+    // No default dates: a new profile starts empty until the user picks dates.
 
     private val _pregnancyOnboarded = MutableStateFlow(
         prefs.getBoolean(KEY_PREGNANCY_ONBOARDED, false)
@@ -363,7 +468,7 @@ class UserPreferencesManager @Inject constructor(
     val pregnancyStageMode: StateFlow<String> = _pregnancyStageMode.asStateFlow()
 
     private val _pregnancyStartMillis = MutableStateFlow(
-        prefs.getLong(KEY_PREGNANCY_START_MILLIS, defaultPregnancyStartMillis)
+        prefs.getLong(KEY_PREGNANCY_START_MILLIS, 0L)
     )
     val pregnancyStartMillis: StateFlow<Long> = _pregnancyStartMillis.asStateFlow()
 
@@ -675,6 +780,130 @@ class UserPreferencesManager @Inject constructor(
         prefs.edit().putStringSet(KEY_PREGNANCY_CHECKS, immutable).apply()
     }
 
+    // ── PREGNANCY DASHBOARD LOCAL TOOLS DATA ────────────────────────────────
+
+    private val kickSessionsListType = object : TypeToken<List<KickSession>>() {}.type
+    private val pregnancyNotesListType = object : TypeToken<List<PregnancyNote>>() {}.type
+    private val pregnancyWeightsListType = object : TypeToken<List<PregnancyWeightEntry>>() {}.type
+
+    private fun <T> loadJsonList(key: String, type: java.lang.reflect.Type): List<T> {
+        val raw = prefs.getString(key, null)
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val parsed: List<T>? = gson.fromJson(raw, type)
+            parsed ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private val _pregnancyKickSessions = MutableStateFlow(
+        loadJsonList<KickSession>(KEY_PREGNANCY_KICK_SESSIONS_JSON, kickSessionsListType)
+    )
+    val pregnancyKickSessions: StateFlow<List<KickSession>> = _pregnancyKickSessions.asStateFlow()
+
+    private val _pregnancyHospitalBagChecked = MutableStateFlow(
+        prefs.getStringSet(KEY_PREGNANCY_HOSPITAL_BAG, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyHospitalBagChecked: StateFlow<Set<String>> = _pregnancyHospitalBagChecked.asStateFlow()
+
+    private val _pregnancyFavoriteNames = MutableStateFlow(
+        prefs.getStringSet(KEY_PREGNANCY_FAVORITE_NAMES, emptySet())?.toSet() ?: emptySet()
+    )
+    val pregnancyFavoriteNames: StateFlow<Set<String>> = _pregnancyFavoriteNames.asStateFlow()
+
+    private val _pregnancyNotes = MutableStateFlow(
+        loadJsonList<PregnancyNote>(KEY_PREGNANCY_NOTES_JSON, pregnancyNotesListType)
+    )
+    val pregnancyNotes: StateFlow<List<PregnancyNote>> = _pregnancyNotes.asStateFlow()
+
+    private val _pregnancyWeights = MutableStateFlow(
+        loadJsonList<PregnancyWeightEntry>(KEY_PREGNANCY_WEIGHTS_JSON, pregnancyWeightsListType)
+    )
+    val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = _pregnancyWeights.asStateFlow()
+
+    fun addPregnancyKickSession(kickCount: Int, durationSeconds: Int, startedAtMillis: Long) {
+        if (kickCount <= 0) return
+        val session = KickSession(
+            id = "kick_${startedAtMillis}_${UUID.randomUUID().toString().take(6)}",
+            startedAtMillis = startedAtMillis,
+            durationSeconds = durationSeconds.coerceAtLeast(0),
+            kickCount = kickCount
+        )
+        val updated = (_pregnancyKickSessions.value + session)
+            .sortedByDescending { it.startedAtMillis }
+            .take(100)
+        _pregnancyKickSessions.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_KICK_SESSIONS_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun togglePregnancyHospitalBagItem(itemId: String) {
+        val current = _pregnancyHospitalBagChecked.value.toMutableSet()
+        if (!current.remove(itemId)) {
+            current.add(itemId)
+        }
+        val immutable = current.toSet()
+        _pregnancyHospitalBagChecked.value = immutable
+        prefs.edit().putStringSet(KEY_PREGNANCY_HOSPITAL_BAG, immutable).apply()
+    }
+
+    fun togglePregnancyFavoriteName(nameId: String) {
+        val current = _pregnancyFavoriteNames.value.toMutableSet()
+        if (!current.remove(nameId)) {
+            current.add(nameId)
+        }
+        val immutable = current.toSet()
+        _pregnancyFavoriteNames.value = immutable
+        prefs.edit().putStringSet(KEY_PREGNANCY_FAVORITE_NAMES, immutable).apply()
+    }
+
+    fun addPregnancyNote(text: String) {
+        val clean = text.trim()
+        if (clean.isBlank()) return
+        val now = System.currentTimeMillis()
+        val note = PregnancyNote(
+            id = "note_${now}_${UUID.randomUUID().toString().take(6)}",
+            text = clean.take(600),
+            createdAtMillis = now
+        )
+        val updated = (_pregnancyNotes.value + note)
+            .sortedByDescending { it.createdAtMillis }
+            .take(200)
+        _pregnancyNotes.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_NOTES_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun deletePregnancyNote(noteId: String) {
+        val updated = _pregnancyNotes.value.filterNot { it.id == noteId }
+        _pregnancyNotes.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_NOTES_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun addPregnancyWeight(weightKg: Float, recordedAtMillis: Long = System.currentTimeMillis()) {
+        if (weightKg.isNaN() || weightKg.isInfinite() || weightKg < 20f || weightKg > 250f) return
+        val cleanTime = HabitDateAndReportEngine.startOfDayMillis(recordedAtMillis).let {
+            if (it <= 0L) recordedAtMillis else it
+        }
+        val entry = PregnancyWeightEntry(
+            id = "weight_${cleanTime}_${UUID.randomUUID().toString().take(6)}",
+            weightKg = weightKg,
+            recordedAtMillis = cleanTime
+        )
+        val updated = (_pregnancyWeights.value.filterNot {
+            HabitDateAndReportEngine.isSameDay(it.recordedAtMillis, cleanTime)
+        } + entry)
+            .sortedByDescending { it.recordedAtMillis }
+            .take(150)
+        _pregnancyWeights.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_WEIGHTS_JSON, gson.toJson(updated)).apply()
+    }
+
+    fun deletePregnancyWeight(entryId: String) {
+        val updated = _pregnancyWeights.value.filterNot { it.id == entryId }
+        _pregnancyWeights.value = updated
+        prefs.edit().putString(KEY_PREGNANCY_WEIGHTS_JSON, gson.toJson(updated)).apply()
+    }
+
     private fun sha256(input: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }
@@ -716,6 +945,20 @@ class UserPreferencesManager @Inject constructor(
         private const val KEY_HABIT_SLEEP_END_H = "habit_sleep_end_hour"
         private const val KEY_HABIT_SLEEP_END_M = "habit_sleep_end_minute"
 
+        private const val KEY_PREG_NOTIF_DAILY_TIP_ENABLED = "pregnancy_notif_daily_tip_enabled"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_TTS_ENABLED = "pregnancy_notif_daily_tip_tts_enabled"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_HOUR = "pregnancy_notif_daily_tip_hour"
+        private const val KEY_PREG_NOTIF_DAILY_TIP_MINUTE = "pregnancy_notif_daily_tip_minute"
+        private const val KEY_PREG_NOTIF_WEEK_ENABLED = "pregnancy_notif_week_enabled"
+        private const val KEY_PREG_NOTIF_WEEK_HOUR = "pregnancy_notif_week_hour"
+        private const val KEY_PREG_NOTIF_WEEK_MINUTE = "pregnancy_notif_week_minute"
+        private const val KEY_PREG_NOTIF_MED_EMOTIONAL_ENABLED = "pregnancy_notif_med_emotional_enabled"
+        private const val KEY_PREG_NOTIF_TIP_SHOWN_IDS = "pregnancy_notif_tip_shown_ids"
+        private const val KEY_PREG_NOTIF_LAST_WEEK = "pregnancy_notif_last_week"
+
+        const val DEFAULT_PREG_DAILY_TIP_HOUR = 9
+        const val DEFAULT_PREG_WEEK_HOUR = 9
+
         private const val KEY_PREGNANCY_ONBOARDED = "pregnancy_profile_onboarded_v2"
         private const val KEY_PREGNANCY_GENDER = "pregnancy_user_gender"
         private const val KEY_PREGNANCY_STAGE_MODE = "pregnancy_stage_mode"
@@ -730,6 +973,11 @@ class UserPreferencesManager @Inject constructor(
         private const val KEY_PREGNANCY_CYCLE_DAYS = "pregnancy_cycle_days"
         private const val KEY_PREGNANCY_SYMPTOMS = "pregnancy_reported_symptoms"
         private const val KEY_PREGNANCY_CHECKS = "pregnancy_completed_checks"
+        private const val KEY_PREGNANCY_KICK_SESSIONS_JSON = "pregnancy_kick_sessions_json"
+        private const val KEY_PREGNANCY_HOSPITAL_BAG = "pregnancy_hospital_bag_checked"
+        private const val KEY_PREGNANCY_FAVORITE_NAMES = "pregnancy_favorite_baby_names"
+        private const val KEY_PREGNANCY_NOTES_JSON = "pregnancy_dashboard_notes_json"
+        private const val KEY_PREGNANCY_WEIGHTS_JSON = "pregnancy_dashboard_weights_json"
 
         const val GENDER_MALE = "MALE"
         const val GENDER_FEMALE = "FEMALE"

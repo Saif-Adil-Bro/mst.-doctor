@@ -11,12 +11,16 @@ import com.health.knowledge.domain.model.toDomain
 import com.health.knowledge.habit.HabitAudioManager
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.habit.HabitScheduler
+import com.health.knowledge.pregnancy.KickSession
 import com.health.knowledge.pregnancy.PeriodCycleEntry
+import com.health.knowledge.pregnancy.PregnancyNote
+import com.health.knowledge.pregnancy.PregnancyWeightEntry
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.pregnancy.PregnancyReminderPreset
 import com.health.knowledge.security.AdminLoginOutcome
 import com.health.knowledge.security.AdminResetOutcome
 import com.health.knowledge.security.AdminSetupOutcome
+import com.health.knowledge.sync.PregnancyNotificationScheduler
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +42,8 @@ class PregnancyPlannerViewModel @Inject constructor(
     private val repository: ArticleRepository,
     private val habitDao: HabitDao,
     private val habitScheduler: HabitScheduler,
-    private val audioManager: HabitAudioManager
+    private val audioManager: HabitAudioManager,
+    private val pregnancyNotificationScheduler: PregnancyNotificationScheduler
 ) : ViewModel() {
 
     companion object {
@@ -62,7 +67,20 @@ class PregnancyPlannerViewModel @Inject constructor(
     val cycleDays: StateFlow<Int> = prefsManager.pregnancyCycleDays
     val selectedSymptoms: StateFlow<Set<String>> = prefsManager.pregnancySymptoms
     val completedChecks: StateFlow<Set<String>> = prefsManager.pregnancyCompletedChecks
+    val pregnancyKickSessions: StateFlow<List<KickSession>> = prefsManager.pregnancyKickSessions
+    val pregnancyHospitalBagChecked: StateFlow<Set<String>> = prefsManager.pregnancyHospitalBagChecked
+    val pregnancyFavoriteNames: StateFlow<Set<String>> = prefsManager.pregnancyFavoriteNames
+    val pregnancyNotes: StateFlow<List<PregnancyNote>> = prefsManager.pregnancyNotes
+    val pregnancyWeights: StateFlow<List<PregnancyWeightEntry>> = prefsManager.pregnancyWeights
     val isAdminMode: StateFlow<Boolean> = prefsManager.isAdminMode
+    val pregnancyDailyTipEnabled: StateFlow<Boolean> = prefsManager.pregnancyDailyTipEnabled
+    val pregnancyDailyTipTtsEnabled: StateFlow<Boolean> = prefsManager.pregnancyDailyTipTtsEnabled
+    val pregnancyDailyTipHour: StateFlow<Int> = prefsManager.pregnancyDailyTipHour
+    val pregnancyDailyTipMinute: StateFlow<Int> = prefsManager.pregnancyDailyTipMinute
+    val pregnancyWeekNotificationEnabled: StateFlow<Boolean> = prefsManager.pregnancyWeekNotificationEnabled
+    val pregnancyWeekNotificationHour: StateFlow<Int> = prefsManager.pregnancyWeekNotificationHour
+    val pregnancyWeekNotificationMinute: StateFlow<Int> = prefsManager.pregnancyWeekNotificationMinute
+    val pregnancyMedicineEmotionalEnabled: StateFlow<Boolean> = prefsManager.pregnancyMedicineEmotionalEnabled
 
     private val initialCal = Calendar.getInstance()
     private val _selectedHaizYear = MutableStateFlow(initialCal.get(Calendar.YEAR))
@@ -413,6 +431,34 @@ class PregnancyPlannerViewModel @Inject constructor(
         prefsManager.togglePregnancyCheckItem(itemKey)
     }
 
+    fun saveKickSession(kickCount: Int, durationSeconds: Int, startedAtMillis: Long) {
+        prefsManager.addPregnancyKickSession(kickCount, durationSeconds, startedAtMillis)
+    }
+
+    fun toggleHospitalBagItem(itemId: String) {
+        prefsManager.togglePregnancyHospitalBagItem(itemId)
+    }
+
+    fun toggleFavoriteBabyName(nameId: String) {
+        prefsManager.togglePregnancyFavoriteName(nameId)
+    }
+
+    fun addPregnancyNote(text: String) {
+        prefsManager.addPregnancyNote(text)
+    }
+
+    fun deletePregnancyNote(noteId: String) {
+        prefsManager.deletePregnancyNote(noteId)
+    }
+
+    fun addPregnancyWeight(weightKg: Float, recordedAtMillis: Long = System.currentTimeMillis()) {
+        prefsManager.addPregnancyWeight(weightKg, recordedAtMillis)
+    }
+
+    fun deletePregnancyWeight(entryId: String) {
+        prefsManager.deletePregnancyWeight(entryId)
+    }
+
     fun nextQuote() {
         val quotes = PregnancyPlannerEngine.emotionalAndMotivationalQuotes
         if (quotes.isNotEmpty()) {
@@ -426,6 +472,34 @@ class PregnancyPlannerViewModel @Inject constructor(
 
     fun stopSpeaking() {
         audioManager.stopSpeaking()
+    }
+
+    fun setPregnancyDailyTipEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyDailyTipEnabled(enabled)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyDailyTipTtsEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyDailyTipTtsEnabled(enabled)
+    }
+
+    fun setPregnancyDailyTipTime(hour: Int, minute: Int) {
+        prefsManager.setPregnancyDailyTipTime(hour, minute)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyWeekNotificationEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyWeekNotificationEnabled(enabled)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyWeekNotificationTime(hour: Int, minute: Int) {
+        prefsManager.setPregnancyWeekNotificationTime(hour, minute)
+        pregnancyNotificationScheduler.scheduleAll()
+    }
+
+    fun setPregnancyMedicineEmotionalEnabled(enabled: Boolean) {
+        prefsManager.setPregnancyMedicineEmotionalEnabled(enabled)
     }
 
     fun updateReminderCustomTime(

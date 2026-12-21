@@ -117,6 +117,7 @@ class HabitViewModel @Inject constructor(
         dateMillis: Long,
         onResult: (isNowCompleted: Boolean, postTimeMillis: Long?, blockedAsFuture: Boolean) -> Unit
     ) {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             val dayStart = HabitDateAndReportEngine.startOfDayMillis(dateMillis)
             val dayEnd = HabitDateAndReportEngine.endOfDayMillis(dateMillis)
@@ -179,6 +180,7 @@ class HabitViewModel @Inject constructor(
         habit: HabitEntity,
         onScheduled: (Long?) -> Unit
     ) {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             _nowMillis.value = now
@@ -197,6 +199,7 @@ class HabitViewModel @Inject constructor(
         snoozeMins: Int = 10,
         onSnoozed: (Long) -> Unit
     ) {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             val nextTime = habitScheduler.scheduleSnooze(habit.id, phase, snoozeMins)
             _nowMillis.value = System.currentTimeMillis()
@@ -205,6 +208,7 @@ class HabitViewModel @Inject constructor(
     }
 
     fun toggleHabitActive(habit: HabitEntity) {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             val newActive = if (habit.isActive == 1) 0 else 1
             val updated = habit.copy(isActive = newActive)
@@ -218,6 +222,7 @@ class HabitViewModel @Inject constructor(
     }
 
     fun deleteHabit(habitId: String) {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             habitScheduler.cancelAllForHabit(habitId)
             habitDao.deleteHabitById(habitId)
@@ -357,6 +362,7 @@ class HabitViewModel @Inject constructor(
     }
 
     fun clearHistoryLogs() {
+        audioManager.stopAllAlertAudio()
         viewModelScope.launch {
             habitDao.clearCompletedHistoryLogs()
         }
