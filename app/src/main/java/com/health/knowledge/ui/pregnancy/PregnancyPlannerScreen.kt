@@ -3,8 +3,6 @@ package com.health.knowledge.ui.pregnancy
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +87,11 @@ fun PregnancyPlannerScreen(
     val deliverySnoozeUntil by viewModel.deliverySnoozeUntil.collectAsState()
     val missedPeriodSnoozeUntil by viewModel.missedPeriodSnoozeUntil.collectAsState()
     val completedChecks by viewModel.completedChecks.collectAsState()
+    val kickSessions by viewModel.pregnancyKickSessions.collectAsState()
+    val hospitalBagChecked by viewModel.pregnancyHospitalBagChecked.collectAsState()
+    val favoriteNameIds by viewModel.pregnancyFavoriteNames.collectAsState()
+    val pregnancyNotes by viewModel.pregnancyNotes.collectAsState()
+    val weightEntries by viewModel.pregnancyWeights.collectAsState()
     val allHabits by viewModel.allHabits.collectAsState()
     val quoteIndex by viewModel.quoteIndex.collectAsState()
     val isAdminMode by viewModel.isAdminMode.collectAsState()
@@ -104,6 +106,7 @@ fun PregnancyPlannerScreen(
     var postSubTab by remember { mutableIntStateOf(0) } // 0=বৃদ্ধি, 1=করণীয়, 2=দোয়া, 3=অ্যালার্ম, 4=পোস্ট
     var postpartumTab by remember { mutableIntStateOf(0) }
     var maleTab by remember { mutableIntStateOf(0) }
+    var activePregnancyTool by remember { mutableStateOf<String?>(null) }
 
     val postBackStack = remember { mutableStateListOf<Int>() }
     val postpartumBackStack = remember { mutableStateListOf<Int>() }
@@ -182,7 +185,9 @@ fun PregnancyPlannerScreen(
             // 3. Onboarding
             !isOnboarded && showCreateProfileForm && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
             !isOnboarded && showCreateProfileForm -> showCreateProfileForm = false
-            // 4. Inner back stacks by current context
+            // 4. Dashboard tool inner page closes before sub-tab stack pops
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 && activePregnancyTool != null -> activePregnancyTool = null
+            // 5. Inner back stacks by current context
             userGender == UserPreferencesManager.GENDER_MALE -> {
                 if (maleBackStack.isNotEmpty()) {
                     maleTab = maleBackStack.removeAt(maleBackStack.lastIndex)
@@ -889,7 +894,10 @@ fun PregnancyPlannerScreen(
                     selectedWeek = selectedWeekForGrowth,
                     onSelectWeek = { selectedWeekForGrowth = it.coerceIn(1, 40) },
                     postSubTab = postSubTab,
-                    onSelectSubTab = { navigatePostSubTab(it) },
+                    onSelectSubTab = {
+                        activePregnancyTool = null
+                        navigatePostSubTab(it)
+                    },
                     quote = currentQuote,
                     completedChecks = completedChecks,
                     activeHabitIds = activeHabitIds,
@@ -921,6 +929,20 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    activeTool = activePregnancyTool,
+                    onOpenTool = { activePregnancyTool = it },
+                    kickSessions = kickSessions,
+                    onSaveKickSession = viewModel::saveKickSession,
+                    hospitalBagChecked = hospitalBagChecked,
+                    onToggleHospitalBagItem = viewModel::toggleHospitalBagItem,
+                    favoriteNameIds = favoriteNameIds,
+                    onToggleFavoriteName = viewModel::toggleFavoriteBabyName,
+                    pregnancyNotes = pregnancyNotes,
+                    onAddPregnancyNote = viewModel::addPregnancyNote,
+                    onDeletePregnancyNote = viewModel::deletePregnancyNote,
+                    weightEntries = weightEntries,
+                    onAddWeightEntry = { kg -> viewModel.addPregnancyWeight(kg) },
+                    onDeleteWeightEntry = viewModel::deletePregnancyWeight,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -1386,6 +1408,20 @@ private fun PostConceptionStageContent(
     onPinToggle: (Article) -> Unit,
     onDeleteClick: (Article) -> Unit,
     onOpenAdminPostDialog: () -> Unit,
+    activeTool: String? = null,
+    onOpenTool: (String?) -> Unit = {},
+    kickSessions: List<KickSession> = emptyList(),
+    onSaveKickSession: (Int, Int, Long) -> Unit = { _, _, _ -> },
+    hospitalBagChecked: Set<String> = emptySet(),
+    onToggleHospitalBagItem: (String) -> Unit = {},
+    favoriteNameIds: Set<String> = emptySet(),
+    onToggleFavoriteName: (String) -> Unit = {},
+    pregnancyNotes: List<PregnancyNote> = emptyList(),
+    onAddPregnancyNote: (String) -> Unit = {},
+    onDeletePregnancyNote: (String) -> Unit = {},
+    weightEntries: List<PregnancyWeightEntry> = emptyList(),
+    onAddWeightEntry: (Float) -> Unit = {},
+    onDeleteWeightEntry: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var doDontFilter by remember { mutableStateOf("DO") } // "DO", "DONT", "SUNNAH"
@@ -1410,47 +1446,114 @@ private fun PostConceptionStageContent(
         contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 4. 5 Sub-Tab Pills: 👶 বৃদ্ধি | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
-        stickyHeader(key = "post_sub_tabs") {
-            Surface(color = MaterialTheme.colorScheme.background) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = Spacing.xs)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                listOf(
-                    0 to "🏠 ড্যাশবোর্ড",
-                    1 to "✓ করণীয়",
-                    2 to "🤲 দোয়া",
-                    3 to "🔔 অ্যালার্ম",
-                    4 to "📝 পোস্ট (${HabitScheduleCalculator.toBengaliDigits(pregnancyPosts.size.toString())})"
-                ).forEach { (idx, label) ->
-                    FilterChip(
-                        selected = postSubTab == idx,
-                        onClick = { onSelectSubTab(idx) },
-                        label = {
-                            Text(
-                                style = if (postSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,
-                                text = label
+        // 4. 5 Sub-Tab Pills: 🏠 ড্যাশবোর্ড | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
+        if (!(postSubTab == 0 && activeTool != null)) {
+            stickyHeader(key = "post_sub_tabs") {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.xs)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        listOf(
+                            0 to "🏠 ড্যাশবোর্ড",
+                            1 to "✓ করণীয়",
+                            2 to "🤲 দোয়া",
+                            3 to "🔔 অ্যালার্ম",
+                            4 to "📝 পোস্ট (${HabitScheduleCalculator.toBengaliDigits(pregnancyPosts.size.toString())})"
+                        ).forEach { (idx, label) ->
+                            FilterChip(
+                                selected = postSubTab == idx,
+                                onClick = { onSelectSubTab(idx) },
+                                label = {
+                                    Text(
+                                        style = if (postSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,
+                                        text = label
+                                    )
+                                },
+                                modifier = Modifier.testTag("preg_subtab_$idx")
                             )
-                        },
-                        modifier = Modifier.testTag("preg_subtab_$idx")
-                    )
+                        }
+                    }
                 }
-            }
             }
         }
 
         when (postSubTab) {
             0 -> {
+                if (activeTool != null) {
+                    item(key = "active_tool_page") {
+                        PregnancyToolPage(
+                            toolKey = activeTool,
+                            onBack = { onOpenTool(null) },
+                            kickSessions = kickSessions,
+                            onSaveKickSession = onSaveKickSession,
+                            hospitalBagChecked = hospitalBagChecked,
+                            onToggleHospitalBagItem = onToggleHospitalBagItem,
+                            favoriteNameIds = favoriteNameIds,
+                            onToggleFavoriteName = onToggleFavoriteName,
+                            notes = pregnancyNotes,
+                            onAddNote = onAddPregnancyNote,
+                            onDeleteNote = onDeletePregnancyNote,
+                            weightEntries = weightEntries,
+                            onAddWeight = onAddWeightEntry,
+                            onDeleteWeight = onDeleteWeightEntry
+                        )
+                    }
+                } else {
                 item(key = "post_countdown_hero") {
-                    PregnancyCountdownHeroCard(
+                    PregnancyHeroSection(
                         status = timelineStatus,
+                        selectedWeek = selectedWeek,
+                        onSelectWeek = onSelectWeek,
                         onPickStartDate = onPickStartDate,
                         onPickEddDate = onPickEddDate,
                         onConfirmDelivery = onConfirmDeliveryClick
+                    )
+                }
+
+                item(key = "pregnancy_tips_grid") {
+                    PregnancyTipsGridSection(
+                        onOpenMotherHealth = {
+                            doDontFilter = "DO"
+                            onSelectSubTab(1)
+                        },
+                        onOpenMotherRisk = {
+                            doDontFilter = "DONT"
+                            onSelectSubTab(1)
+                        },
+                        onOpenNormalDelivery = {
+                            postStageFilter = "POST"
+                            onSelectSubTab(4)
+                        },
+                        onOpenDuas = { onSelectSubTab(2) },
+                        onOpenReminders = { onSelectSubTab(3) },
+                        onOpenNewbornSunnah = {
+                            doDontFilter = "SUNNAH"
+                            onSelectSubTab(1)
+                        },
+                        onOpenFatherhood = {
+                            postStageFilter = "MALE"
+                            onSelectSubTab(4)
+                        },
+                        onOpenAllPosts = {
+                            postStageFilter = "ALL"
+                            onSelectSubTab(4)
+                        }
+                    )
+                }
+
+                item(key = "daily_pregnancy_advice") {
+                    DailyPregnancyAdviceCard(status = timelineStatus)
+                }
+
+                item(key = "pregnancy_dashboard_tools") {
+                    PregnancyToolsGridSection(
+                        onOpenTool = { tool -> onOpenTool(tool) },
+                        onOpenDuas = { onSelectSubTab(2) },
+                        onOpenMedicineReminders = { onSelectSubTab(3) }
                     )
                 }
 
@@ -1524,6 +1627,7 @@ private fun PostConceptionStageContent(
                         onPickStartDate = onPickStartDate,
                         onPickEddDate = onPickEddDate
                     )
+                }
                 }
             }
 
@@ -3685,213 +3789,6 @@ private fun PregnancyToolTile(
 }
 
 /**
- * Hero Card displaying:
- * - Current week and day in large text
- * - Trimester label
- * - Progress ring toward 40 weeks
- * - Expected delivery date and days remaining
- * - Buttons to set মাসিকের তারিখ or ডেলিভারি তারিখ
- */
-@Composable
-private fun PregnancyCountdownHeroCard(
-    status: PregnancyTimelineStatus,
-    onPickStartDate: () -> Unit,
-    onPickEddDate: () -> Unit,
-    onConfirmDelivery: (() -> Unit)? = null
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = status.progressFraction,
-        animationSpec = tween(durationMillis = 500),
-        label = "pregnancy_progress_ring"
-    )
-
-    val remainingDaysBn = HabitScheduleCalculator.toBengaliDigits(status.remainingDays.toString())
-    val weekBn = HabitScheduleCalculator.toBengaliDigits(status.currentWeek.toString())
-    val extraDaysBn = HabitScheduleCalculator.toBengaliDigits(status.extraDaysInWeek.toString())
-    val percentBn = HabitScheduleCalculator.toBengaliDigits(status.progressPercent.toString())
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("pregnancy_countdown_hero_card"),
-        shape = CardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f).solidOverSurface()
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
-        ) {
-            if (status.isFullTerm && onConfirmDelivery != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = ButtonShape
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                style = AppText.bodySmallBold,
-                                text = "🎉 পূর্ণ গর্ভকালীন মেয়াদ (৩৭+ সপ্তাহ)!",
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                style = AppText.labelSmall,
-                                text = "বাচ্চা কি পৃথিবীতে এসেছে?",
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                        }
-                        Button(
-                            onClick = onConfirmDelivery,
-                            shape = ControlShape,
-                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
-                        ) {
-                            Text("হ্যাঁ, হয়েছে 👶", style = AppText.labelSmallBold)
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
-            ) {
-                Box(
-                    modifier = Modifier.size(84.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        progress = { 1f },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    CircularProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Text(
-                        text = "$percentBn%",
-                        style = AppText.bodyMediumBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                        shape = PillShape
-                    ) {
-                        Text(
-                            style = AppText.labelSmallBold,
-                            text = status.trimesterLabelBn,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                        )
-                    }
-                    Text(
-                        text = "$weekBn সপ্তাহ $extraDaysBn দিন",
-                        style = AppText.headlineLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "৪০ সপ্তাহের মধ্যে $percentBn% পূর্ণ",
-                        style = AppText.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "সম্ভাব্য ডেলিভারি তারিখ",
-                        style = AppText.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = status.eddDateFormattedBn,
-                        style = AppText.bodySmallBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "ডেলিভারি পর্যন্ত বাকি",
-                        style = AppText.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = if (status.remainingDays > 0) "$remainingDaysBn দিন" else "মেয়াদ পূর্ণ হয়েছে",
-                        style = AppText.bodySmallBold,
-                        color = if (status.remainingDays > 0) MaterialTheme.appColors.success else MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                OutlinedButton(
-                    onClick = onPickStartDate,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pick_conception_date_button"),
-                    shape = ControlShape,
-                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
-                ) {
-                    Text(
-                        style = AppText.bodySmallBold,
-                        text = "মাসিকের তারিখ"
-                    )
-                }
-
-                Button(
-                    onClick = onPickEddDate,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pick_edd_date_button"),
-                    shape = ControlShape,
-                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
-                ) {
-                    Text(
-                        style = AppText.bodySmallBold,
-                        text = "ডেলিভারি তারিখ"
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * Weekly Baby Growth Card with 1..40 Week Horizontal Selector and Quranic Creation Reflection.
  */
 @Composable
@@ -3929,45 +3826,42 @@ private fun WeeklyBabyGrowthSectionCard(
                 .padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            // Header with pure icon prev/next week buttons
+            // Header with 48dp prev/next week buttons and TTS button
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onSelectWeek(selectedWeek - 1) },
-                        enabled = selectedWeek > 1,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "আগের সপ্তাহ")
-                    }
-                    Text(
-                        text = "👶 সপ্তাহ ${HabitScheduleCalculator.toBengaliDigits(selectedWeek.toString())}-এ শিশুর বৃদ্ধি",
-                        style = AppText.bodyMediumBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    IconButton(
-                        onClick = { onSelectWeek(selectedWeek + 1) },
-                        enabled = selectedWeek < 40,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "পরের সপ্তাহ")
-                    }
+                IconButton(
+                    onClick = { onSelectWeek(selectedWeek - 1) },
+                    enabled = selectedWeek > 1,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.ChevronLeft, contentDescription = "আগের সপ্তাহ")
                 }
-
-                // Pure Icon Button for TTS Voice
+                Text(
+                    text = "👶 সপ্তাহ ${HabitScheduleCalculator.toBengaliDigits(selectedWeek.toString())}-এ শিশুর বৃদ্ধি",
+                    style = AppText.bodyMediumBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = { onSelectWeek(selectedWeek + 1) },
+                    enabled = selectedWeek < 40,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "পরের সপ্তাহ")
+                }
                 FilledTonalIconButton(
                     onClick = {
                         onSpeakGrowth("${growth.milestoneTitleBn}। ${growth.developmentDetailBn} ${growth.spiritualReflectionBn}")
                     },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
                         contentDescription = "শুনুন",
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
