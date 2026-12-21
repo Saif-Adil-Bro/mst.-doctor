@@ -40,6 +40,7 @@ import com.health.knowledge.ui.theme.solidOverSurface
 import kotlinx.coroutines.delay
 
 object PregnancyToolKeys {
+    const val SMORONIKA = "smoronika"
     const val NOTES = "notes"
     const val BABY_NAMES = "baby_names"
     const val KICK_COUNTER = "kick_counter"
@@ -413,6 +414,7 @@ fun PregnancyTipsGridSection(
     onOpenMotherHealth: () -> Unit,
     onOpenMotherRisk: () -> Unit,
     onOpenNormalDelivery: () -> Unit,
+    onOpenSmoronika: () -> Unit,
     onOpenDuas: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenNewbornSunnah: () -> Unit,
@@ -457,6 +459,60 @@ fun PregnancyTipsGridSection(
                 modifier = Modifier.weight(1f),
                 onClick = onOpenNormalDelivery
             )
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .testTag("tip_tile_smoronika")
+                .clickable { onOpenSmoronika() },
+            shape = CardShape,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f).solidOverSurface()
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).solidOverSurface(),
+                    shape = CircleShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "💌",
+                            style = AppText.headlineMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "স্মরণিকা",
+                        style = AppText.titleSmallBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "মায়ের মনে ছোঁয়া লাগা পরামর্শ",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
 
         OutlinedButton(

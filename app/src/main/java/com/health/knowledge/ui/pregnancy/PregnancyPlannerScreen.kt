@@ -107,6 +107,7 @@ fun PregnancyPlannerScreen(
     var postpartumTab by remember { mutableIntStateOf(0) }
     var maleTab by remember { mutableIntStateOf(0) }
     var activePregnancyTool by remember { mutableStateOf<String?>(null) }
+    var expandedSmoronikaId by remember { mutableStateOf<String?>(null) }
 
     val postBackStack = remember { mutableStateListOf<Int>() }
     val postpartumBackStack = remember { mutableStateListOf<Int>() }
@@ -185,8 +186,14 @@ fun PregnancyPlannerScreen(
             // 3. Onboarding
             !isOnboarded && showCreateProfileForm && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
             !isOnboarded && showCreateProfileForm -> showCreateProfileForm = false
-            // 4. Dashboard tool inner page closes before sub-tab stack pops
-            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 && activePregnancyTool != null -> activePregnancyTool = null
+            // 4. Dashboard tool inner page closes before sub-tab stack pops.
+            // For স্মরণিকা, an open item collapses first, then the list closes.
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 &&
+                activePregnancyTool == PregnancyToolKeys.SMORONIKA && expandedSmoronikaId != null -> expandedSmoronikaId = null
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 && activePregnancyTool != null -> {
+                activePregnancyTool = null
+                expandedSmoronikaId = null
+            }
             // 5. Inner back stacks by current context
             userGender == UserPreferencesManager.GENDER_MALE -> {
                 if (maleBackStack.isNotEmpty()) {
@@ -896,6 +903,7 @@ fun PregnancyPlannerScreen(
                     postSubTab = postSubTab,
                     onSelectSubTab = {
                         activePregnancyTool = null
+                        expandedSmoronikaId = null
                         navigatePostSubTab(it)
                     },
                     quote = currentQuote,
@@ -930,7 +938,13 @@ fun PregnancyPlannerScreen(
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
                     activeTool = activePregnancyTool,
-                    onOpenTool = { activePregnancyTool = it },
+                    onOpenTool = {
+                        activePregnancyTool = it
+                        expandedSmoronikaId = null
+                    },
+                    smoronikaExpandedId = expandedSmoronikaId,
+                    onToggleSmoronikaItem = { expandedSmoronikaId = it },
+                    currentWeekForSmoronika = if (startMillis > 0L) timelineStatus.currentWeek else null,
                     kickSessions = kickSessions,
                     onSaveKickSession = viewModel::saveKickSession,
                     hospitalBagChecked = hospitalBagChecked,
@@ -1410,6 +1424,9 @@ private fun PostConceptionStageContent(
     onOpenAdminPostDialog: () -> Unit,
     activeTool: String? = null,
     onOpenTool: (String?) -> Unit = {},
+    smoronikaExpandedId: String? = null,
+    onToggleSmoronikaItem: (String?) -> Unit = {},
+    currentWeekForSmoronika: Int? = null,
     kickSessions: List<KickSession> = emptyList(),
     onSaveKickSession: (Int, Int, Long) -> Unit = { _, _, _ -> },
     hospitalBagChecked: Set<String> = emptySet(),
@@ -1485,22 +1502,31 @@ private fun PostConceptionStageContent(
             0 -> {
                 if (activeTool != null) {
                     item(key = "active_tool_page") {
-                        PregnancyToolPage(
-                            toolKey = activeTool,
-                            onBack = { onOpenTool(null) },
-                            kickSessions = kickSessions,
-                            onSaveKickSession = onSaveKickSession,
-                            hospitalBagChecked = hospitalBagChecked,
-                            onToggleHospitalBagItem = onToggleHospitalBagItem,
-                            favoriteNameIds = favoriteNameIds,
-                            onToggleFavoriteName = onToggleFavoriteName,
-                            notes = pregnancyNotes,
-                            onAddNote = onAddPregnancyNote,
-                            onDeleteNote = onDeletePregnancyNote,
-                            weightEntries = weightEntries,
-                            onAddWeight = onAddWeightEntry,
-                            onDeleteWeight = onDeleteWeightEntry
-                        )
+                        if (activeTool == PregnancyToolKeys.SMORONIKA) {
+                            PregnancySmoronikaPage(
+                                currentWeek = currentWeekForSmoronika,
+                                expandedItemId = smoronikaExpandedId,
+                                onToggleItem = onToggleSmoronikaItem,
+                                onBack = { onOpenTool(null) }
+                            )
+                        } else {
+                            PregnancyToolPage(
+                                toolKey = activeTool,
+                                onBack = { onOpenTool(null) },
+                                kickSessions = kickSessions,
+                                onSaveKickSession = onSaveKickSession,
+                                hospitalBagChecked = hospitalBagChecked,
+                                onToggleHospitalBagItem = onToggleHospitalBagItem,
+                                favoriteNameIds = favoriteNameIds,
+                                onToggleFavoriteName = onToggleFavoriteName,
+                                notes = pregnancyNotes,
+                                onAddNote = onAddPregnancyNote,
+                                onDeleteNote = onDeletePregnancyNote,
+                                weightEntries = weightEntries,
+                                onAddWeight = onAddWeightEntry,
+                                onDeleteWeight = onDeleteWeightEntry
+                            )
+                        }
                     }
                 } else {
                 item(key = "post_countdown_hero") {
@@ -1528,6 +1554,7 @@ private fun PostConceptionStageContent(
                             postStageFilter = "POST"
                             onSelectSubTab(4)
                         },
+                        onOpenSmoronika = { onOpenTool(PregnancyToolKeys.SMORONIKA) },
                         onOpenDuas = { onSelectSubTab(2) },
                         onOpenReminders = { onSelectSubTab(3) },
                         onOpenNewbornSunnah = {
