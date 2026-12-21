@@ -3,7 +3,6 @@ package com.health.knowledge.pregnancy
 import com.health.knowledge.habit.HabitScheduleCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,18 +48,16 @@ class PregnancyNotificationLogicTest {
         var shown = emptySet<String>()
         val seen = mutableListOf<String>()
         repeat(pool.size) {
-            val selection = PregnancyNotificationLogic.selectNextDailyTip(pool, shown)
-            assertNotNull(selection)
-            seen.add(selection!!.item.id)
+            val selection = requireNotNull(PregnancyNotificationLogic.selectNextDailyTip(pool, shown))
+            seen.add(selection.item.id)
             shown = selection.shownIds
         }
         assertEquals("No item should repeat inside one cycle", pool.size, seen.distinct().size)
         assertEquals(pool.map { it.id }, seen)
 
         // Cycle restarts at the first item with a fresh shown set.
-        val restart = PregnancyNotificationLogic.selectNextDailyTip(pool, shown)
-        assertNotNull(restart)
-        assertEquals(pool.first().id, restart!!.item.id)
+        val restart = requireNotNull(PregnancyNotificationLogic.selectNextDailyTip(pool, shown))
+        assertEquals(pool.first().id, restart.item.id)
         assertEquals(setOf(pool.first().id), restart.shownIds)
     }
 
@@ -68,9 +65,10 @@ class PregnancyNotificationLogicTest {
     fun `daily tip selection handles empty pool and skips already shown items`() {
         assertNull(PregnancyNotificationLogic.selectNextDailyTip(emptyList(), emptySet()))
         val pool = PregnancyNotificationLogic.dailyTipPool(currentWeek = null).take(3)
-        val selection = PregnancyNotificationLogic.selectNextDailyTip(pool, setOf(pool[0].id))
-        assertNotNull(selection)
-        assertEquals(pool[1].id, selection!!.item.id)
+        val selection = requireNotNull(
+            PregnancyNotificationLogic.selectNextDailyTip(pool, setOf(pool[0].id))
+        )
+        assertEquals(pool[1].id, selection.item.id)
         assertTrue(pool[1].id in selection.shownIds)
     }
 
