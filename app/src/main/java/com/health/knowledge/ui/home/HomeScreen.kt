@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -56,7 +58,11 @@ import com.health.knowledge.domain.model.Article
 import com.health.knowledge.ui.detail.VerificationConsentDialog
 import com.health.knowledge.ui.habit.HomeHabitQuickMenuCard
 import com.health.knowledge.ui.home.components.*
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.habit.HabitDateAndReportEngine
+import com.health.knowledge.habit.HabitScheduleCalculator
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.security.AdminLoginOutcome
 import com.health.knowledge.security.AdminPasswordPolicy
@@ -64,6 +70,25 @@ import com.health.knowledge.security.AdminResetOutcome
 import com.health.knowledge.security.AdminSetupOutcome
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.WaterIntakeCalculatorDialog
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.StatusBadge
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 val categories = listOf(
     "চোখ" to "👁️",
@@ -87,7 +112,7 @@ fun HomeScreen(
     onAdminClick: () -> Unit,
     onHabitReminderClick: () -> Unit = {},
     onPregnancyPlannerClick: () -> Unit = {},
-    onTibbeNabawiClick: () -> Unit = {},
+    onTibbeNabawiClick: (String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -126,9 +151,36 @@ fun HomeScreen(
     val selectedMultiCategories by viewModel.selectedMultiCategories.collectAsState()
     val advancedFilteredArticles by viewModel.advancedFilteredArticles.collectAsState()
     val tibbeCount by viewModel.tibbeCount.collectAsState()
+    val tibbeSearchResults by viewModel.tibbeSearchResults.collectAsState()
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    var isOnline by remember { mutableStateOf(isNetworkAvailable(connectivityManager)) }
+    DisposableEffect(connectivityManager) {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                isOnline = true
+            }
+            override fun onLost(network: android.net.Network) {
+                isOnline = isNetworkAvailable(connectivityManager)
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        onDispose { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+    val syncPrefs = remember { context.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE) }
+    var lastSyncMillis by remember { mutableLongStateOf(syncPrefs.getLong("last_sync_timestamp", 0L)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            lastSyncMillis = syncPrefs.getLong("last_sync_timestamp", 0L)
+            delay(30000L)
+        }
+    }
+    val herbalListState = rememberLazyListState()
     var showUserPostDialog by remember { mutableStateOf(false) }
+    var showWaterCalculator by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
 
     // Automatically request POST_NOTIFICATIONS on Android 13+ if reminder is enabled and not yet granted
@@ -219,8 +271,9 @@ fun HomeScreen(
     }
 
     if (showAppExitDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { showAppExitDialog = false },
+            title = "অ্যাপটি বন্ধ করবেন?",
             icon = {
                 Icon(
                     imageVector = Icons.Default.ExitToApp,
@@ -228,17 +281,8 @@ fun HomeScreen(
                     tint = MaterialTheme.colorScheme.primary
                 )
             },
-            title = {
-                Text(
-                    text = "অ্যাপটি বন্ধ করবেন?",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text("আপনি কি নিশ্চিতভাবে অ্যাপটি ক্লোজ করে বের হতে চান?")
-            },
             confirmButton = {
-                Button(
+                PrimaryButton(
                     onClick = {
                         showAppExitDialog = false
                         viewModel.lockAdmin()
@@ -249,11 +293,13 @@ fun HomeScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAppExitDialog = false }) {
+                SecondaryButton(onClick = { showAppExitDialog = false }) {
                     Text("না")
                 }
             }
-        )
+        ) {
+            Text("আপনি কি নিশ্চিতভাবে অ্যাপটি ক্লোজ করে বের হতে চান?")
+        }
     }
 
     articleToVerify?.let { target ->
@@ -365,6 +411,12 @@ fun HomeScreen(
         )
     }
 
+    if (showWaterCalculator) {
+        WaterIntakeCalculatorDialog(
+            onDismiss = { showWaterCalculator = false }
+        )
+    }
+
     Scaffold(
         topBar = {
             if (activeTab != "bookmarks") {
@@ -389,7 +441,7 @@ fun HomeScreen(
                     },
                     onFilterClick = {
                         if (isSearchTab) {
-                            viewModel.clearAdvancedFilters()
+                            scope.launch { herbalListState.animateScrollToItem(0) }
                         } else {
                             viewModel.onTabSelected("search")
                         }
@@ -421,15 +473,9 @@ fun HomeScreen(
                     showSearchBar = (activeTab == "home" || activeTab == "search")
                 )
             } else {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "সেভ ও নোট",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    },
+                AppTopBar(
+                    title = "সেভ ও নোট",
+                    style = AppTopBarStyle.Surface,
                     actions = {
                         IconButton(onClick = { showThemeDialog = true }) {
                             Icon(
@@ -438,10 +484,7 @@ fun HomeScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    }
                 )
             }
         },
@@ -458,14 +501,13 @@ fun HomeScreen(
                     },
                     text = {
                         Text(
-                            text = "পোস্ট করুন",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            style = AppText.bodyMediumBold,
+                            text = "পোস্ট করুন"
                         )
                     },
-                    containerColor = Color(0xFF006B3C),
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(16.dp),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = CardShape,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                 )
             }
@@ -491,6 +533,7 @@ fun HomeScreen(
                         onSelectHerb = viewModel::onSelectHerb,
                         onToggleMultiCategory = viewModel::onToggleMultiCategory,
                         onClearFilters = viewModel::clearAdvancedFilters,
+                        listState = herbalListState,
                         onArticleClick = onArticleClick,
                         onBookmarkToggle = { id, state -> viewModel.toggleBookmark(id, state) },
                         onReactionClick = { viewModel.toggleReaction(it) },
@@ -535,13 +578,17 @@ fun HomeScreen(
                         PullToRefreshBox(
                             isRefreshing = isRefreshing,
                             onRefresh = {
-                                viewModel.refreshFromCloud { newAdded ->
-                                    val msg = if (newAdded > 0) {
-                                        "☁️ $newAdded টি নতুন পোস্ট ক্লাউড থেকে যুক্ত হয়েছে!"
-                                    } else {
-                                        "✅ সব তথ্য, ভেরিফিকেশন ও রিঅ্যাকশন আপ-টু-ডেট আছে"
+                                viewModel.refreshFromCloud { newAdded, success ->
+                                    val msg = when {
+                                        !success -> "⚠️ ক্লাউড সিঙ্ক ব্যর্থ হয়েছে। আগের অফলাইন ডেটা দেখানো হচ্ছে।"
+                                        newAdded > 0 -> "☁️ $newAdded টি নতুন পোস্ট ক্লাউড থেকে যুক্ত হয়েছে!"
+                                        else -> "✅ সব তথ্য, ভেরিফিকেশন ও রিঅ্যাকশন আপ-টু-ডেট আছে"
                                     }
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        msg,
+                                        if (success) Toast.LENGTH_SHORT else Toast.LENGTH_LONG
+                                    ).show()
                                 }
                             },
                             modifier = Modifier
@@ -551,43 +598,69 @@ fun HomeScreen(
                             LazyColumn(
                                 state = homeListState,
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 88.dp)
+                                contentPadding = PaddingValues(bottom = Spacing.huge)
                             ) {
-                                if (searchQuery.isBlank()) {
-                                    if (selectedCategory == null) {
-                                        // 1. Featured Daily Tip Card
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
-                                            }
-                                        }
-
-                                        // 2. Quick Access Cards (Two-column grid: হাদীস প্ল্যানার & প্রেগন্যান্সি)
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                if (!isOnline) {
+                                    item(key = "offline_sync_status") {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
+                                            shape = PillShape,
+                                            border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                        ) {
+                                            Text(
+                                                text = if (lastSyncMillis > 0L) {
+                                                    "অফলাইন — শেষ সিঙ্ক: ${HabitDateAndReportEngine.formatShortDateBn(lastSyncMillis)} • ${HabitScheduleCalculator.formatMillisToBengaliTime(lastSyncMillis)}"
+                                                } else {
+                                                    "অফলাইন — এখনো কোনো সিঙ্ক হয়নি"
+                                                },
+                                                style = AppText.labelSmallBold,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                             )
                                         }
-
-                                        // 3. Tibbe Nabawi Banner Card
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = onTibbeNabawiClick
+                                    }
+                                }
+                                if (searchQuery.isBlank() && selectedCategory == null) {
+                                    dailyTipArticle?.let { tip ->
+                                        item(key = "daily_tip_card", contentType = "daily_tip") {
+                                            PremiumDailyTipCard(
+                                                article = tip,
+                                                reminderEnabled = dailyReminderEnabled,
+                                                reminderTimeText = viewModel.getFormattedReminderTime(),
+                                                onReadClick = { onArticleClick(tip.id) },
+                                                onNextTipClick = viewModel::nextDailyTip,
+                                                onToggleReminder = { showThemeDialog = true }
                                             )
                                         }
                                     }
 
+                                    item(key = "quick_access_cards", contentType = "quick_access") {
+                                        HomeQuickAccessCards(
+                                            activeHabitCount = activeHabitCount,
+                                            nextPostCountdownText = nextPostCountdownText,
+                                            onOpenHabitPlanner = onHabitReminderClick,
+                                            onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                        )
+                                    }
+
+                                    item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
+                                        TibbeNabawiBannerCard(
+                                            count = tibbeCount,
+                                            onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                        )
+                                    }
+
+                                    item(key = "water_calculator_card", contentType = "water_calculator") {
+                                        WaterIntakeCalculatorCard(
+                                            onClick = { showWaterCalculator = true }
+                                        )
+                                    }
+                                }
+
+                                if (searchQuery.isBlank()) {
                                     // Category chips for selective filtering
                                     item(key = "category_chips", contentType = "header_chips") {
                                         CategoryChips(
@@ -601,19 +674,19 @@ fun HomeScreen(
                                 if (myPendingCount > 0 && searchQuery.isBlank() && selectedCategory == null) {
                                     item(key = "my_pending_posts_banner") {
                                         Surface(
-                                            color = Color(0xFFFFF8E1),
-                                            shape = RoundedCornerShape(16.dp),
-                                            border = onePxBorder(Color(0xFFFFB300).copy(alpha = 0.5f)),
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f).solidOverSurface(),
+                                            shape = CardShape,
+                                            border = appBorder(MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
                                                 .clickable {
                                                     viewModel.onTabSelected("bookmarks")
                                                     viewModel.onSavedSubTabChange("my_posts")
                                                 }
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
@@ -621,144 +694,197 @@ fun HomeScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier.weight(1f)
                                                  ) {
-                                                    Text("⏳", fontSize = 18.sp)
+                                                    Text("⏳", style = AppText.titleLarge)
                                                     Spacer(Modifier.width(8.dp))
                                                     Column {
                                                         Text(
                                                             "আপনার $myPendingCount টি পোস্ট পেন্ডিং রয়েছে",
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = Color(0xFFE65100)
+                                                            style = AppText.bodySmallBold,
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                         Text(
                                                             "স্ট্যাটাস ও অ্যানালিটিক্স দেখতে ট্যাপ করুন",
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            color = Color(0xFFBF360C)
+                                                            color = MaterialTheme.colorScheme.onSecondaryContainer
                                                         )
                                                     }
                                                 }
-                                                Text("→", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                                                Text("→", style = AppText.titleMediumBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                             }
                                         }
                                     }
                                 }
-
-                                // 4. Results header + Sort chips (✨ নতুন / 🔥 জনপ্রিয় / 🏆 পুরাতন)
-                                item(key = "results_header", contentType = "header_text") {
-                                    val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
-                                    val headerText = when {
-                                        selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
-                                        searchQuery.isNotBlank() -> "\"$searchQuery\": $countText"
-                                        else -> "সকল স্বাস্থ্যতথ্য ($countText)"
-                                    }
-                                    HealthArticlesSectionHeader(
-                                        title = headerText,
-                                        currentSort = sortOrder,
-                                        onSortChange = viewModel::onSortOrderChange
-                                    )
-                                }
-
                                 if (searchQuery.isNotBlank()) {
-                                    item(key = "search_tibbe_nabawi_suggestion") {
-                                        Surface(
-                                            color = Color(0xFF1B6B46).copy(alpha = 0.08f),
-                                            shape = RoundedCornerShape(12.dp),
-                                            border = onePxBorder(Color(0xFF1B6B46).copy(alpha = 0.35f)),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                                .clickable { onTibbeNabawiClick() }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    modifier = Modifier.weight(1f)
+                                    if (tibbeSearchResults.isNotEmpty()) {
+                                        item(key = "tibbe_section_header") {
+                                            Text(
+                                                text = "তিব্বে নববী (${HabitScheduleCalculator.toBengaliDigits(tibbeSearchResults.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = tibbeSearchResults,
+                                            key = { "tibbe_${it.id}" },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                    }
+                                    if (articles.isNotEmpty()) {
+                                        item(key = "general_section_header") {
+                                            Text(
+                                                text = "সাধারণ পোস্ট (${HabitScheduleCalculator.toBengaliDigits(articles.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    Text("🌿", fontSize = 18.sp)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Column {
-                                                        Text(
-                                                            text = "তিব্বে নববীতে \"$searchQuery\" এর ফলাফল দেখুন",
-                                                            fontSize = 13.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = Color(0xFF1B6B46)
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
+                                                            color = MaterialTheme.colorScheme.primary
                                                         )
+                                                        Spacer(Modifier.width(Spacing.sm))
                                                         Text(
-                                                            text = "হাদিস ও সুন্নাহভিত্তিক নির্ভরযোগ্য পথ্য কালেকশন",
-                                                            fontSize = 11.sp,
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
                                                     }
                                                 }
-                                                Text("→", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B6B46))
                                             }
                                         }
                                     }
-                                }
-
-                                if (articles.isEmpty() && searchQuery.isNotBlank()) {
-                                    item(key = "empty_state") {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(48.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text("🔍", fontSize = 48.sp)
-                                                Spacer(Modifier.height(8.dp))
-                                                Text(
-                                                    "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
+                                    if (tibbeSearchResults.isEmpty() && articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = {
+                                                    PrimaryButton(onClick = viewModel::clearSearch) {
+                                                        Text("ফিল্টার মুছুন")
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                 } else {
-                                    items(
-                                        items = displayedArticles,
-                                        key = { it.id },
-                                        contentType = { "article_card" }
-                                    ) { article ->
-                                        ArticleCard(
-                                            article = article,
-                                            isAdminMode = isAdminMode,
-                                            onClick = { onArticleClick(article.id) },
-                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                            onReactionClick = { viewModel.toggleReaction(article) },
-                                            onVerifyClick = { articleToVerify = article },
-                                            onPinToggle = { viewModel.togglePin(article) },
-                                            onDeleteClick = { articleToDelete = article }
+                                    item(key = "results_header", contentType = "header_text") {
+                                        val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
+                                        val headerText = when {
+                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
+                                            else -> "সকল স্বাস্থ্যতথ্য ($countText)"
+                                        }
+                                        HealthArticlesSectionHeader(
+                                            title = headerText,
+                                            currentSort = sortOrder,
+                                            onSortChange = viewModel::onSortOrderChange
                                         )
                                     }
-
-                                    if (hasMoreArticles) {
-                                        item(key = "loading_more_posts") {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 12.dp),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    if (articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            val emptyTitle = when {
+                                                selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
+                                                else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
+                                            }
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = emptyTitle,
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = if (selectedCategory != null) {
+                                                    {
+                                                        PrimaryButton(onClick = viewModel::clearSearch) {
+                                                            Text("ফিল্টার মুছুন")
+                                                        }
+                                                    }
+                                                } else null
+                                            )
+                                        }
+                                    } else {
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                    Text(
-                                                        text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                        Spacer(Modifier.width(Spacing.sm))
+                                                        Text(
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -910,7 +1036,7 @@ fun AdminPasswordDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = Spacing.lg),
         icon = {
             Icon(
                 when (mode) {
@@ -924,10 +1050,10 @@ fun AdminPasswordDialog(
             )
         },
         title = {
-            Text(title, fontWeight = FontWeight.Bold)
+            Text(title, style = AppText.titleLarge)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 when (mode) {
                     AdminAuthDialogMode.LOGIN -> {
                         Text(
@@ -950,7 +1076,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -972,8 +1098,7 @@ fun AdminPasswordDialog(
                         ) {
                             Text(
                                 "পাসওয়ার্ড ভুলে গেছেন? রিসেট করুন →",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                style = AppText.bodySmallSemi,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -990,13 +1115,13 @@ fun AdminPasswordDialog(
                         )
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = ControlShape
                         ) {
                             Text(
                                 text = "পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে। এতে বড় হাতের ও ছোট হাতের ইংরেজি অক্ষর এবং একটি সংখ্যা থাকতে হবে। সেটআপ শেষে একটি রিকভারি কোড শুধু একবার দেখানো হবে।",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(Spacing.md)
                             )
                         }
                         OutlinedTextField(
@@ -1014,7 +1139,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -1046,13 +1171,13 @@ fun AdminPasswordDialog(
                     AdminAuthDialogMode.RESET -> {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = ControlShape
                         ) {
                             Text(
                                 text = "রিকভারি কোড দিয়ে পাসওয়ার্ড রিসেট করলে পুরনো রিকভারি কোড সঙ্গে সঙ্গে অকার্যকর হবে এবং নতুন একটি রিকভারি কোড শুধু একবার দেখানো হবে।",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(Spacing.md)
                             )
                         }
                         OutlinedTextField(
@@ -1083,7 +1208,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -1124,31 +1249,30 @@ fun AdminPasswordDialog(
                     AdminAuthDialogMode.SHOW_RECOVERY -> {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = ControlShape
                         ) {
                             Text(
                                 text = "এই রিকভারি কোডটি শুধু এই একবারই দেখানো হবে। এখনই নিরাপদ স্থানে লিখে রাখুন। এটি হারালে আর দেখা যাবে না।",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(Spacing.md)
                             )
                         }
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(10.dp),
-                            border = onePxBorder(),
+                            shape = ControlShape,
+                            border = appBorder(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(Spacing.lg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = generatedRecoveryCode,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.titleLarge
                                 )
                             }
                         }
@@ -1221,7 +1345,7 @@ fun AdminPasswordDialog(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(6.dp))
@@ -1268,12 +1392,12 @@ fun SearchBar(
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(28.dp),
+        shape = DialogShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
-            focusedTextColor = Color(0xFF1A1A1A),
-            unfocusedTextColor = Color(0xFF1A1A1A),
+            focusedContainerColor = MaterialTheme.colorScheme.onPrimary,
+            unfocusedContainerColor = MaterialTheme.colorScheme.onPrimary,
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedBorderColor = Color.Transparent,
             unfocusedBorderColor = Color.Transparent
         )
@@ -1287,8 +1411,8 @@ fun CategoryChips(
     onCategorySelected: (String?) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         item {
             FilterChip(
@@ -1300,8 +1424,8 @@ fun CategoryChips(
                     enabled = true,
                     selected = selectedCategory == null,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                    selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                    borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                    selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                 )
             )
         }
@@ -1316,8 +1440,8 @@ fun CategoryChips(
                     enabled = true,
                     selected = isSelected,
                     borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                    selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                    borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                    selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                 )
             )
         }
@@ -1343,26 +1467,26 @@ fun ArticleCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
             .clickable(onClick = onClick),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(
+        border = appBorder(
             when {
                 article.isPinned -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                article.isMine && !article.isReviewed -> Color(0xFFFFB300).copy(alpha = 0.55f)
-                else -> Color(0xFFE5E7EB)
+                article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outlineVariant
             }
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = when {
-                article.isMine && !article.isReviewed -> Color(0xFFFFFBF0)
+                article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f).solidOverSurface()
                 article.isPinned -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f).solidOverSurface()
                 else -> MaterialTheme.colorScheme.surface
             }
         )
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
             // Cover Photo / Thumbnail from CDN URL (stable height & constrained decode size to prevent scroll jank)
             if (hasCdnImage) {
                 AsyncImage(
@@ -1378,7 +1502,7 @@ fun ArticleCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(ButtonShape)
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -1393,34 +1517,32 @@ fun ArticleCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (article.isMine) {
                             if (!article.isReviewed && !article.isDraft) {
                                 Surface(
-                                    color = Color(0xFFFFB300),
-                                    shape = RoundedCornerShape(6.dp)
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    shape = BadgeShape
                                 ) {
                                     Text(
                                         "⏳ আপনার পোস্ট • পেন্ডিং",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.Black,
-                                        fontWeight = FontWeight.Bold
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                        style = AppText.labelSmallBold,
+                                        color = MaterialTheme.colorScheme.onSecondary
                                     )
                                 }
                             } else if (article.isReviewed) {
                                 Surface(
-                                    color = Color(0xFF2E7D32),
-                                    shape = RoundedCornerShape(6.dp)
+                                    color = MaterialTheme.colorScheme.primary,
+                                    shape = BadgeShape
                                 ) {
                                     Text(
                                         "✅ আপনার পোস্ট",
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                        style = AppText.labelSmallBold,
+                                        color = MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
                             }
@@ -1428,42 +1550,29 @@ fun ArticleCard(
                         if (article.isPinned) {
                             Surface(
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(6.dp)
+                                shape = BadgeShape
                             ) {
                                 Text(
                                     "📌 পিন করা",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    fontWeight = FontWeight.SemiBold
+                                    modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                    style = AppText.labelSmallSemi,
+                                    color = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                         }
                         if (article.syncedFromFirebase) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondary,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    "নতুন",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondary
-                                )
-                            }
+                            StatusBadge(
+                                text = "নতুন",
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
                         }
                         if (article.userNote.isNotBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    "📓 নোট",
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
+                            StatusBadge(
+                                text = "📓 নোট",
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
                         }
                     }
 
@@ -1471,7 +1580,7 @@ fun ArticleCard(
                         if (isAdminMode) {
                             IconButton(
                                 onClick = onPinToggle,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.PushPin,
@@ -1482,7 +1591,7 @@ fun ArticleCard(
                             }
                             IconButton(
                                 onClick = onDeleteClick,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.DeleteOutline,
@@ -1494,7 +1603,7 @@ fun ArticleCard(
                         }
                         IconButton(
                             onClick = onBookmarkToggle,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 if (article.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -1510,12 +1619,10 @@ fun ArticleCard(
 
                 // Title with comfortable typography & reading line-height
                 Text(
+                    style = AppText.titleMediumBold,
                     text = article.title,
                     fontFamily = com.health.knowledge.ui.theme.SolaimanLipi,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 25.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1527,12 +1634,10 @@ fun ArticleCard(
                     verticalAlignment = Alignment.Top
                 ) {
                     Text(
+                        style = AppText.titleMediumBold,
                         text = article.title,
                         fontFamily = com.health.knowledge.ui.theme.SolaimanLipi,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 25.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -1541,7 +1646,7 @@ fun ArticleCard(
                         onClick = onBookmarkToggle,
                         modifier = Modifier
                             .size(26.dp)
-                            .padding(start = 4.dp)
+                            .padding(start = Spacing.xs)
                     ) {
                         Icon(
                             if (article.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -1557,10 +1662,9 @@ fun ArticleCard(
 
             // Content preview with generous readability line-height
             Text(
+                style = AppText.bodyMedium,
                 text = article.content,
                 fontFamily = com.health.knowledge.ui.theme.SolaimanLipi,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
@@ -1569,18 +1673,15 @@ fun ArticleCard(
             if (article.source.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ControlShape,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                    border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
                 ) {
                     Text(
                         text = "📚 সূত্র: ${article.source}",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -1595,7 +1696,7 @@ fun ArticleCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     distinctCategories.forEach { cat ->
@@ -1627,71 +1728,69 @@ fun ArticleCard(
                 )
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Global Verification Button ("পরীক্ষিত" — opens attestation popup)
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = CardShape,
                         color = if (article.isVerified)
-                            Color(0xFFE8F5E9)
+                            MaterialTheme.colorScheme.primaryContainer
                         else
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        border = onePxBorder(
-                            if (article.isVerified) Color(0xFF2E7D32).copy(alpha = 0.45f)
+                        border = appBorder(
+                            if (article.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(CardShape)
                             .clickable(onClick = onVerifyClick)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (article.isVerified) "✅" else "☑️",
-                                fontSize = 12.sp
+                                style = AppText.bodySmall,
+                                text = if (article.isVerified) "✅" else "☑️"
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = if (article.verifiedCount > 0) "পরীক্ষিত (${article.verifiedCount})" else "পরীক্ষিত",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (article.isVerified) FontWeight.Bold else FontWeight.Medium,
-                                color = if (article.isVerified) Color(0xFF1B5E20) else MaterialTheme.colorScheme.onSurfaceVariant
+                                style = if (article.isVerified) AppText.labelSmallBold else AppText.labelSmall,
+                                color = if (article.isVerified) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
                     // Reaction Button
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = CardShape,
                         color = if (article.isReacted)
-                            Color(0xFFFFEBEE)
+                            MaterialTheme.appColors.dangerContainer
                         else
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        border = onePxBorder(
-                            if (article.isReacted) Color(0xFFD32F2F).copy(alpha = 0.35f)
+                        border = appBorder(
+                            if (article.isReacted) MaterialTheme.appColors.danger.copy(alpha = 0.35f)
                             else MaterialTheme.colorScheme.outlineVariant
                         ),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(CardShape)
                             .clickable(onClick = onReactionClick)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (article.isReacted) "❤️" else "🤍",
-                                fontSize = 13.sp
+                                style = AppText.bodySmall,
+                                text = if (article.isReacted) "❤️" else "🤍"
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = article.reactions.toString(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (article.isReacted) FontWeight.Bold else FontWeight.Normal,
-                                color = if (article.isReacted) Color(0xFFD32F2F) else MaterialTheme.colorScheme.onSurfaceVariant
+                                style = if (article.isReacted) AppText.bodySmallBold else AppText.bodySmall,
+                                color = if (article.isReacted) MaterialTheme.appColors.danger else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -1705,15 +1804,13 @@ fun ArticleCard(
 fun TagChip(text: String, color: Color) {
     Surface(
         color = color,
-        shape = RoundedCornerShape(10.dp),
-        border = onePxBorder()
+        shape = ControlShape,
+        border = appBorder()
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
             style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -1736,14 +1833,14 @@ fun ArticleList(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp)
+        contentPadding = PaddingValues(bottom = Spacing.lg)
     ) {
         if (articles.isEmpty()) {
             item(key = "empty_bookmarks") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(48.dp),
+                        .padding(Spacing.huge),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(emptyMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1798,8 +1895,8 @@ fun InitialDatabaseLoadingView(modifier: Modifier = Modifier) {
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(32.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+            modifier = Modifier.padding(Spacing.xxxl)
         ) {
             Surface(
                 modifier = Modifier
@@ -1809,7 +1906,7 @@ fun InitialDatabaseLoadingView(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("🌿", fontSize = 44.sp)
+                    Text("🌿", style = AppText.emojiLarge)
                 }
             }
 
@@ -1821,8 +1918,7 @@ fun InitialDatabaseLoadingView(modifier: Modifier = Modifier) {
 
             Text(
                 text = "স্বাস্থ্য জ্ঞান প্রস্তুত হচ্ছে...",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = AppText.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -1855,17 +1951,17 @@ fun UserSubmitPostDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            border = onePxBorder(),
+            shape = DialogShape,
+            border = appBorder(),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = Spacing.md)
                 .fillMaxHeight(0.92f)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
+                    .padding(Spacing.xl)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1873,12 +1969,11 @@ fun UserSubmitPostDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("✍️", fontSize = 22.sp)
+                        Text("✍️", style = AppText.headlineLarge)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "নতুন স্বাস্থ্যতথ্য পোস্ট করুন",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = AppText.titleMediumBold
                         )
                     }
                     IconButton(onClick = onDismiss, enabled = !isSubmitting) {
@@ -1888,17 +1983,17 @@ fun UserSubmitPostDialog(
 
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = onePxBorder(),
+                    shape = ControlShape,
+                    border = appBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+                        .padding(vertical = Spacing.sm)
                 ) {
                     Text(
                         text = "ℹ️ আপনার পোস্টটি পর্যালোচনার জন্য জমা হবে। অ্যাডমিন অনুমোদন (Approve) করার পর এটি সবার কাছে প্রকাশিত হবে।",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(10.dp)
+                        modifier = Modifier.padding(Spacing.md)
                     )
                 }
 
@@ -1906,7 +2001,7 @@ fun UserSubmitPostDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     item {
                         OutlinedTextField(
@@ -1915,7 +2010,7 @@ fun UserSubmitPostDialog(
                             label = { Text("শিরোনাম *") },
                             placeholder = { Text("যেমন: গ্যাস্ট্রিক দূর করার সহজ ঘরোয়া উপায়") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
                     }
@@ -1927,7 +2022,7 @@ fun UserSubmitPostDialog(
                             label = { Text("বিস্তারিত বিবরণ ও সমাধান *") },
                             placeholder = { Text("কীভাবে ব্যবহার করবেন, নিয়মাবলি ইত্যাদি বিস্তারিত লিখুন...") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             minLines = 4,
                             maxLines = 8
                         )
@@ -1940,7 +2035,7 @@ fun UserSubmitPostDialog(
                             label = { Text("ভেষজ বা উপাদান (ঐচ্ছিক)") },
                             placeholder = { Text("কমা দিয়ে লিখুন, যেমন: মধু, আদা, লেবু") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
                     }
@@ -1952,7 +2047,7 @@ fun UserSubmitPostDialog(
                             label = { Text("📚 তথ্যসূত্র / সোর্স (ঐচ্ছিক)") },
                             placeholder = { Text("যেমন: আয়ুর্বেদ শাস্ত্র / ডা. পরামর্শ / নিজস্ব অভিজ্ঞতা") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
                     }
@@ -1964,7 +2059,7 @@ fun UserSubmitPostDialog(
                             label = { Text("কভার ফটো CDN লিংক (ঐচ্ছিক)") },
                             placeholder = { Text("https://example.com/image.jpg") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
                     }
@@ -1972,13 +2067,12 @@ fun UserSubmitPostDialog(
                     item {
                         Text(
                             "ক্যাটাগরি নির্বাচন করুন:",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = AppText.bodySmallSemi
                         )
                         Spacer(Modifier.height(4.dp))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             categories.forEach { (cat, emoji) ->
                                 val selected = selectedCats.contains(cat)
@@ -1992,8 +2086,8 @@ fun UserSubmitPostDialog(
                                         enabled = true,
                                         selected = selected,
                                         borderColor = MaterialTheme.colorScheme.outlineVariant,
-                                        borderWidth = com.health.knowledge.ui.theme.onePxDp(),
-                                        selectedBorderWidth = com.health.knowledge.ui.theme.onePxDp()
+                                        borderWidth = com.health.knowledge.ui.theme.AppBorderWidth,
+                                        selectedBorderWidth = com.health.knowledge.ui.theme.AppBorderWidth
                                     )
                                 )
                             }
@@ -2010,10 +2104,10 @@ fun UserSubmitPostDialog(
                     },
                     enabled = title.isNotBlank() && content.isNotBlank() && !isSubmitting,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     if (isSubmitting) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
                         Text("জমা হচ্ছে...")
                     } else {
@@ -2032,57 +2126,54 @@ fun HomeTibbeNabawiBanner(
     onOpenTibbeNabawi: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val emeraldPrimary = Color(0xFF1B6B46)
+    val emeraldPrimary = MaterialTheme.colorScheme.primary
     val cardBg = emeraldPrimary.copy(alpha = 0.08f).solidOverSurface()
     val borderColor = emeraldPrimary.copy(alpha = 0.35f)
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
             .clickable { onOpenTibbeNabawi() },
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(borderColor)
+        border = appBorder(borderColor)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Surface(
                     color = emeraldPrimary.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.size(46.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = "🌿", fontSize = 22.sp)
+                        Text(style = AppText.headlineLarge, text = "🌿")
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(
+                        style = AppText.bodyMediumBold,
                         text = "তিব্বে নববী",
                         fontFamily = com.health.knowledge.ui.theme.SolaimanLipi,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
+                        style = AppText.bodySmall,
                         text = "হাদিস ও সুন্নাহভিত্তিক স্বাস্থ্য, ভেষজ ও রোগের চিকিৎসা",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -2094,13 +2185,19 @@ fun HomeTibbeNabawiBanner(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
+                        style = AppText.titleMediumBold,
                         text = "→",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
                         color = emeraldPrimary
                     )
                 }
             }
         }
     }
+}
+
+
+private fun isNetworkAvailable(connectivityManager: ConnectivityManager): Boolean {
+    val network = connectivityManager.activeNetwork ?: return false
+    val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }

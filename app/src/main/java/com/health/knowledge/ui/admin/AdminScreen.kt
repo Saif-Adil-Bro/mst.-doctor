@@ -30,12 +30,24 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.health.knowledge.domain.model.Article
 import com.health.knowledge.security.AdminPasswordPolicy
+import com.health.knowledge.ui.components.AppTopBar
+import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.home.categories
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +70,7 @@ fun AdminScreen(
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showHeaderMenu by remember { mutableStateOf(false) }
     var editingArticle by remember { mutableStateOf<Article?>(null) }
     var deletingArticle by remember { mutableStateOf<Article?>(null) }
 
@@ -87,7 +100,7 @@ fun AdminScreen(
             properties = DialogProperties(usePlatformDefaultWidth = false),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = Spacing.lg),
             title = { Text("ডিলিট নিশ্চিত করুন") },
             text = { Text("আপনি কি নিশ্চিত যে \"${article.title.take(60)}...\" পোস্টটি ডিলিট করতে চান?") },
             confirmButton = {
@@ -115,22 +128,21 @@ fun AdminScreen(
             icon = { Icon(Icons.Default.Key, null) },
             title = { Text("🔑 নতুন রিকভারি কোড") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     Text(
                         "এই রিকভারি কোডটি শুধু এই একবারই দেখানো হবে। এখনই নিরাপদ স্থানে লিখে রাখুন। পুরনো রিকভারি কোড এখন অকার্যকর।",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(10.dp),
-                        border = onePxBorder(),
+                        shape = ControlShape,
+                        border = appBorder(),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = code,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(14.dp)
+                            style = AppText.titleLarge,
+                            modifier = Modifier.padding(Spacing.lg)
                         )
                     }
                 }
@@ -146,33 +158,43 @@ fun AdminScreen(
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(
-                    title = { Text("🛠️ অ্যাডমিন কন্ট্রোল প্যানেল", fontWeight = FontWeight.SemiBold) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, null)
-                        }
-                    },
+                AppTopBar(
+                    title = "🛠️ অ্যাডমিন কন্ট্রোল প্যানেল",
+                    onBack = onBack,
+                    style = AppTopBarStyle.Primary,
                     actions = {
-                        IconButton(
-                            onClick = {
-                                viewModel.lockAdminMode()
-                                onBack()
+                        Box {
+                            IconButton(onClick = { showHeaderMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "আরও অপশন")
                             }
-                        ) {
-                            Icon(Icons.Default.Lock, contentDescription = "লক অ্যাডমিন")
+                            DropdownMenu(
+                                expanded = showHeaderMenu,
+                                onDismissRequest = { showHeaderMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("🔑 সেটিংস ও ব্যাকআপ", style = AppText.bodyMedium) },
+                                    leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                    onClick = {
+                                        showHeaderMenu = false
+                                        selectedTab = 3
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("🔒 অ্যাডমিন মোড লক করুন", style = AppText.bodyMedium) },
+                                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                    onClick = {
+                                        showHeaderMenu = false
+                                        viewModel.lockAdminMode()
+                                        onBack()
+                                    }
+                                )
+                            }
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    }
                 )
 
                 ScrollableTabRow(
-                    selectedTabIndex = selectedTab,
+                    selectedTabIndex = selectedTab.coerceIn(0, 2),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     edgePadding = 8.dp
@@ -192,11 +214,31 @@ fun AdminScreen(
                         onClick = { selectedTab = 2 },
                         text = { Text("📊 অ্যানালিটিক্স") }
                     )
-                    Tab(
-                        selected = selectedTab == 3,
-                        onClick = { selectedTab = 3 },
-                        text = { Text("🔑 সেটিংস ও ব্যাকআপ") }
-                    )
+                }
+
+                if (selectedTab == 3) {
+                    Surface(color = MaterialTheme.colorScheme.primary) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "🔑 সেটিংস ও ব্যাকআপ",
+                                style = AppText.bodySmallBold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            TextButton(onClick = { selectedTab = 0 }) {
+                                Text(
+                                    text = "পোস্টে ফিরুন",
+                                    style = AppText.labelSmallBold,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -207,14 +249,14 @@ fun AdminScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
                     Text(
+                        style = AppText.titleLarge,
                         text = msg,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontWeight = FontWeight.Medium
+                        modifier = Modifier.padding(Spacing.md),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -222,14 +264,14 @@ fun AdminScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Text(
+                        style = AppText.titleLarge,
                         text = err,
-                        modifier = Modifier.padding(12.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        fontWeight = FontWeight.Medium
+                        modifier = Modifier.padding(Spacing.md),
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                 }
             }
@@ -308,8 +350,8 @@ private fun AddPostTab(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         item {
             OutlinedTextField(
@@ -318,7 +360,7 @@ private fun AddPostTab(
                 label = { Text("শিরোনাম *") },
                 placeholder = { Text("যেমন: চোখে ব্যথার সমাধান") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = ButtonShape
             )
         }
 
@@ -338,14 +380,14 @@ private fun AddPostTab(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = ButtonShape
             )
         }
 
         if (photoUrl.startsWith("http://") || photoUrl.startsWith("https://")) {
             item {
                 Card(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     AsyncImage(
@@ -373,7 +415,7 @@ private fun AddPostTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(180.dp),
-                shape = RoundedCornerShape(12.dp)
+                shape = ButtonShape
             )
         }
 
@@ -384,7 +426,7 @@ private fun AddPostTab(
                 label = { Text("ভেষজ/উপাদান (কমা দিয়ে আলাদা করুন)") },
                 placeholder = { Text("যেমন: হলুদ,আদা,মধু") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = ButtonShape
             )
         }
 
@@ -397,26 +439,26 @@ private fun AddPostTab(
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.MenuBook, null) },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = ButtonShape
             )
         }
 
         item {
             Card(
-                shape = RoundedCornerShape(12.dp),
-                border = onePxBorder(),
+                shape = ButtonShape,
+                border = appBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f).solidOverSurface())
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("📌 হোমপেজে পিন করে রাখুন", fontWeight = FontWeight.SemiBold)
+                        Text("📌 হোমপেজে পিন করে রাখুন", style = AppText.titleLarge)
                         Text("পিন করলে সবার উপরে দেখাবে", style = MaterialTheme.typography.labelSmall)
                     }
                     Switch(checked = isPinned, onCheckedChange = { isPinned = it })
@@ -439,7 +481,7 @@ private fun AddPostTab(
             chunkedCategories.forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     row.forEach { (category, emoji) ->
                         FilterChip(
@@ -464,7 +506,7 @@ private fun AddPostTab(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 OutlinedButton(
                     onClick = {
@@ -474,11 +516,11 @@ private fun AddPostTab(
                         .weight(1f)
                         .height(54.dp),
                     enabled = !isLoading,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Icon(Icons.Default.EditNote, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("ড্রাফট সেভ", fontWeight = FontWeight.SemiBold)
+                    Text("ড্রাফট সেভ", style = AppText.titleLarge)
                 }
 
                 Button(
@@ -489,7 +531,7 @@ private fun AddPostTab(
                         .weight(1.3f)
                         .height(54.dp),
                     enabled = !isLoading,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
@@ -499,7 +541,7 @@ private fun AddPostTab(
                     } else {
                         Icon(Icons.Default.CloudUpload, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("প্রকাশ করুন", fontWeight = FontWeight.SemiBold)
+                        Text("প্রকাশ করুন", style = AppText.titleLarge)
                     }
                 }
             }
@@ -536,15 +578,15 @@ private fun ManagePostsTab(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = ButtonShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             item {
                 FilterChip(
@@ -584,67 +626,95 @@ private fun ManagePostsTab(
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
+            if (articles.isEmpty()) {
+                item(key = "manage_empty_state") {
+                    EmptyState(
+                        emoji = "📋",
+                        title = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            "এই ফিল্টারে কোনো পোস্ট পাওয়া যায়নি"
+                        } else {
+                            "এখনো কোনো পোস্ট নেই"
+                        },
+                        message = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            "অন্য শব্দ বা ফিল্টার বেছে দেখুন"
+                        } else {
+                            "নতুন পোস্ট যোগ করলে এখানে ম্যানেজ করা যাবে"
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        action = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            {
+                                PrimaryButton(
+                                    onClick = {
+                                        onQueryChange("")
+                                        onFilterChange("all")
+                                    }
+                                ) {
+                                    Text("ফিল্টার রিসেট করুন")
+                                }
+                            }
+                        } else null
+                    )
+                }
+            } else {
             items(articles, key = { it.id }) { article ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = onePxBorder(),
+                    shape = CompactCardShape,
+                    border = appBorder(),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (article.isDraft)
                             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f).solidOverSurface()
                         else if (!article.isReviewed)
-                            Color(0xFFFFF8E1)
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f).solidOverSurface()
                         else
                             MaterialTheme.colorScheme.surface
                     )
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(Spacing.lg)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                 if (!article.isReviewed && !article.isDraft) {
                                     Surface(
-                                        color = Color(0xFFFFB300),
-                                        shape = RoundedCornerShape(4.dp)
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        shape = BadgeShape
                                     ) {
                                         Text(
                                             "⏳ পেন্ডিং রিভিউ",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.Black,
-                                            fontWeight = FontWeight.Bold
+                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                                            style = AppText.labelSmallBold,
+                                            color = MaterialTheme.colorScheme.onSecondary
                                         )
                                     }
                                 }
                                 if (article.isDraft) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.secondary,
-                                        shape = RoundedCornerShape(4.dp)
+                                        shape = BadgeShape
                                     ) {
                                         Text(
                                             "📝 ড্রাফট",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSecondary,
-                                            fontWeight = FontWeight.Bold
+                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+                                            style = AppText.labelSmallBold,
+                                            color = MaterialTheme.colorScheme.onSecondary
                                         )
                                     }
                                 }
                                 if (article.isPinned) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.primary,
-                                        shape = RoundedCornerShape(4.dp)
+                                        shape = BadgeShape
                                     ) {
                                         Text(
                                             "📌 পিন করা",
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onPrimary
                                         )
@@ -662,8 +732,7 @@ private fun ManagePostsTab(
 
                         Text(
                             text = article.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = AppText.bodyMediumBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -682,11 +751,8 @@ private fun ManagePostsTab(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "📚 সূত্র: ${article.source}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = AppText.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -695,14 +761,14 @@ private fun ManagePostsTab(
                         // Action Buttons: Approve / Publish Draft / Pin, Review/Edit, Global Delete
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                         ) {
                             if (!article.isReviewed && !article.isDraft) {
                                 Button(
                                     onClick = { onApproveClick(article) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.appColors.success),
                                     modifier = Modifier.weight(1.2f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                                 ) {
                                     Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -712,7 +778,7 @@ private fun ManagePostsTab(
                                 Button(
                                     onClick = { onPublishDraft(article) },
                                     modifier = Modifier.weight(1.1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                                 ) {
                                     Icon(Icons.Default.RocketLaunch, null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -722,7 +788,7 @@ private fun ManagePostsTab(
                                 OutlinedButton(
                                     onClick = { onPinToggle(article) },
                                     modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                                 ) {
                                     Icon(Icons.Default.PushPin, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
@@ -733,7 +799,7 @@ private fun ManagePostsTab(
                             OutlinedButton(
                                 onClick = { onEditClick(article) },
                                 modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                             ) {
                                 Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -744,7 +810,7 @@ private fun ManagePostsTab(
                                 onClick = { onDeleteClick(article) },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                                 modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                             ) {
                                 Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -754,25 +820,42 @@ private fun ManagePostsTab(
                     }
                 }
             }
+            }
         }
     }
 }
 
 @Composable
 private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
+    val hasAnyData = analytics.totalActivePosts > 0 || analytics.draftCount > 0 || analytics.pendingReviewCount > 0
+    if (!hasAnyData) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Spacing.lg),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyState(
+                emoji = "📊",
+                title = "এখনো কোনো অ্যানালিটিক্স ডেটা নেই",
+                message = "পোস্ট যোগ, পাবলিশ বা অনুমোদন করলে পরিসংখ্যান এখানে দেখা যাবে।"
+            )
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         // 1. Summary Metric Grid
         item {
-            Text("📊 সার্বিক পরিসংখ্যান", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("📊 সার্বিক পরিসংখ্যান", style = AppText.titleMediumBold)
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 MetricStatCard(
                     title = "সক্রিয় পোস্ট",
@@ -796,7 +879,7 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
             Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 MetricStatCard(
                     title = "পেন্ডিং রিভিউ",
@@ -823,38 +906,43 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                border = onePxBorder(),
+                shape = CardShape,
+                border = appBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Text(
                         "🏷️ বিভাগ অনুযায়ী পোস্টের বণ্টন",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = AppText.titleMediumBold
                     )
+                    if (analytics.categoryDistribution.isEmpty()) {
+                        EmptyState(
+                            emoji = "🏷️",
+                            title = "কোনো বিভাগের ডেটা নেই",
+                            message = "পোস্টে বিভাগ যোগ করলে এখানে বণ্টন দেখা যাবে।",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     val maxCatCount = (analytics.categoryDistribution.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
                     analytics.categoryDistribution.forEach { (cat, count) ->
                         val fraction = (count.toFloat() / maxCatCount.toFloat()).coerceIn(0.05f, 1f)
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = cat.replace("_", " "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
+                                    style = AppText.labelMedium
                                 )
                                 Text(
                                     text = "$count টি পোস্ট",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.labelSmallBold,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             LinearProgressIndicator(
@@ -862,7 +950,7 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
-                                    .clip(RoundedCornerShape(6.dp)),
+                                    .clip(BadgeShape),
                                 color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.surfaceVariant
                             )
@@ -876,44 +964,49 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                border = onePxBorder(),
+                shape = CardShape,
+                border = appBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Text(
                         "🔥 সর্বোচ্চ রিঅ্যাকশন পাওয়া পোস্টসমূহ",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = AppText.titleMediumBold
                     )
+                    if (analytics.topReactedPosts.isEmpty()) {
+                        EmptyState(
+                            emoji = "📊",
+                            title = "এখনো কোনো পোস্টের রিঅ্যাকশন নেই",
+                            message = "পোস্টে রিঅ্যাকশন এলে এখানে তালিকা দেখা যাবে।",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     analytics.topReactedPosts.forEachIndexed { index, art ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = ControlShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(Spacing.md),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "#${index + 1}  ${art.title}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
+                                    style = AppText.bodySmallSemi,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "❤️ ${art.reactions} • ✅ ${art.verifiedCount}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = AppText.bodySmallBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -934,8 +1027,8 @@ private fun MetricStatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface()
@@ -944,12 +1037,12 @@ private fun MetricStatCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(Spacing.md),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(icon, fontSize = 20.sp)
+            Text(icon, style = AppText.headlineMedium)
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(value, style = AppText.titleLarge)
             Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -975,12 +1068,12 @@ private fun EditArticleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = Spacing.lg),
         title = { Text("✏️ পোস্ট রিভিউ ও এডিট") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 OutlinedTextField(
                     value = title,
@@ -1038,7 +1131,7 @@ private fun EditArticleDialog(
                 chunkedChips.forEach { rowCats ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         rowCats.forEach { cat ->
                             val isSelected = selectedCatSet.contains(cat)
@@ -1052,7 +1145,7 @@ private fun EditArticleDialog(
                                     }
                                     cats = updated.joinToString(",")
                                 },
-                                label = { Text(cat.replace("_", " "), fontSize = 11.sp, maxLines = 1) },
+                                label = { Text(cat.replace("_", " "), style = AppText.labelSmall) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1118,25 +1211,24 @@ private fun AdminSettingsTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         // 1. Full Database Backup & Restore Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            border = onePxBorder(),
+            shape = CompactCardShape,
+            border = appBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Text(
                     "💾 সম্পূর্ণ ডাটাবেস ব্যাকআপ ও এক্সপোর্ট",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = AppText.titleMediumBold
                 )
                 Text(
                     "সব পোস্ট, বুকমার্ক, নোট এবং কাস্টম ডাটা JSON ফাইল হিসেবে ফোনে ব্যাকআপ রাখুন অথবা রিস্টোর করুন।",
@@ -1145,7 +1237,7 @@ private fun AdminSettingsTab(
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Button(
                         onClick = {
@@ -1176,19 +1268,18 @@ private fun AdminSettingsTab(
         // 2. Encrypted & Firestore-Synced Admin Password & Recovery Code Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            border = onePxBorder(),
+            shape = CompactCardShape,
+            border = appBorder(),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Text(
                     "🔐 এনক্রিপ্টেড পাসওয়ার্ড ও রিকভারি সিস্টেম (Firestore Sync)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = AppText.titleMediumBold
                 )
                 Text(
                     "• পাসওয়ার্ড ও রিকভারি কোড PBKDF2 সল্টেড হ্যাশ হিসেবে সুরক্ষিত থাকে এবং Firestore (`appConfig/adminAuth`)-এ সিঙ্ক হয়।\n" +

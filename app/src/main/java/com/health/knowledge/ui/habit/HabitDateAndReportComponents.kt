@@ -41,10 +41,20 @@ import com.health.knowledge.habit.ReportBarBucket
 import com.health.knowledge.habit.ReportBarStatus
 import com.health.knowledge.habit.ReportPeriod
 import com.health.knowledge.ui.theme.SolaimanLipi
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.SectionCard
+import com.health.knowledge.ui.components.MetricTile
+import com.health.knowledge.ui.components.StatusBadge
 
 /**
  * Horizontal Scrollable Date Strip (-30 days to +30 days around today) with quick "আজ" jump button
@@ -74,7 +84,7 @@ fun HorizontalDateStripBar(
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f).solidOverSurface(),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         modifier = modifier
             .fillMaxWidth()
             .testTag("horizontal_date_strip")
@@ -82,13 +92,13 @@ fun HorizontalDateStripBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 10.dp)
+                .padding(top = Spacing.sm, bottom = Spacing.md)
         ) {
             // Top Header: Selected Full Date + Pure Icon Prev/Next + "আজ" Button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -116,12 +126,9 @@ fun HorizontalDateStripBar(
 
                     Text(
                         text = selectedItem?.fullDateTitleBn ?: "",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.xs)
                     )
 
                     IconButton(
@@ -146,30 +153,28 @@ fun HorizontalDateStripBar(
                 if (selectedItem != null && !selectedItem.isToday) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(50),
+                        shape = PillShape,
                         modifier = Modifier
                             .testTag("jump_today_button")
                             .clickable { onJumpToToday() }
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = "আজ",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         )
                     }
                 } else {
                     Surface(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50)
+                        shape = PillShape
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = "আজ",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         )
                     }
                 }
@@ -183,8 +188,8 @@ fun HorizontalDateStripBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("date_strip_lazy_row"),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 itemsIndexed(
                     items = dateItems,
@@ -228,42 +233,40 @@ private fun DateStripPillItem(
 
     val dotColor = when {
         item.scheduledCount > 0 && item.completedCount >= item.scheduledCount -> {
-            if (item.isSelected) Color.White else Color(0xFF2E7D32)
+            if (item.isSelected) MaterialTheme.appColors.onSuccess else MaterialTheme.appColors.success
         }
         item.completedCount > 0 -> {
-            if (item.isSelected) Color.White.copy(alpha = 0.85f) else Color(0xFFEF6C00)
+            if (item.isSelected) MaterialTheme.appColors.onSuccess.copy(alpha = 0.85f) else MaterialTheme.appColors.warning
         }
         else -> {
-            if (item.isSelected) Color.White.copy(alpha = 0.4f)
+            if (item.isSelected) MaterialTheme.appColors.onSuccess.copy(alpha = 0.4f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
         }
     }
 
     Surface(
         color = containerColor,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(borderColor),
+        shape = CompactCardShape,
+        border = appBorder(borderColor),
         modifier = Modifier
             .width(52.dp)
             .testTag("date_pill_${item.dayStartMillis}")
             .clickable { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = Spacing.sm, horizontal = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Text(
+                style = if (item.isSelected || item.isToday) AppText.labelSmallBold else AppText.labelSmall,
                 text = item.shortDayNameBn,
-                fontSize = 10.sp,
-                fontWeight = if (item.isSelected || item.isToday) FontWeight.Bold else FontWeight.Medium,
                 color = dayNameColor,
                 maxLines = 1
             )
             Text(
+                style = AppText.bodyMediumBold,
                 text = item.dayOfMonthBn,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
                 color = dateNumColor,
                 maxLines = 1
             )
@@ -290,7 +293,7 @@ fun PeriodReportFilterRow(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ReportPeriod.entries.forEach { period ->
@@ -300,9 +303,8 @@ fun PeriodReportFilterRow(
                 onClick = { onSelectPeriod(period) },
                 label = {
                     Text(
-                        text = period.labelBn,
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        style = if (selected) AppText.bodySmallBold else AppText.labelMedium,
+                        text = period.labelBn
                     )
                 },
                 modifier = Modifier.testTag("period_filter_${period.name}")
@@ -378,264 +380,197 @@ fun HabitPeriodReportSummaryCard(
         ReportPeriod.DAILY -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f).solidOverSurface()
     }
 
-    Card(
+    SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("habit_period_report_card"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        containerColor = cardBg,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        // Header: report title and period badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Top Row: Progress Ring + Period Summary Stats
+            Text(
+                text = "${report.period.labelBn} রিপোর্ট",
+                fontFamily = SolaimanLipi,
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            StatusBadge(
+                text = report.periodTitleBn,
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                contentColor = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        // Progress ring and grouped completion numbers
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Box(
+                modifier = Modifier.size(68.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    progress = { 1f },
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    strokeWidth = 7.dp,
+                    strokeCap = StrokeCap.Round
+                )
+                CircularProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier.fillMaxSize(),
+                    color = when {
+                        report.completionPercent >= 80 -> MaterialTheme.appColors.success
+                        report.completionPercent >= 40 -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.appColors.warning
+                    },
+                    strokeWidth = 7.dp,
+                    strokeCap = StrokeCap.Round
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        style = AppText.bodySmallBold,
+                        text = "${HabitScheduleCalculator.toBengaliDigits(report.completionPercent.toString())}%",
+                        fontFamily = SolaimanLipi,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        style = AppText.labelSmall,
+                        text = "${HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString())}/${HabitScheduleCalculator.toBengaliDigits(report.totalScheduled.toString())}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString()),
+                    label = "সম্পন্ন",
+                    accent = MaterialTheme.appColors.success,
+                    containerColor = MaterialTheme.appColors.success.copy(alpha = 0.10f).solidOverSurface(),
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.pendingCount.toString()),
+                    label = "বাকি",
+                    accent = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricTile(
+                    value = HabitScheduleCalculator.toBengaliDigits(report.missedCount.toString()),
+                    label = "মিসড",
+                    accent = MaterialTheme.appColors.danger,
+                    containerColor = MaterialTheme.appColors.danger.copy(alpha = 0.10f).solidOverSurface(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Period insights for Weekly, Monthly and Yearly reports
+        if (report.period != ReportPeriod.DAILY) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Box(
-                    modifier = Modifier.size(72.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        progress = { 1f },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
+                MetricTile(
+                    value = "${HabitScheduleCalculator.toBengaliDigits(report.activeDaysCount.toString())} দিন",
+                    label = "📅 সক্রিয় দিন",
+                    accent = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (report.bestBucketLabel.isNotBlank()) {
+                    MetricTile(
+                        value = report.bestBucketLabel,
+                        label = if (report.period == ReportPeriod.YEARLY) "🏆 সেরা মাস" else "🏆 সেরা দিন",
+                        accent = MaterialTheme.appColors.success,
+                        containerColor = MaterialTheme.appColors.success.copy(alpha = 0.09f).solidOverSurface(),
+                        modifier = Modifier.weight(1f)
                     )
-                    CircularProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = when {
-                            report.completionPercent >= 80 -> Color(0xFF2E7D32)
-                            report.completionPercent >= 40 -> MaterialTheme.colorScheme.primary
-                            else -> Color(0xFFED8A0A)
-                        },
-                        strokeWidth = 7.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${HabitScheduleCalculator.toBengaliDigits(report.completionPercent.toString())}%",
-                            fontFamily = SolaimanLipi,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "${HabitScheduleCalculator.toBengaliDigits(report.completedCount.toString())}/${HabitScheduleCalculator.toBengaliDigits(report.totalScheduled.toString())}",
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
+            }
+        }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+        // Next alarm banner when viewing Today on Dashboard
+        if (showNextAlarmBanner && isViewingToday) {
+            if (earliestPendingPost != null) {
+                val habitTitle = habits.firstOrNull { it.id == earliestPendingPost.habitId }?.title ?: "রুটিন"
+                val minsLeft = max(1L, (earliestPendingPost.scheduledTime - nowMillis + 59_000L) / 60_000L)
+                val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(earliestPendingPost.scheduledTime)
+
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${report.period.labelBn} রিপোর্ট",
-                            fontFamily = SolaimanLipi,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = report.periodTitleBn,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    // 3 Stat Pills: সম্পন্ন | বাকি | মিসড
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        ReportStatBadge(
-                            label = "সম্পন্ন",
-                            count = report.completedCount,
-                            accentColor = Color(0xFF2E7D32),
+                            text = "⏱️ $habitTitle ($timeFormatted)",
+                            style = AppText.bodySmallSemi,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
-                        ReportStatBadge(
-                            label = "বাকি",
-                            count = report.pendingCount,
-                            accentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ReportStatBadge(
-                            label = "মিসড",
-                            count = report.missedCount,
-                            accentColor = Color(0xFFD32F2F),
-                            modifier = Modifier.weight(1f)
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = "${HabitScheduleCalculator.toBengaliDigits(minsLeft.toString())}মি বাকি",
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-            }
+            } else if (nextUpcomingTriggerPair != null) {
+                val (nextHabit, _, triggerTime) = nextUpcomingTriggerPair
+                val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(triggerTime)
 
-            // Period Insight Pills for Weekly, Monthly & Yearly
-            if (report.period != ReportPeriod.DAILY) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = ButtonShape,
+                    border = appBorder(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(10.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        modifier = Modifier.weight(1f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "📅 সক্রিয় দিন",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "${HabitScheduleCalculator.toBengaliDigits(report.activeDaysCount.toString())} দিন",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-
-                    if (report.bestBucketLabel.isNotBlank()) {
-                        val bestPrefix = if (report.period == ReportPeriod.YEARLY) "🏆 সেরা মাস" else "🏆 সেরা দিন"
-                        Surface(
-                            color = Color(0xFF2E7D32).copy(alpha = 0.09f),
-                            shape = RoundedCornerShape(10.dp),
-                            border = onePxBorder(Color(0xFF2E7D32).copy(alpha = 0.35f)),
+                        Text(
+                            text = "🔔 ${nextHabit.title}",
+                            style = AppText.bodySmallSemi,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = bestPrefix,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF2E7D32),
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = report.bestBucketLabel,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF2E7D32),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
+                        )
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = timeFormatted,
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
-
-            // Next Alarm Banner when viewing Today on Dashboard
-            if (showNextAlarmBanner && isViewingToday) {
-                if (earliestPendingPost != null) {
-                    val habitTitle = habits.firstOrNull { it.id == earliestPendingPost.habitId }?.title ?: "রুটিন"
-                    val minsLeft = max(1L, (earliestPendingPost.scheduledTime - nowMillis + 59_000L) / 60_000L)
-                    val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(earliestPendingPost.scheduledTime)
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "⏱️ $habitTitle ($timeFormatted)",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "${HabitScheduleCalculator.toBengaliDigits(minsLeft.toString())}মি বাকি",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                } else if (nextUpcomingTriggerPair != null) {
-                    val (nextHabit, _, triggerTime) = nextUpcomingTriggerPair
-                    val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(triggerTime)
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "🔔 ${nextHabit.title}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = timeFormatted,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
+        }
 
             // Color Legend + Visual Clickable Bar Chart
             if (report.bars.isNotEmpty()) {
@@ -673,7 +608,6 @@ fun HabitPeriodReportSummaryCard(
                     stats = report.habitConsistency
                 )
             }
-        }
     }
 }
 
@@ -683,17 +617,17 @@ private fun ReportColorLegendRow() {
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LegendDotItem(color = Color(0xFF2E7D32), label = "সম্পন্ন")
-        LegendDotItem(color = Color(0xFFED8A0A), label = "আংশিক")
-        LegendDotItem(color = Color(0xFFD32F2F), label = "অসম্পন্ন")
+        LegendDotItem(color = MaterialTheme.appColors.success, label = "সম্পন্ন")
+        LegendDotItem(color = MaterialTheme.appColors.warning, label = "আংশিক")
+        LegendDotItem(color = MaterialTheme.appColors.danger, label = "অসম্পন্ন")
         LegendDotItem(color = MaterialTheme.colorScheme.outlineVariant, label = "আসন্ন")
         Spacer(Modifier.weight(1f, fill = false))
         Text(
+            style = AppText.labelSmall,
             text = "বারে ট্যাপ করে বিস্তারিত দেখুন",
-            fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -703,7 +637,7 @@ private fun ReportColorLegendRow() {
 private fun LegendDotItem(color: Color, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Box(
             modifier = Modifier
@@ -712,54 +646,19 @@ private fun LegendDotItem(color: Color, label: String) {
                 .background(color)
         )
         Text(
+            style = AppText.labelSmall,
             text = label,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-private fun ReportStatBadge(
-    label: String,
-    count: Int,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = accentColor.copy(alpha = 0.11f),
-        shape = RoundedCornerShape(10.dp),
-        border = onePxBorder(accentColor.copy(alpha = 0.35f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = HabitScheduleCalculator.toBengaliDigits(count.toString()),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = accentColor
-            )
-            Text(
-                text = label,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
 private fun barColorForStatus(status: ReportBarStatus): Color {
     return when (status) {
-        ReportBarStatus.COMPLETED -> Color(0xFF2E7D32)
-        ReportBarStatus.PARTIAL -> Color(0xFFED8A0A)
-        ReportBarStatus.MISSED -> Color(0xFFD32F2F)
+        ReportBarStatus.COMPLETED -> MaterialTheme.appColors.success
+        ReportBarStatus.PARTIAL -> MaterialTheme.appColors.warning
+        ReportBarStatus.MISSED -> MaterialTheme.appColors.danger
         ReportBarStatus.PENDING -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
         ReportBarStatus.NO_SCHEDULE -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     }
@@ -786,8 +685,8 @@ private fun PeriodBarChartSection(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("period_bar_chart")
@@ -797,9 +696,9 @@ private fun PeriodBarChartSection(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(vertical = Spacing.md),
+                contentPadding = PaddingValues(horizontal = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalAlignment = Alignment.Bottom
             ) {
                 itemsIndexed(bars) { idx, bucket ->
@@ -815,7 +714,7 @@ private fun PeriodBarChartSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.md),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -853,21 +752,20 @@ private fun BarBucketColumn(
 
     Surface(
         color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.11f) else Color.Transparent,
-        shape = RoundedCornerShape(10.dp),
-        border = if (isSelected) onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)) else null,
+        shape = ControlShape,
+        border = if (isSelected) appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)) else null,
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(ControlShape)
             .clickable { onClick() }
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 3.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Text(
+                style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                 text = HabitScheduleCalculator.toBengaliDigits(bucket.completed.toString()),
-                fontSize = 10.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
@@ -876,7 +774,7 @@ private fun BarBucketColumn(
                 modifier = Modifier
                     .width(14.dp)
                     .height(62.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(PillShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
                 contentAlignment = Alignment.BottomCenter
             ) {
@@ -884,15 +782,14 @@ private fun BarBucketColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(animatedFraction)
-                        .clip(RoundedCornerShape(50))
+                        .clip(PillShape)
                         .background(barColor)
                 )
             }
 
             Text(
+                style = if (isSelected || bucket.isHighlighted) AppText.labelSmallBold else AppText.labelSmall,
                 text = bucket.label,
-                fontSize = 10.sp,
-                fontWeight = if (isSelected || bucket.isHighlighted) FontWeight.Bold else FontWeight.Medium,
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
@@ -912,8 +809,8 @@ private fun SelectedBarBreakdownPanel(
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("selected_bar_breakdown")
@@ -921,8 +818,8 @@ private fun SelectedBarBreakdownPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -932,78 +829,72 @@ private fun SelectedBarBreakdownPanel(
                 Text(
                     text = "📌 ${bucket.fullTitleBn}",
                     fontFamily = SolaimanLipi,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = AppText.bodyMediumBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Surface(
                     color = badgeColor.copy(alpha = 0.13f),
-                    shape = RoundedCornerShape(50),
-                    border = onePxBorder(badgeColor.copy(alpha = 0.35f))
+                    shape = PillShape,
+                    border = appBorder(badgeColor.copy(alpha = 0.35f))
                 ) {
                     Text(
+                        style = AppText.labelSmallBold,
                         text = ratioText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
                         color = badgeColor,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                     )
                 }
             }
 
             if (bucket.total == 0) {
                 Text(
+                    style = AppText.bodySmall,
                     text = "এই সময়ে কোনো রুটিন নির্ধারিত ছিল না।",
-                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 // Completed Items Section
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = Color(0xFF2E7D32),
+                            tint = MaterialTheme.appColors.success,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
+                            style = AppText.bodySmallBold,
                             text = if (period == ReportPeriod.YEARLY) "সম্পন্ন হওয়া রুটিনসমূহ:" else "যেগুলো সম্পন্ন হয়েছে:",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2E7D32)
+                            color = MaterialTheme.appColors.success
                         )
                     }
 
                     if (bucket.completedItems.isEmpty()) {
                         Text(
+                            style = AppText.labelSmall,
                             text = "• কোনোটিই সম্পন্ন হয়নি",
-                            fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 6.dp)
+                            modifier = Modifier.padding(start = Spacing.xs)
                         )
                     } else {
                         bucket.completedItems.forEach { itemText ->
                             Surface(
-                                color = Color(0xFF2E7D32).copy(alpha = 0.09f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = onePxBorder(Color(0xFF2E7D32).copy(alpha = 0.28f)),
+                                color = MaterialTheme.appColors.success.copy(alpha = 0.09f),
+                                shape = ControlShape,
+                                border = appBorder(MaterialTheme.appColors.success.copy(alpha = 0.28f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
+                                    style = AppText.labelMedium,
                                     text = "✓ $itemText",
                                     fontFamily = SolaimanLipi,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                 )
                             }
                         }
@@ -1011,12 +902,12 @@ private fun SelectedBarBreakdownPanel(
                 }
 
                 // Incomplete Items Section
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     val isPendingOnly = bucket.status == ReportBarStatus.PENDING
-                    val sectionAccent = if (isPendingOnly) MaterialTheme.colorScheme.primary else Color(0xFFD32F2F)
+                    val sectionAccent = if (isPendingOnly) MaterialTheme.colorScheme.primary else MaterialTheme.appColors.danger
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Icon(
                             imageVector = if (isPendingOnly) Icons.Default.Schedule else Icons.Default.Cancel,
@@ -1025,39 +916,36 @@ private fun SelectedBarBreakdownPanel(
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
+                            style = AppText.bodySmallBold,
                             text = if (isPendingOnly) "আসন্ন / বাকি রুটিনসমূহ:" else "যেগুলো সম্পন্ন হয়নি:",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             color = sectionAccent
                         )
                     }
 
                     if (bucket.incompleteItems.isEmpty()) {
                         Text(
+                            style = AppText.bodySmallSemi,
                             text = "🎉 সব রুটিন শতভাগ সম্পন্ন হয়েছে!",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF2E7D32),
-                            modifier = Modifier.padding(start = 6.dp)
+                            color = MaterialTheme.appColors.success,
+                            modifier = Modifier.padding(start = Spacing.xs)
                         )
                     } else {
                         bucket.incompleteItems.forEach { itemText ->
                             val isUpcomingItem = itemText.contains("আসন্ন") || itemText.contains("বাকি")
-                            val chipAccent = if (isUpcomingItem) Color(0xFFED8A0A) else Color(0xFFD32F2F)
+                            val chipAccent = if (isUpcomingItem) MaterialTheme.appColors.warning else MaterialTheme.appColors.danger
                             val prefixIcon = if (isUpcomingItem) "⏳" else "✕"
                             Surface(
                                 color = chipAccent.copy(alpha = 0.09f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = onePxBorder(chipAccent.copy(alpha = 0.28f)),
+                                shape = ControlShape,
+                                border = appBorder(chipAccent.copy(alpha = 0.28f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
+                                    style = AppText.labelMedium,
                                     text = "$prefixIcon $itemText",
                                     fontFamily = SolaimanLipi,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                 )
                             }
                         }
@@ -1076,28 +964,27 @@ private fun YearlyMonthOverviewGrid(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Text(
                 text = "📆 ১২ মাসের সারাংশ গ্রিড",
                 fontFamily = SolaimanLipi,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             bars.chunked(4).forEachIndexed { rowIdx, rowMonths ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     rowMonths.forEachIndexed { colIdx, monthBucket ->
                         val absIdx = rowIdx * 4 + colIdx
@@ -1110,34 +997,30 @@ private fun YearlyMonthOverviewGrid(
                         Surface(
                             color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
                             else statusColor.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(10.dp),
-                            border = onePxBorder(
+                            shape = ControlShape,
+                            border = appBorder(
                                 if (selected) MaterialTheme.colorScheme.primary
                                 else statusColor.copy(alpha = 0.35f)
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(ControlShape)
                                 .clickable { onSelectMonth(absIdx) }
                         ) {
                             Column(
-                                modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp),
+                                modifier = Modifier.padding(vertical = Spacing.sm, horizontal = Spacing.xs),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 Text(
+                                    style = AppText.labelSmallBold,
                                     text = monthBucket.label,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
+                                    style = AppText.labelSmallSemi,
                                     text = "${HabitScheduleCalculator.toBengaliDigits(pct.toString())}%",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = statusColor,
-                                    maxLines = 1
+                                    color = statusColor
                                 )
                             }
                         }
@@ -1155,21 +1038,20 @@ private fun HabitConsistencyBreakdownSection(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(14.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
                 text = "📊 ${period.labelBn} রুটিন-ভিত্তিক ধারাবাহিকতা",
                 fontFamily = SolaimanLipi,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -1181,33 +1063,30 @@ private fun HabitConsistencyBreakdownSection(
                     else -> "⏰"
                 }
                 val accent = when {
-                    item.completionPercent >= 80 -> Color(0xFF2E7D32)
+                    item.completionPercent >= 80 -> MaterialTheme.appColors.success
                     item.completionPercent >= 40 -> MaterialTheme.colorScheme.primary
-                    else -> Color(0xFFED8A0A)
+                    else -> MaterialTheme.appColors.warning
                 }
                 val progressFraction = (item.completionPercent / 100f).coerceIn(0f, 1f)
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
+                            style = AppText.bodySmallSemi,
                             text = "$emoji ${item.title}",
                             fontFamily = SolaimanLipi,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
+                            style = AppText.labelSmallBold,
                             text = "${HabitScheduleCalculator.toBengaliDigits(item.completedDays.toString())}/${HabitScheduleCalculator.toBengaliDigits(item.scheduledDays.toString())} (${HabitScheduleCalculator.toBengaliDigits(item.completionPercent.toString())}%)",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
                             color = accent
                         )
                     }
@@ -1216,14 +1095,14 @@ private fun HabitConsistencyBreakdownSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(7.dp)
-                            .clip(RoundedCornerShape(50))
+                            .clip(PillShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(progressFraction)
-                                .clip(RoundedCornerShape(50))
+                                .clip(PillShape)
                                 .background(accent)
                         )
                     }

@@ -12,6 +12,7 @@ import com.health.knowledge.MainActivity
 import com.health.knowledge.data.local.dao.HabitDao
 import com.health.knowledge.data.local.entity.HabitEntity
 import com.health.knowledge.data.local.entity.HabitExecutionLogEntity
+import com.health.knowledge.pregnancy.PregnancyNotificationLogic
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +52,16 @@ class HabitAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
+        // Stop audio immediately on the broadcast thread for every user action
+        if (action == ACTION_MEAL_DONE ||
+            action == ACTION_SNOOZE ||
+            action == ACTION_DISMISS ||
+            action == ACTION_PHASE_DONE ||
+            action == ACTION_NOTIFICATION_DISMISSED ||
+            action == ACTION_MED_NOT_TAKEN
+        ) {
+            audioManager.stopAllAlertAudio()
+        }
         val pendingResult = goAsync()
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -61,6 +72,8 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                     ACTION_SNOOZE -> handleSnoozeAction(context, intent)
                     ACTION_DISMISS -> handleDismissAction(context, intent)
                     ACTION_PHASE_DONE -> handlePhaseDoneAction(context, intent)
+                    ACTION_NOTIFICATION_DISMISSED -> handleNotificationDismissedAction()
+                    ACTION_MED_NOT_TAKEN -> handleMedicationNotTakenAction(context, intent)
 
                     Intent.ACTION_BOOT_COMPLETED,
                     Intent.ACTION_MY_PACKAGE_REPLACED,
@@ -87,6 +100,12 @@ class HabitAlarmReceiver : BroadcastReceiver() {
 
         val now = System.currentTimeMillis()
 
+        // Silent finalize check after the gentle medicine follow-up: log missed if still unconfirmed.
+        if (phase == HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE) {
+            handleMedicationFollowUpFinalize(habit.id, now)
+            return
+        }
+
         // Sleep Window DND Protection check
         val sleepDndEnabled = prefsManager.habitSleepDndEnabled.value
         val inSleepWindow = HabitScheduleCalculator.isInsideSleepWindow(
@@ -107,8 +126,27 @@ class HabitAlarmReceiver : BroadcastReceiver() {
 
         val config = habitDao.getConfigForHabitPhase(habitId, phase)
         val defaultMessage = defaultPhaseMessage(habit, phase)
-        val messageText = config?.messageTemplate?.takeIf { it.isNotBlank() } ?: defaultMessage
-        val spokenText = config?.ttsText?.takeIf { it.isNotBlank() } ?: messageText
+        val plainMessageText = config?.messageTemplate?.takeIf { it.isNotBlank() } ?: defaultMessage
+        val plainSpokenText = config?.ttsText?.takeIf { it.isNotBlank() } ?: plainMessageText
+        val emotionalMedicine = PregnancyNotificationLogic.shouldUseEmotionalMedicineStyle(
+            habitId = habit.id,
+            category = habit.category,
+            phase = phase,
+            emotionalEnabled = prefsManager.pregnancyMedicineEmotionalEnabled.value
+        )
+        val emotionalText = if (emotionalMedicine) {
+            PregnancyNotificationLogic.emotionalMedicineText(
+                habitTitle = habit.title,
+                habitId = habit.id,
+                phase = phase,
+                femaleProfile = prefsManager.pregnancyGender.value == UserPreferencesManager.GENDER_FEMALE
+            )
+        } else {
+            null
+        }
+        val messageText = emotionalText?.bodyBn ?: plainMessageText
+        // TTS uses the same emotional wording when the medicine emotional style is on.
+        val spokenText = emotionalText?.spokenText ?: plainSpokenText
         val audioMode = config?.audioMode ?: HabitScheduleCalculator.AUDIO_TTS_VOICE
         val presetKey = config?.presetSoundKey ?: defaultPresetSound(habit.category, phase)
 
@@ -125,7 +163,10 @@ class HabitAlarmReceiver : BroadcastReceiver() {
             logId = logId ?: "log_${phase.lowercase()}_${habit.id}",
             messageText = messageText,
             isOverlappingGroup = isOverlapping,
-            silenceAudioForSleepWindow = sleepDndEnabled && inSleepWindow
+            silenceAudioForSleepWindow = sleepDndEnabled && inSleepWindow,
+            titleOverride = emotionalText?.titleBn,
+            emotionalMedicineActions = emotionalMedicine,
+            isMedicationFollowUp = phase == HabitScheduleCalculator.PHASE_MED_FOLLOWUP
         )
 
         // Play TTS / Audio unless silenced by Sleep Window DND or overlapping audio collision
@@ -146,6 +187,24 @@ class HabitAlarmReceiver : BroadcastReceiver() {
         when (phase) {
             HabitScheduleCalculator.PHASE_PRE_EVENT -> habitScheduler.schedulePreEvent(habit)
             HabitScheduleCalculator.PHASE_EXACT_EVENT -> habitScheduler.scheduleAnchorEvent(habit)
+            HabitScheduleCalculator.PHASE_MED_FOLLOWUP -> {
+                // This gentle follow-up is the last reminder for the dose. If the mother still
+                // does not confirm, the silent finalize check logs the dose as missed and stops.
+                habitDao.deletePendingLogsForPhase(habit.id, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
+                val finalizeLogId = "log_med_finalize_${habit.id}"
+                val finalizeAt = now + PregnancyNotificationLogic.FOLLOW_UP_FINALIZE_GRACE_MINS * 60_000L
+                habitDao.upsertExecutionLog(
+                    HabitExecutionLogEntity(
+                        id = finalizeLogId,
+                        habitId = habit.id,
+                        phase = HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE,
+                        scheduledTime = finalizeAt,
+                        executedTime = null,
+                        status = HabitScheduleCalculator.STATUS_PENDING
+                    )
+                )
+                habitScheduler.scheduleMedicationFollowUpFinalizeAlarm(habit.id, finalizeLogId, finalizeAt)
+            }
             else -> {
                 // Dynamic POST_EVENT is one-shot per meal completion
             }
@@ -158,6 +217,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Passes habit_id and timestamp T_done, marks EXACT_EVENT completed, and schedules dynamic T_post.
      */
     private suspend fun handleMealDoneAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
         val now = System.currentTimeMillis()
@@ -169,9 +229,30 @@ class HabitAlarmReceiver : BroadcastReceiver() {
 
         val habit = habitDao.getHabitById(habitId) ?: return
         val postTriggerMillis = habitScheduler.scheduleDynamicPostEvent(habitId, completedTimestamp = now)
+        val emotionalMedicine = PregnancyNotificationLogic.shouldUseEmotionalMedicineStyle(
+            habitId = habitId,
+            category = habit.category,
+            phase = HabitScheduleCalculator.PHASE_EXACT_EVENT,
+            emotionalEnabled = prefsManager.pregnancyMedicineEmotionalEnabled.value
+        )
+        if (emotionalMedicine) {
+            // "✅ খেয়েছি" confirms the dose: cancel the follow-up and the generic post reminder.
+            habitScheduler.cancelMedicationFollowUp(habitId, cancelPostEvent = true)
+        }
 
         // Show subtle confirmation notification if post-reminder was scheduled
-        if (postTriggerMillis != null && HealthNotificationHelper.hasNotificationPermission(context)) {
+        if (emotionalMedicine && HealthNotificationHelper.hasNotificationPermission(context)) {
+            ensureHabitChannels(context)
+            val warmConfirm = NotificationCompat.Builder(context, CHANNEL_HEALTH_ROUTINE)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("✅ খুব ভালো করেছ, মা!")
+                .setContentText("${habit.title} সম্পন্ন হয়েছে। নিজের যত্ন নেওয়ার জন্য নিজেকেই ধন্যবাদ দাও।")
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setAutoCancel(true)
+                .setTimeoutAfter(12_000L)
+                .build()
+            manager.notify(notificationIdFor(habitId, "CONFIRM_DONE"), warmConfirm)
+        } else if (postTriggerMillis != null && HealthNotificationHelper.hasNotificationPermission(context)) {
             ensureHabitChannels(context)
             val formattedPostTime = HabitScheduleCalculator.formatMillisToBengaliTime(postTriggerMillis)
             val confirmNotif = NotificationCompat.Builder(context, CHANNEL_HEALTH_ROUTINE)
@@ -191,6 +272,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Adds 10 minutes to current notification and reschedules alarm.
      */
     private suspend fun handleSnoozeAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_EXACT_EVENT
         val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -200,7 +282,87 @@ class HabitAlarmReceiver : BroadcastReceiver() {
             manager.cancel(notifId)
         }
 
-        habitScheduler.scheduleSnooze(habitId = habitId, phase = phase, snoozeMins = 10)
+        val snoozeMins = intent.getIntExtra(EXTRA_SNOOZE_MINS, 10).coerceAtLeast(1)
+        habitScheduler.scheduleSnooze(habitId = habitId, phase = phase, snoozeMins = snoozeMins)
+    }
+
+    /**
+     * ACTION_MED_NOT_TAKEN ("❌ খাইনি"):
+     * Stops audio, closes the notification, then either schedules ONE gentle follow-up after
+     * 30 minutes (main dose) or logs the dose as missed and stops nagging (follow-up).
+     * Inside the sleep-DND window the follow-up is suppressed and the dose is logged missed.
+     */
+    private suspend fun handleMedicationNotTakenAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
+        val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
+        val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_EXACT_EVENT
+        val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
+        val now = System.currentTimeMillis()
+
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (notifId != -1) {
+            manager.cancel(notifId)
+        }
+        if (habitDao.getHabitById(habitId) == null) return
+
+        when (PregnancyNotificationLogic.notTakenStep(phase)) {
+            PregnancyNotificationLogic.NotTakenStep.SCHEDULE_FOLLOW_UP -> {
+                val followUpAt = PregnancyNotificationLogic.computeFollowUpTriggerMillis(
+                    nowMillis = now,
+                    sleepDndEnabled = prefsManager.habitSleepDndEnabled.value,
+                    sleepStartHour = prefsManager.habitSleepStartHour.value,
+                    sleepStartMinute = prefsManager.habitSleepStartMinute.value,
+                    sleepEndHour = prefsManager.habitSleepEndHour.value,
+                    sleepEndMinute = prefsManager.habitSleepEndMinute.value
+                )
+                habitScheduler.cancelMedicationFollowUp(habitId)
+                if (followUpAt == null) {
+                    recordMissedDoseLog(habitId, now)
+                } else {
+                    val followUpLogId = "log_med_followup_${habitId}"
+                    habitDao.upsertExecutionLog(
+                        HabitExecutionLogEntity(
+                            id = followUpLogId,
+                            habitId = habitId,
+                            phase = HabitScheduleCalculator.PHASE_MED_FOLLOWUP,
+                            scheduledTime = followUpAt,
+                            executedTime = null,
+                            status = HabitScheduleCalculator.STATUS_PENDING
+                        )
+                    )
+                    habitScheduler.scheduleMedicationFollowUpAlarm(habitId, followUpLogId, followUpAt)
+                }
+            }
+            PregnancyNotificationLogic.NotTakenStep.LOG_MISSED -> {
+                recordMissedDoseLog(habitId, now)
+                habitScheduler.cancelMedicationFollowUp(habitId)
+            }
+        }
+    }
+
+    private suspend fun handleMedicationFollowUpFinalize(habitId: String, now: Long) {
+        val stillPending = habitDao.getPendingLogsForPhase(
+            habitId,
+            HabitScheduleCalculator.PHASE_MED_FOLLOWUP
+        ).isNotEmpty()
+        if (stillPending) {
+            recordMissedDoseLog(habitId, now)
+            habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP)
+        }
+        habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
+    }
+
+    private suspend fun recordMissedDoseLog(habitId: String, now: Long) {
+        habitDao.upsertExecutionLog(
+            HabitExecutionLogEntity(
+                id = "log_missed_${habitId}_${now / 60_000L}",
+                habitId = habitId,
+                phase = HabitScheduleCalculator.PHASE_EXACT_EVENT,
+                scheduledTime = now,
+                executedTime = now,
+                status = HabitScheduleCalculator.STATUS_MISSED
+            )
+        )
     }
 
     /**
@@ -208,6 +370,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Closes notification and marks status as DISMISSED.
      */
     private suspend fun handleDismissAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_EXACT_EVENT
         val logId = intent.getStringExtra(EXTRA_LOG_ID)
@@ -240,6 +403,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
      * Marks PRE_EVENT or POST_EVENT as COMPLETED from notification bar.
      */
     private suspend fun handlePhaseDoneAction(context: Context, intent: Intent) {
+        audioManager.stopAllAlertAudio()
         val habitId = intent.getStringExtra(EXTRA_HABIT_ID) ?: return
         val phase = intent.getStringExtra(EXTRA_PHASE) ?: HabitScheduleCalculator.PHASE_PRE_EVENT
         val logId = intent.getStringExtra(EXTRA_LOG_ID)
@@ -265,6 +429,29 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 )
             )
         }
+
+        if (phase == HabitScheduleCalculator.PHASE_MED_FOLLOWUP) {
+            // "✅ খেয়েছি" on the gentle follow-up: cancel the finalize check and record the dose as taken.
+            habitScheduler.cancelMedicationFollowUp(habitId, cancelPostEvent = true)
+            habitDao.upsertExecutionLog(
+                HabitExecutionLogEntity(
+                    id = "log_done_med_${habitId}_${now / 60_000L}",
+                    habitId = habitId,
+                    phase = HabitScheduleCalculator.PHASE_EXACT_EVENT,
+                    scheduledTime = now,
+                    executedTime = now,
+                    status = HabitScheduleCalculator.STATUS_COMPLETED
+                )
+            )
+        }
+    }
+
+    /**
+     * Triggered when the user swipes a habit notification away.
+     * Stops any playing alert audio immediately.
+     */
+    private fun handleNotificationDismissedAction() {
+        audioManager.stopAllAlertAudio()
     }
 
     companion object {
@@ -273,6 +460,8 @@ class HabitAlarmReceiver : BroadcastReceiver() {
         const val ACTION_SNOOZE = "com.health.knowledge.ACTION_SNOOZE"
         const val ACTION_DISMISS = "com.health.knowledge.ACTION_DISMISS"
         const val ACTION_PHASE_DONE = "com.health.knowledge.ACTION_PHASE_DONE"
+        const val ACTION_NOTIFICATION_DISMISSED = "com.health.knowledge.ACTION_HABIT_NOTIFICATION_DISMISSED"
+        const val ACTION_MED_NOT_TAKEN = "com.health.knowledge.ACTION_MED_NOT_TAKEN"
 
         const val EXTRA_HABIT_ID = "extra_habit_id"
         const val EXTRA_PHASE = "extra_phase"
@@ -280,6 +469,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_IS_FALLBACK_POST = "extra_is_fallback_post"
         const val EXTRA_SCHEDULED_TIME = "extra_scheduled_time"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
+        const val EXTRA_SNOOZE_MINS = "extra_snooze_mins"
 
         const val CHANNEL_HEALTH_URGENT = "health_urgent"
         const val CHANNEL_HEALTH_ROUTINE = "health_routine"
@@ -326,7 +516,10 @@ class HabitAlarmReceiver : BroadcastReceiver() {
             logId: String,
             messageText: String,
             isOverlappingGroup: Boolean = false,
-            silenceAudioForSleepWindow: Boolean = false
+            silenceAudioForSleepWindow: Boolean = false,
+            titleOverride: String? = null,
+            emotionalMedicineActions: Boolean = false,
+            isMedicationFollowUp: Boolean = false
         ) {
             if (!HealthNotificationHelper.hasNotificationPermission(context)) return
             ensureHabitChannels(context)
@@ -341,6 +534,7 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 HabitScheduleCalculator.PHASE_PRE_EVENT -> "${HabitScheduleCalculator.toBengaliDigits(habit.preOffsetMins.toString())}মি আগে"
                 HabitScheduleCalculator.PHASE_EXACT_EVENT -> HabitScheduleCalculator.format24hToBengali(habit.anchorTime)
                 HabitScheduleCalculator.PHASE_POST_EVENT -> "${HabitScheduleCalculator.toBengaliDigits(habit.postOffsetMins.toString())}মি পরে"
+                HabitScheduleCalculator.PHASE_MED_FOLLOWUP -> "মনে করিয়ে দেওয়া"
                 else -> "অ্যালার্ম"
             }
 
@@ -370,13 +564,17 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            // Action 2: Snooze 10m
+            // Action 2: Snooze (10m plain, 15m for the emotional medicine reminder)
             val snoozeIntent = Intent(context, HabitAlarmReceiver::class.java).apply {
                 action = ACTION_SNOOZE
                 putExtra(EXTRA_HABIT_ID, habit.id)
                 putExtra(EXTRA_PHASE, phase)
                 putExtra(EXTRA_LOG_ID, logId)
                 putExtra(EXTRA_NOTIFICATION_ID, notifId)
+                putExtra(
+                    EXTRA_SNOOZE_MINS,
+                    if (emotionalMedicineActions) PregnancyNotificationLogic.MED_SNOOZE_MINS else 10
+                )
             }
             val snoozePendingIntent = PendingIntent.getBroadcast(
                 context,
@@ -400,24 +598,61 @@ class HabitAlarmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            // Swipe-away stops any playing alert audio
+            val deleteIntent = Intent(context, HabitAlarmReceiver::class.java).apply {
+                action = ACTION_NOTIFICATION_DISMISSED
+                putExtra(EXTRA_NOTIFICATION_ID, notifId)
+            }
+            val deletePendingIntent = PendingIntent.getBroadcast(
+                context,
+                notifId + 4,
+                deleteIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("${habit.title} • $phaseBadge")
+                .setContentTitle(titleOverride ?: "${habit.title} • $phaseBadge")
                 .setContentText(messageText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(messageText))
                 .setPriority(if (isUrgent) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
                 .setCategory(if (isUrgent) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(contentPendingIntent)
+                .setDeleteIntent(deletePendingIntent)
                 .setAutoCancel(true)
                 .setGroup(GROUP_KEY_HABIT_ALERTS)
-                .addAction(android.R.drawable.checkbox_on_background, "সম্পন্ন", donePendingIntent)
-                .addAction(android.R.drawable.ic_popup_reminder, "স্নুজ", snoozePendingIntent)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "বন্ধ", dismissPendingIntent)
+
+            if (emotionalMedicineActions) {
+                // "❌ খাইনি" stops audio, schedules ONE gentle follow-up after 30 minutes,
+                // or logs the dose as missed when tapped on the follow-up.
+                val notTakenIntent = Intent(context, HabitAlarmReceiver::class.java).apply {
+                    action = ACTION_MED_NOT_TAKEN
+                    putExtra(EXTRA_HABIT_ID, habit.id)
+                    putExtra(EXTRA_PHASE, phase)
+                    putExtra(EXTRA_LOG_ID, logId)
+                    putExtra(EXTRA_NOTIFICATION_ID, notifId)
+                }
+                val notTakenPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    notifId + 5,
+                    notTakenIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                builder
+                    .addAction(android.R.drawable.checkbox_on_background, "✅ খেয়েছি", donePendingIntent)
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "❌ খাইনি", notTakenPendingIntent)
+                    .addAction(android.R.drawable.ic_popup_reminder, "⏰ পরে খাবো", snoozePendingIntent)
+            } else {
+                builder
+                    .addAction(android.R.drawable.checkbox_on_background, "সম্পন্ন", donePendingIntent)
+                    .addAction(android.R.drawable.ic_popup_reminder, "স্নুজ", snoozePendingIntent)
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "বন্ধ", dismissPendingIntent)
+            }
 
             if (silenceAudioForSleepWindow) {
                 builder.setSilent(true)
             }
-            if (isUrgent) {
+            if (isUrgent && !isMedicationFollowUp) {
                 builder.setFullScreenIntent(contentPendingIntent, true)
             }
 

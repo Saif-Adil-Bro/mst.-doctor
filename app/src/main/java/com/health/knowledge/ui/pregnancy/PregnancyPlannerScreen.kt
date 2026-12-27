@@ -3,8 +3,6 @@ package com.health.knowledge.ui.pregnancy
 import android.app.DatePickerDialog
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -44,11 +41,25 @@ import com.health.knowledge.pregnancy.*
 import com.health.knowledge.ui.detail.VerificationConsentDialog
 import com.health.knowledge.ui.home.AdminPasswordDialog
 import com.health.knowledge.ui.home.ArticleCard
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.ArabicStandaloneBlock
 import com.health.knowledge.util.UserPreferencesManager
 import java.util.Calendar
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.appColors
+import androidx.compose.foundation.ExperimentalFoundationApi
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.DestructiveButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,10 +68,10 @@ fun PregnancyPlannerScreen(
     onOpenHabitPlanner: () -> Unit = {},
     onArticleClick: (Int) -> Unit = {},
     onAdminClick: () -> Unit = {},
+    initialSmoronikaItemId: String? = null,
+    onInitialSmoronikaConsumed: () -> Unit = {},
     viewModel: PregnancyPlannerViewModel = hiltViewModel()
 ) {
-    BackHandler { onBack() }
-
     val context = LocalContext.current
     val isOnboarded by viewModel.isOnboarded.collectAsState()
     val userGender by viewModel.userGender.collectAsState()
@@ -78,6 +89,11 @@ fun PregnancyPlannerScreen(
     val deliverySnoozeUntil by viewModel.deliverySnoozeUntil.collectAsState()
     val missedPeriodSnoozeUntil by viewModel.missedPeriodSnoozeUntil.collectAsState()
     val completedChecks by viewModel.completedChecks.collectAsState()
+    val kickSessions by viewModel.pregnancyKickSessions.collectAsState()
+    val hospitalBagChecked by viewModel.pregnancyHospitalBagChecked.collectAsState()
+    val favoriteNameIds by viewModel.pregnancyFavoriteNames.collectAsState()
+    val pregnancyNotes by viewModel.pregnancyNotes.collectAsState()
+    val weightEntries by viewModel.pregnancyWeights.collectAsState()
     val allHabits by viewModel.allHabits.collectAsState()
     val quoteIndex by viewModel.quoteIndex.collectAsState()
     val isAdminMode by viewModel.isAdminMode.collectAsState()
@@ -86,12 +102,76 @@ fun PregnancyPlannerScreen(
     val isSpeaking by viewModel.isSpeaking.collectAsState()
     val speakingText by viewModel.speakingText.collectAsState()
     val isEditingSettings by viewModel.isEditingSettings.collectAsState()
+    val dailyTipEnabled by viewModel.pregnancyDailyTipEnabled.collectAsState()
+    val dailyTipTtsEnabled by viewModel.pregnancyDailyTipTtsEnabled.collectAsState()
+    val dailyTipHour by viewModel.pregnancyDailyTipHour.collectAsState()
+    val dailyTipMinute by viewModel.pregnancyDailyTipMinute.collectAsState()
+    val weekNotificationEnabled by viewModel.pregnancyWeekNotificationEnabled.collectAsState()
+    val weekNotificationHour by viewModel.pregnancyWeekNotificationHour.collectAsState()
+    val weekNotificationMinute by viewModel.pregnancyWeekNotificationMinute.collectAsState()
+    val medicineEmotionalEnabled by viewModel.pregnancyMedicineEmotionalEnabled.collectAsState()
 
+    var onboardingStep by remember { mutableIntStateOf(1) }
+    var showCreateProfileForm by remember { mutableStateOf(false) }
+    var postSubTab by remember { mutableIntStateOf(0) } // 0=বৃদ্ধি, 1=করণীয়, 2=দোয়া, 3=অ্যালার্ম, 4=পোস্ট
+    var postpartumTab by remember { mutableIntStateOf(0) }
+    var maleTab by remember { mutableIntStateOf(0) }
+    var activePregnancyTool by remember { mutableStateOf<String?>(null) }
+    var expandedSmoronikaId by remember { mutableStateOf<String?>(null) }
+
+    val postBackStack = remember { mutableStateListOf<Int>() }
+    val postpartumBackStack = remember { mutableStateListOf<Int>() }
+    val maleBackStack = remember { mutableStateListOf<Int>() }
+
+    // Notification tap opens the স্মরণিকা page at the chosen item when the profile is ready.
+    LaunchedEffect(initialSmoronikaItemId, isOnboarded, stageMode, userGender) {
+        val targetId = initialSmoronikaItemId
+        if (!targetId.isNullOrBlank()) {
+            if (isOnboarded &&
+                stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION &&
+                userGender == UserPreferencesManager.GENDER_FEMALE
+            ) {
+                postSubTab = 0
+                activePregnancyTool = PregnancyToolKeys.SMORONIKA
+                expandedSmoronikaId = targetId
+            }
+            onInitialSmoronikaConsumed()
+        }
+    }
+
+    fun navigatePostSubTab(new: Int) {
+        if (new == postSubTab) return
+        if (postBackStack.isEmpty() || postBackStack.last() != postSubTab) {
+            if (postBackStack.size < 50) postBackStack.add(postSubTab)
+        }
+        postSubTab = new
+    }
+    fun navigatePostpartumTab(new: Int) {
+        if (new == postpartumTab) return
+        if (postpartumBackStack.isEmpty() || postpartumBackStack.last() != postpartumTab) {
+            if (postpartumBackStack.size < 50) postpartumBackStack.add(postpartumTab)
+        }
+        postpartumTab = new
+    }
+    fun navigateMaleTab(new: Int) {
+        if (new == maleTab) return
+        if (maleBackStack.isEmpty() || maleBackStack.last() != maleTab) {
+            if (maleBackStack.size < 50) maleBackStack.add(maleTab)
+        }
+        maleTab = new
+    }
     var showActivityReportDialog by remember { mutableStateOf(false) }
     var showHaizReportDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = isEditingSettings) {
-        viewModel.cancelEditingSettings()
+
+    fun openPregnancyNotificationTimePicker(currentHour: Int, currentMinute: Int, onPicked: (Int, Int) -> Unit) {
+        android.app.TimePickerDialog(
+            context,
+            { _, selH, selM -> onPicked(selH, selM) },
+            currentHour,
+            currentMinute,
+            false
+        ).show()
     }
 
     fun openReminderTimePicker(preset: PregnancyReminderPreset, currentAnchorTime: String) {
@@ -121,6 +201,70 @@ fun PregnancyPlannerScreen(
     var showMissedPeriodDialog by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
     var articleToDelete by remember { mutableStateOf<Article?>(null) }
+
+    val handlePregnancyBack: () -> Unit = {
+        when {
+            // 1. Dialogs: close topmost open dialog first
+            showHaizReportDialog -> showHaizReportDialog = false
+            showActivityReportDialog -> showActivityReportDialog = false
+            showPeriodUpdateDialog -> showPeriodUpdateDialog = false
+            showDeliveryDialog -> showDeliveryDialog = false
+            showMissedPeriodDialog -> {
+                viewModel.snoozeMissedPeriodPrompt(days = 2)
+                showMissedPeriodDialog = false
+            }
+            showPasswordDialog -> showPasswordDialog = false
+            showAdminAddPostDialog -> showAdminAddPostDialog = false
+            articleToVerify != null -> articleToVerify = null
+            articleToDelete != null -> articleToDelete = null
+            // 2. Settings editing
+            isEditingSettings -> viewModel.cancelEditingSettings()
+            // 3. Onboarding
+            !isOnboarded && showCreateProfileForm && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
+            !isOnboarded && showCreateProfileForm -> showCreateProfileForm = false
+            // 4. Dashboard tool inner page closes before sub-tab stack pops.
+            // For স্মরণিকা, an open item collapses first, then the list closes.
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 &&
+                activePregnancyTool == PregnancyToolKeys.SMORONIKA && expandedSmoronikaId != null -> expandedSmoronikaId = null
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION && postSubTab == 0 && activePregnancyTool != null -> {
+                activePregnancyTool = null
+                expandedSmoronikaId = null
+            }
+            // 5. Inner back stacks by current context
+            userGender == UserPreferencesManager.GENDER_MALE -> {
+                if (maleBackStack.isNotEmpty()) {
+                    maleTab = maleBackStack.removeAt(maleBackStack.lastIndex)
+                } else if (maleTab != 0) {
+                    maleTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> {
+                if (postpartumBackStack.isNotEmpty()) {
+                    postpartumTab = postpartumBackStack.removeAt(postpartumBackStack.lastIndex)
+                } else if (postpartumTab != 0) {
+                    postpartumTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION -> {
+                if (postBackStack.isNotEmpty()) {
+                    postSubTab = postBackStack.removeAt(postBackStack.lastIndex)
+                } else if (postSubTab != 0) {
+                    postSubTab = 0
+                } else {
+                    onBack()
+                }
+            }
+            else -> onBack()
+        }
+    }
+    BackHandler {
+        handlePregnancyBack()
+    }
+
 
     val timelineStatus = remember(startMillis, cycleDays) {
         PregnancyPlannerEngine.calculateTimelineStatus(
@@ -164,8 +308,6 @@ fun PregnancyPlannerScreen(
     var selectedWeekForGrowth by remember(timelineStatus.currentWeek) {
         mutableIntStateOf(timelineStatus.currentWeek)
     }
-
-    var postSubTab by remember { mutableIntStateOf(0) } // 0=বৃদ্ধি, 1=করণীয়, 2=দোয়া, 3=অ্যালার্ম, 4=পোস্ট
 
     val quotes = PregnancyPlannerEngine.emotionalAndMotivationalQuotes
     val currentQuote = quotes.getOrElse(quoteIndex % quotes.size.coerceAtLeast(1)) {
@@ -253,28 +395,31 @@ fun PregnancyPlannerScreen(
     }
 
     articleToDelete?.let { target ->
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { articleToDelete = null },
-            title = { Text("পোস্ট ডিলিট নিশ্চিত করুন") },
-            text = { Text("আপনি কি নিশ্চিত যে \"${target.title.take(50)}...\" পোস্টটি গ্লোবালি ডিলিট করতে চান?") },
+            title = "পোস্ট ডিলিট নিশ্চিত করুন",
+            icon = {
+                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
             confirmButton = {
-                Button(
+                DestructiveButton(
                     onClick = {
                         viewModel.deleteArticle(target)
                         articleToDelete = null
                         Toast.makeText(context, "পোস্টটি গ্লোবালি ডিলিট করা হয়েছে", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    }
                 ) {
                     Text("ডিলিট করুন")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { articleToDelete = null }) {
+                SecondaryButton(onClick = { articleToDelete = null }) {
                     Text("বাতিল")
                 }
             }
-        )
+        ) {
+            Text("আপনি কি নিশ্চিত যে \"${target.title.take(50)}...\" পোস্টটি গ্লোবালি ডিলিট করতে চান?")
+        }
     }
 
     fun openStartDatePicker() {
@@ -315,9 +460,9 @@ fun PregnancyPlannerScreen(
 
     fun openDeliveryDatePicker() {
         val cal = Calendar.getInstance().apply {
-            timeInMillis = if (deliveryMillis > 0L) deliveryMillis else System.currentTimeMillis()
+            if (deliveryMillis > 0L) timeInMillis = deliveryMillis
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 val picked = Calendar.getInstance().apply {
@@ -330,7 +475,9 @@ fun PregnancyPlannerScreen(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     if (showPeriodUpdateDialog) {
@@ -348,7 +495,7 @@ fun PregnancyPlannerScreen(
 
     if (showDeliveryDialog) {
         DeliveryConfirmationDialog(
-            initialDeliveryMillis = if (deliveryMillis > 0L) deliveryMillis else System.currentTimeMillis(),
+            initialDeliveryMillis = deliveryMillis,
             initialDeliveryType = deliveryType,
             initialBabyGender = babyGender,
             onDismiss = { showDeliveryDialog = false },
@@ -365,49 +512,36 @@ fun PregnancyPlannerScreen(
     }
 
     if (showMissedPeriodDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = {
                 viewModel.snoozeMissedPeriodPrompt(days = 2)
                 showMissedPeriodDialog = false
             },
-            title = {
-                Text(
-                    text = "🩸 সম্ভাব্য মাসিকের সময় অতিক্রম",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে। আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp
-                )
-            },
+            title = "🩸 সম্ভাব্য মাসিকের সময় অতিক্রম",
             confirmButton = {
-                Button(
+                PrimaryButton(
                     onClick = {
                         showMissedPeriodDialog = false
                         viewModel.confirmConception()
                         Toast.makeText(context, "🤰 আলহামদুলিল্লাহ! গর্ভকালীন মোডে স্বাগত।", Toast.LENGTH_SHORT).show()
-                    },
-                    shape = RoundedCornerShape(10.dp)
+                    }
                 ) {
-                    Text("আলহামদুলিল্লাহ, কনসিভ করেছি 🤰", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("আলহামদুলিল্লাহ, কনসিভ করেছি 🤰")
                 }
             },
             dismissButton = {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = {
                         showMissedPeriodDialog = false
                         showPeriodUpdateDialog = true
-                    },
-                    shape = RoundedCornerShape(10.dp)
+                    }
                 ) {
-                    Text("নতুন মাসিক শুরু হয়েছে 🩸", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("নতুন মাসিক শুরু হয়েছে 🩸")
                 }
             }
-        )
+        ) {
+            Text("আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে। আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?")
+        }
     }
 
     if (showActivityReportDialog) {
@@ -456,7 +590,7 @@ fun PregnancyPlannerScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -465,19 +599,13 @@ fun PregnancyPlannerScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         IconButton(
-                            onClick = {
-                                if (isEditingSettings) {
-                                    viewModel.cancelEditingSettings()
-                                } else {
-                                    onBack()
-                                }
-                            },
+                            onClick = { handlePregnancyBack() },
                             modifier = Modifier.testTag("pregnancy_back_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "ফিরে যান",
-                                tint = Color.White
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                         Column(
@@ -504,32 +632,29 @@ fun PregnancyPlannerScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                             ) {
                                 Text(
+                                    style = AppText.titleLarge,
                                     text = "প্রেগন্যান্সি — আগে ও পরে",
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = MaterialTheme.colorScheme.onPrimary
                                 )
                                 if (isAdminMode) {
                                     Surface(
-                                        color = Color(0xFFFFD54F),
-                                        shape = RoundedCornerShape(6.dp)
+                                        color = MaterialTheme.appColors.warningContainer,
+                                        shape = BadgeShape
                                     ) {
                                         Text(
+                                            style = AppText.labelSmallBold,
                                             text = "অ্যাডমিন",
-                                            color = Color(0xFF1B1B1B),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            color = MaterialTheme.appColors.onWarningContainer,
+                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                                         )
                                     }
                                 }
                             }
                             Text(
+                                style = AppText.bodySmall,
                                 text = when {
                                     isEditingSettings -> "প্রোফাইল সেটিংস পরিবর্তন"
                                     !isOnboarded -> "প্রোফাইল সেটআপ"
@@ -537,23 +662,20 @@ fun PregnancyPlannerScreen(
                                     stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "🌱 সন্তান নেওয়ার পরিকল্পনা • উর্বর সময় ট্র্যাকার"
                                     else -> "${timelineStatus.trimesterLabelBn} • ${HabitScheduleCalculator.toBengaliDigits(timelineStatus.currentWeek.toString())} সপ্তাহ (${HabitScheduleCalculator.toBengaliDigits(timelineStatus.elapsedDays.toString())} দিন)"
                                 },
-                                color = Color.White.copy(alpha = 0.88f),
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
                             )
                         }
                     }
 
                     // Pure Icon Buttons: Admin Add Post (Admin-Only), Activity Report, Profile Setup & Calendar Date
                     if (isOnboarded && !isEditingSettings) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             if (isAdminMode) {
                                 Surface(
-                                    color = Color(0xFFFFD54F),
+                                    color = MaterialTheme.appColors.warningContainer,
                                     shape = CircleShape,
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .testTag("pregnancy_admin_add_post_top_button")
                                         .clickable { showAdminAddPostDialog = true }
                                 ) {
@@ -561,7 +683,7 @@ fun PregnancyPlannerScreen(
                                         Icon(
                                             imageVector = Icons.Default.PostAdd,
                                             contentDescription = "অ্যাডমিন পোস্ট যোগ করুন",
-                                            tint = Color(0xFF1B1B1B),
+                                            tint = MaterialTheme.appColors.onWarningContainer,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -570,10 +692,10 @@ fun PregnancyPlannerScreen(
 
                             // Activity Report Button
                             Surface(
-                                color = Color.White.copy(alpha = 0.2f),
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .testTag("pregnancy_activity_report_button")
                                     .clickable { showActivityReportDialog = true }
                             ) {
@@ -581,17 +703,17 @@ fun PregnancyPlannerScreen(
                                     Icon(
                                         imageVector = Icons.Default.Assessment,
                                         contentDescription = "অ্যাক্টিভিটি রিপোর্ট",
-                                        tint = Color.White,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
 
                             Surface(
-                                color = Color.White.copy(alpha = 0.2f),
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(48.dp)
                                     .testTag("pregnancy_profile_edit_button")
                                     .clickable { viewModel.startEditingSettings() }
                             ) {
@@ -599,7 +721,7 @@ fun PregnancyPlannerScreen(
                                     Icon(
                                         imageVector = Icons.Default.ManageAccounts,
                                         contentDescription = "প্রোফাইল",
-                                        tint = Color.White,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -607,10 +729,10 @@ fun PregnancyPlannerScreen(
 
                             if (userGender == UserPreferencesManager.GENDER_FEMALE) {
                                 Surface(
-                                    color = Color.White.copy(alpha = 0.2f),
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                                     shape = CircleShape,
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .testTag("pregnancy_calendar_button")
                                         .clickable { openStartDatePicker() }
                                 ) {
@@ -618,7 +740,7 @@ fun PregnancyPlannerScreen(
                                         Icon(
                                             imageVector = Icons.Default.CalendarMonth,
                                             contentDescription = "তারিখ নির্বাচন",
-                                            tint = Color.White,
+                                            tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -635,7 +757,7 @@ fun PregnancyPlannerScreen(
                 ExtendedFloatingActionButton(
                     onClick = { showAdminAddPostDialog = true },
                     icon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
-                    text = { Text("নতুন পোস্ট (অ্যাডমিন)", fontWeight = FontWeight.Bold) },
+                    text = { Text("নতুন পোস্ট (অ্যাডমিন)", style = AppText.titleLarge) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("pregnancy_admin_fab")
@@ -644,8 +766,22 @@ fun PregnancyPlannerScreen(
         }
     ) { paddingValues ->
         when {
+            !isOnboarded && !isEditingSettings && !showCreateProfileForm -> {
+                PregnancyNoProfileState(
+                    onCreateProfile = {
+                        onboardingStep = 1
+                        showCreateProfileForm = true
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                )
+            }
+
             !isOnboarded || isEditingSettings -> {
                 PregnancyProfileOnboardingView(
+                    currentStep = onboardingStep,
+                    onStepChange = { onboardingStep = it },
                     initialGender = userGender,
                     initialStageMode = stageMode,
                     initialStartMillis = startMillis,
@@ -668,6 +804,8 @@ fun PregnancyPlannerScreen(
                             babyGender = bGender
                         )
                         viewModel.finishEditingSettings()
+                        onboardingStep = 1
+                        showCreateProfileForm = false
                         Toast.makeText(context, "✅ আপনার প্রোফাইল প্রস্তুত হয়েছে!", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.padding(paddingValues)
@@ -701,6 +839,8 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    selectedMaleTab = maleTab,
+                    onSelectMaleTab = { navigateMaleTab(it) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -740,6 +880,8 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    postpartumSubTab = postpartumTab,
+                    onSelectPostpartumSubTab = { navigatePostpartumTab(it) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -795,7 +937,11 @@ fun PregnancyPlannerScreen(
                     selectedWeek = selectedWeekForGrowth,
                     onSelectWeek = { selectedWeekForGrowth = it.coerceIn(1, 40) },
                     postSubTab = postSubTab,
-                    onSelectSubTab = { postSubTab = it },
+                    onSelectSubTab = {
+                        activePregnancyTool = null
+                        expandedSmoronikaId = null
+                        navigatePostSubTab(it)
+                    },
                     quote = currentQuote,
                     completedChecks = completedChecks,
                     activeHabitIds = activeHabitIds,
@@ -827,6 +973,50 @@ fun PregnancyPlannerScreen(
                     onPinToggle = viewModel::togglePinArticle,
                     onDeleteClick = { articleToDelete = it },
                     onOpenAdminPostDialog = { showAdminAddPostDialog = true },
+                    activeTool = activePregnancyTool,
+                    onOpenTool = {
+                        activePregnancyTool = it
+                        expandedSmoronikaId = null
+                    },
+                    smoronikaExpandedId = expandedSmoronikaId,
+                    onToggleSmoronikaItem = { expandedSmoronikaId = it },
+                    currentWeekForSmoronika = if (startMillis > 0L) timelineStatus.currentWeek else null,
+                    notificationSettings = PregnancyNotificationSettings(
+                        dailyTipEnabled = dailyTipEnabled,
+                        dailyTipTtsEnabled = dailyTipTtsEnabled,
+                        dailyTipHour = dailyTipHour,
+                        dailyTipMinute = dailyTipMinute,
+                        weekEnabled = weekNotificationEnabled,
+                        weekHour = weekNotificationHour,
+                        weekMinute = weekNotificationMinute,
+                        medicineEmotionalEnabled = medicineEmotionalEnabled
+                    ),
+                    onToggleDailyTipNotification = viewModel::setPregnancyDailyTipEnabled,
+                    onToggleDailyTipTts = viewModel::setPregnancyDailyTipTtsEnabled,
+                    onToggleWeekNotification = viewModel::setPregnancyWeekNotificationEnabled,
+                    onToggleMedicineEmotional = viewModel::setPregnancyMedicineEmotionalEnabled,
+                    onChangeDailyTipTime = {
+                        openPregnancyNotificationTimePicker(dailyTipHour, dailyTipMinute) { h, m ->
+                            viewModel.setPregnancyDailyTipTime(h, m)
+                        }
+                    },
+                    onChangeWeekTime = {
+                        openPregnancyNotificationTimePicker(weekNotificationHour, weekNotificationMinute) { h, m ->
+                            viewModel.setPregnancyWeekNotificationTime(h, m)
+                        }
+                    },
+                    kickSessions = kickSessions,
+                    onSaveKickSession = viewModel::saveKickSession,
+                    hospitalBagChecked = hospitalBagChecked,
+                    onToggleHospitalBagItem = viewModel::toggleHospitalBagItem,
+                    favoriteNameIds = favoriteNameIds,
+                    onToggleFavoriteName = viewModel::toggleFavoriteBabyName,
+                    pregnancyNotes = pregnancyNotes,
+                    onAddPregnancyNote = viewModel::addPregnancyNote,
+                    onDeletePregnancyNote = viewModel::deletePregnancyNote,
+                    weightEntries = weightEntries,
+                    onAddWeightEntry = { kg -> viewModel.addPregnancyWeight(kg) },
+                    onDeleteWeightEntry = viewModel::deletePregnancyWeight,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
@@ -880,125 +1070,14 @@ private fun PreConceptionStageContent(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(bottom = 84.dp, top = 16.dp, start = 16.dp, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Fertile Window & Ovulation Hero Card
-        item(key = "pre_fertile_window_hero") {
-            FertileWindowHeroCard(
-                fertileStatus = fertileStatus,
-                doneCount = doneCount,
-                totalCount = preChecklist.size,
-                onOpenPeriodUpdateDialog = onOpenPeriodUpdateDialog,
-                onOpenHaizReport = onOpenHaizReport,
-                onSwitchToPostConception = onSwitchToPostConception
-            )
-        }
-
-        // 2. Missed Period / Due Interactive Card
-        if (fertileStatus.isNextPeriodDueOrMissed) {
-            item(key = "pre_missed_period_card") {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f).solidOverSurface()
-                    ),
-                    border = onePxBorder(MaterialTheme.colorScheme.tertiary)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "🩸 আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = onSwitchToPostConception,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("কনসিভ করেছি 🤰", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = onOpenPeriodUpdateDialog,
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("নতুন মাসিক 🩸", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Cycle Days Selector (Presets + Stepper 18..60)
-        item(key = "pre_cycle_days_selector") {
-            CycleDaysSelector(
-                selectedCycleDays = selectedCycleDays,
-                onCycleDaysChanged = onCycleDaysChanged
-            )
-        }
-
-        // 4. Instant Home Remedies (matching symptoms)
-        item(key = "pre_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 5. Symptom Report & Personalized Advice Card
-        item(key = "pre_symptom_advice_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 6. Husband's Corner (Pre-Conception)
-        item(key = "pre_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "PRE",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 7. Safety & Caution Warnings (Pre-Conception)
-        item(key = "pre_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "PRE",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 8. Emotional & Spiritual Quote Card
-        item(key = "pre_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
         // 9. Pre-Conception Checklist Header & Items
         item(key = "pre_checklist_header") {
             Text(
                 text = "✅ সন্তান নেওয়ার আগে করণীয়",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
@@ -1017,8 +1096,7 @@ private fun PreConceptionStageContent(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "🤲 সন্তান লাভের কুরআনি দোয়া ও আমল",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
@@ -1032,13 +1110,29 @@ private fun PreConceptionStageContent(
             )
         }
 
+        // 3. Cycle Days Selector (Presets + Stepper 18..60)
+        item(key = "pre_cycle_days_selector") {
+            CycleDaysSelector(
+                selectedCycleDays = selectedCycleDays,
+                onCycleDaysChanged = onCycleDaysChanged
+            )
+        }
+
+        // 5. Symptom Report & Personalized Advice Card
+        item(key = "pre_symptom_advice_card") {
+            SymptomAdviceSectionCard(
+                selectedSymptoms = selectedSymptoms,
+                onToggleSymptom = onToggleSymptom,
+                onSpeakAdvice = onSpeakText
+            )
+        }
+
         // 11. Pre-Conception Reminders
         item(key = "pre_reminders_header") {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "🔔 প্রস্তুতি রিমাইন্ডার",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
@@ -1071,14 +1165,14 @@ private fun PreConceptionStageContent(
             item(key = "pre_posts_empty") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                    shape = CompactCardShape,
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(
                         text = "এখনো কোনো প্রেগন্যান্সি পোস্ট যুক্ত করা হয়নি।",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(18.dp)
+                        modifier = Modifier.padding(Spacing.xl)
                     )
                 }
             }
@@ -1095,6 +1189,98 @@ private fun PreConceptionStageContent(
                     onDeleteClick = { onDeleteClick(article) }
                 )
             }
+        }
+
+        // 1. Fertile Window & Ovulation Hero Card
+        item(key = "pre_fertile_window_hero") {
+            FertileWindowHeroCard(
+                fertileStatus = fertileStatus,
+                doneCount = doneCount,
+                totalCount = preChecklist.size,
+                onOpenPeriodUpdateDialog = onOpenPeriodUpdateDialog,
+                onOpenHaizReport = onOpenHaizReport,
+                onSwitchToPostConception = onSwitchToPostConception
+            )
+        }
+
+        // 2. Missed Period / Due Interactive Card
+        if (fertileStatus.isNextPeriodDueOrMissed) {
+            item(key = "pre_missed_period_card") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CompactCardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f).solidOverSurface()
+                    ),
+                    border = appBorder(MaterialTheme.colorScheme.tertiary)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Text(
+                            text = "🩸 আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে",
+                            style = AppText.bodyMediumBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Button(
+                                onClick = onSwitchToPostConception,
+                                modifier = Modifier.weight(1f),
+                                shape = ControlShape
+                            ) {
+                                Text("কনসিভ করেছি 🤰", style = AppText.labelSmallBold)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenPeriodUpdateDialog,
+                                modifier = Modifier.weight(1f),
+                                shape = ControlShape
+                            ) {
+                                Text("নতুন মাসিক 🩸", style = AppText.labelSmallBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Instant Home Remedies (matching symptoms)
+        item(key = "pre_instant_remedies") {
+            InstantHomeRemediesCard(
+                selectedSymptoms = selectedSymptoms,
+                onSpeakRemedy = onSpeakText
+            )
+        }
+
+        // 6. Husband's Corner (Pre-Conception)
+        item(key = "pre_husband_corner") {
+            HusbandsCornerCard(
+                stageTag = "PRE",
+                onSpeakTip = onSpeakText
+            )
+        }
+
+        // 7. Safety & Caution Warnings (Pre-Conception)
+        item(key = "pre_safety_warnings") {
+            SafetyAndRedFlagsCard(
+                stageTag = "PRE",
+                onSpeakWarning = onSpeakText
+            )
+        }
+
+        // 8. Emotional & Spiritual Quote Card
+        item(key = "pre_quote_card") {
+            PregnancyQuoteCard(
+                quote = quote,
+                isSpeaking = isSpeaking,
+                onNextQuote = onNextQuote,
+                onSpeakQuote = { onSpeakText(quote.quoteBn) }
+            )
         }
 
         // Medical Disclaimer Footer
@@ -1117,18 +1303,18 @@ private fun FertileWindowHeroCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("fertile_window_hero_card"),
-        shape = RoundedCornerShape(18.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1138,53 +1324,48 @@ private fun FertileWindowHeroCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "🌸 সন্তান নেওয়ার পরিকল্পনা ও উর্বর সময়",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = fertileStatus.statusHeadlineBn,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = AppText.bodySmallSemi,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(50),
-                    border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    shape = PillShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
                 ) {
                     Text(
                         text = "${HabitScheduleCalculator.toBengaliDigits(doneCount.toString())}/${HabitScheduleCalculator.toBengaliDigits(totalCount.toString())} সম্পন্ন",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.labelSmallBold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     )
                 }
             }
 
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(12.dp),
-                border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                shape = ButtonShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    modifier = Modifier.padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
                         text = "🎯 সম্ভাব্য উর্বর সময়: ${fertileStatus.fertileStartFormattedBn} – ${fertileStatus.fertileEndFormattedBn}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2E7D32)
+                        style = AppText.bodyMediumBold,
+                        color = MaterialTheme.appColors.success
                     )
                     Text(
                         text = "সম্ভাব্য ওভুলেশন: ${fertileStatus.ovulationDateFormattedBn}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
+                        style = AppText.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -1203,15 +1384,14 @@ private fun FertileWindowHeroCard(
                     if (!fertileStatus.periodDurationNoticeBn.isNullOrEmpty()) {
                         Surface(
                             color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = fertileStatus.periodDurationNoticeBn ?: "",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(8.dp),
-                                lineHeight = 16.sp
+                                modifier = Modifier.padding(Spacing.sm),
                             )
                         }
                     }
@@ -1220,24 +1400,24 @@ private fun FertileWindowHeroCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 OutlinedButton(
                     onClick = onOpenPeriodUpdateDialog,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
+                    shape = ControlShape,
+                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.sm)
                 ) {
-                    Text("🩸 মাসিক শুরু/শেষ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("🩸 মাসিক শুরু/শেষ", style = AppText.bodySmallBold)
                 }
 
                 Button(
                     onClick = onSwitchToPostConception,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
+                    shape = ControlShape,
+                    contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.sm)
                 ) {
-                    Text("কনসিভ করেছি 🤰", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("কনসিভ করেছি 🤰", style = AppText.bodySmallBold)
                 }
             }
 
@@ -1246,8 +1426,8 @@ private fun FertileWindowHeroCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("open_haiz_report_button"),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                shape = ControlShape,
+                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
             ) {
                 Icon(
                     imageVector = Icons.Default.Assessment,
@@ -1256,9 +1436,8 @@ private fun FertileWindowHeroCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "📊 মাস অনুযায়ী হায়েজ / মাসিক রিপোর্ট দেখুন",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    style = AppText.bodySmallBold,
+                    text = "📊 মাস অনুযায়ী হায়েজ / মাসিক রিপোর্ট দেখুন"
                 )
             }
         }
@@ -1268,6 +1447,7 @@ private fun FertileWindowHeroCard(
 /**
  * ── FEMALE MODE 2: গর্ভধারণের পরে (সম্ভাব্য ডেলিভারি তারিখ, আজ কত দিন হলো, লক্ষণ পরামর্শ, বৃদ্ধি, করণীয়-বর্জনীয়, দোয়া ও ফায়ারস্টোর পোস্ট) ──
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun PostConceptionStageContent(
     timelineStatus: PregnancyTimelineStatus,
@@ -1302,6 +1482,30 @@ private fun PostConceptionStageContent(
     onPinToggle: (Article) -> Unit,
     onDeleteClick: (Article) -> Unit,
     onOpenAdminPostDialog: () -> Unit,
+    activeTool: String? = null,
+    onOpenTool: (String?) -> Unit = {},
+    smoronikaExpandedId: String? = null,
+    onToggleSmoronikaItem: (String?) -> Unit = {},
+    currentWeekForSmoronika: Int? = null,
+    notificationSettings: PregnancyNotificationSettings = PregnancyNotificationSettings(),
+    onToggleDailyTipNotification: (Boolean) -> Unit = {},
+    onToggleDailyTipTts: (Boolean) -> Unit = {},
+    onToggleWeekNotification: (Boolean) -> Unit = {},
+    onToggleMedicineEmotional: (Boolean) -> Unit = {},
+    onChangeDailyTipTime: () -> Unit = {},
+    onChangeWeekTime: () -> Unit = {},
+    kickSessions: List<KickSession> = emptyList(),
+    onSaveKickSession: (Int, Int, Long) -> Unit = { _, _, _ -> },
+    hospitalBagChecked: Set<String> = emptySet(),
+    onToggleHospitalBagItem: (String) -> Unit = {},
+    favoriteNameIds: Set<String> = emptySet(),
+    onToggleFavoriteName: (String) -> Unit = {},
+    pregnancyNotes: List<PregnancyNote> = emptyList(),
+    onAddPregnancyNote: (String) -> Unit = {},
+    onDeletePregnancyNote: (String) -> Unit = {},
+    weightEntries: List<PregnancyWeightEntry> = emptyList(),
+    onAddWeightEntry: (Float) -> Unit = {},
+    onDeleteWeightEntry: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var doDontFilter by remember { mutableStateOf("DO") } // "DO", "DONT", "SUNNAH"
@@ -1323,96 +1527,141 @@ private fun PostConceptionStageContent(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(bottom = 84.dp, top = 16.dp, start = 16.dp, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Expected Delivery Date & "Today How Many Days" Hero Card
-        item(key = "post_countdown_hero") {
-            PregnancyCountdownHeroCard(
-                status = timelineStatus,
-                onPickStartDate = onPickStartDate,
-                onPickEddDate = onPickEddDate,
-                onConfirmDelivery = onConfirmDeliveryClick
-            )
-        }
-
-        // 3. Instant Home Remedies (matching symptoms)
-        item(key = "post_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 4. Husband's Corner (Pregnancy Support)
-        item(key = "post_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "PREGNANT",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 5. Safety & Caution Warnings (Pregnancy Red Flags & Foods to avoid)
-        item(key = "post_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "PREGNANT",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 6. Interactive Symptom Report & Personalized Care Card
-        item(key = "post_symptom_advice_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 7. Heartwarming Emotional & Spiritual Quote Card
-        item(key = "post_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
-        // 4. 5 Sub-Tab Pills: 👶 বৃদ্ধি | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
-        item(key = "post_sub_tabs") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    0 to "👶 বৃদ্ধি",
-                    1 to "✓ করণীয়",
-                    2 to "🤲 দোয়া",
-                    3 to "🔔 অ্যালার্ম",
-                    4 to "📝 পোস্ট (${HabitScheduleCalculator.toBengaliDigits(pregnancyPosts.size.toString())})"
-                ).forEach { (idx, label) ->
-                    FilterChip(
-                        selected = postSubTab == idx,
-                        onClick = { onSelectSubTab(idx) },
-                        label = {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (postSubTab == idx) FontWeight.Bold else FontWeight.Medium
+        // 4. 5 Sub-Tab Pills: 🏠 ড্যাশবোর্ড | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
+        if (!(postSubTab == 0 && activeTool != null)) {
+            stickyHeader(key = "post_sub_tabs") {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.xs)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        listOf(
+                            0 to "🏠 ড্যাশবোর্ড",
+                            1 to "✓ করণীয়",
+                            2 to "🤲 দোয়া",
+                            3 to "🔔 অ্যালার্ম",
+                            4 to "📝 পোস্ট (${HabitScheduleCalculator.toBengaliDigits(pregnancyPosts.size.toString())})"
+                        ).forEach { (idx, label) ->
+                            FilterChip(
+                                selected = postSubTab == idx,
+                                onClick = { onSelectSubTab(idx) },
+                                label = {
+                                    Text(
+                                        style = if (postSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,
+                                        text = label
+                                    )
+                                },
+                                modifier = Modifier.testTag("preg_subtab_$idx")
                             )
-                        },
-                        modifier = Modifier.testTag("preg_subtab_$idx")
-                    )
+                        }
+                    }
                 }
             }
         }
 
         when (postSubTab) {
             0 -> {
-                // Weekly Baby Growth (Weeks 1..40) + Today's Quick Do's & Don'ts Preview
+                if (activeTool != null) {
+                    item(key = "active_tool_page") {
+                        if (activeTool == PregnancyToolKeys.SMORONIKA) {
+                            PregnancySmoronikaPage(
+                                currentWeek = currentWeekForSmoronika,
+                                expandedItemId = smoronikaExpandedId,
+                                onToggleItem = onToggleSmoronikaItem,
+                                onBack = { onOpenTool(null) }
+                            )
+                        } else {
+                            PregnancyToolPage(
+                                toolKey = activeTool,
+                                onBack = { onOpenTool(null) },
+                                kickSessions = kickSessions,
+                                onSaveKickSession = onSaveKickSession,
+                                hospitalBagChecked = hospitalBagChecked,
+                                onToggleHospitalBagItem = onToggleHospitalBagItem,
+                                favoriteNameIds = favoriteNameIds,
+                                onToggleFavoriteName = onToggleFavoriteName,
+                                notes = pregnancyNotes,
+                                onAddNote = onAddPregnancyNote,
+                                onDeleteNote = onDeletePregnancyNote,
+                                weightEntries = weightEntries,
+                                onAddWeight = onAddWeightEntry,
+                                onDeleteWeight = onDeleteWeightEntry
+                            )
+                        }
+                    }
+                } else {
+                item(key = "post_countdown_hero") {
+                    PregnancyHeroSection(
+                        status = timelineStatus,
+                        selectedWeek = selectedWeek,
+                        onSelectWeek = onSelectWeek,
+                        onPickStartDate = onPickStartDate,
+                        onPickEddDate = onPickEddDate,
+                        onConfirmDelivery = onConfirmDeliveryClick
+                    )
+                }
+
+                item(key = "pregnancy_tips_grid") {
+                    PregnancyTipsGridSection(
+                        onOpenMotherHealth = {
+                            doDontFilter = "DO"
+                            onSelectSubTab(1)
+                        },
+                        onOpenMotherRisk = {
+                            doDontFilter = "DONT"
+                            onSelectSubTab(1)
+                        },
+                        onOpenNormalDelivery = {
+                            postStageFilter = "POST"
+                            onSelectSubTab(4)
+                        },
+                        onOpenSmoronika = { onOpenTool(PregnancyToolKeys.SMORONIKA) },
+                        onOpenDuas = { onSelectSubTab(2) },
+                        onOpenReminders = { onSelectSubTab(3) },
+                        onOpenNewbornSunnah = {
+                            doDontFilter = "SUNNAH"
+                            onSelectSubTab(1)
+                        },
+                        onOpenFatherhood = {
+                            postStageFilter = "MALE"
+                            onSelectSubTab(4)
+                        },
+                        onOpenAllPosts = {
+                            postStageFilter = "ALL"
+                            onSelectSubTab(4)
+                        }
+                    )
+                }
+
+                item(key = "daily_pregnancy_advice") {
+                    DailyPregnancyAdviceCard(status = timelineStatus)
+                }
+
+                item(key = "pregnancy_dashboard_tools") {
+                    PregnancyToolsGridSection(
+                        onOpenTool = { tool -> onOpenTool(tool) },
+                        onOpenDuas = { onSelectSubTab(2) },
+                        onOpenMedicineReminders = { onSelectSubTab(3) }
+                    )
+                }
+
+                item(key = "today_actions_section") {
+                    TodayActionsSectionCard(
+                        status = timelineStatus,
+                        completedChecks = completedChecks,
+                        onToggleCheck = onToggleCheck
+                    )
+                }
+
+                item(key = "growth_section_title") {
+                    PregnancySectionTitle(text = "👶 শিশুর বৃদ্ধি")
+                }
                 item(key = "weekly_growth_card") {
                     WeeklyBabyGrowthSectionCard(
                         currentWeek = timelineStatus.currentWeek,
@@ -1422,60 +1671,57 @@ private fun PostConceptionStageContent(
                     )
                 }
 
-                item(key = "today_quick_do_dont_header") {
-                    Text(
-                        text = "🌟 আজকের প্রধান করণীয় ও বর্জনীয়",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                item(key = "mother_care_section_title") {
+                    PregnancySectionTitle(text = "🌸 মায়ের যত্ন ও টিপস")
+                }
+                item(key = "post_symptom_advice_card") {
+                    SymptomAdviceSectionCard(
+                        selectedSymptoms = selectedSymptoms,
+                        onToggleSymptom = onToggleSymptom,
+                        onSpeakAdvice = onSpeakText
+                    )
+                }
+                item(key = "post_instant_remedies") {
+                    InstantHomeRemediesCard(
+                        selectedSymptoms = selectedSymptoms,
+                        onSpeakRemedy = onSpeakText
+                    )
+                }
+                item(key = "post_quote_card") {
+                    PregnancyQuoteCard(
+                        quote = quote,
+                        isSpeaking = isSpeaking,
+                        onNextQuote = onNextQuote,
+                        onSpeakQuote = { onSpeakText(quote.quoteBn) }
+                    )
+                }
+                item(key = "post_safety_warnings") {
+                    SafetyAndRedFlagsCard(
+                        stageTag = "PREGNANT",
+                        onSpeakWarning = onSpeakText
+                    )
+                }
+                item(key = "post_husband_corner") {
+                    HusbandsCornerCard(
+                        stageTag = "PREGNANT",
+                        onSpeakTip = onSpeakText
                     )
                 }
 
-                val topDos = PregnancyPlannerEngine.pregnancyDosAndDonts.filter { it.category == "DO" }.take(3)
-                items(topDos, key = { "quick_do_${it.id}" }) { item ->
-                    PregnancyChecklistRowCard(
-                        item = item,
-                        isChecked = item.id in completedChecks,
-                        isDontItem = false,
-                        onToggle = { onToggleCheck(item.id) }
-                    )
+                item(key = "upcoming_dates_section") {
+                    UpcomingDatesSectionCard(status = timelineStatus)
                 }
 
-                val topDonts = PregnancyPlannerEngine.pregnancyDosAndDonts.filter { it.category == "DONT" }.take(2)
-                items(topDonts, key = { "quick_dont_${it.id}" }) { item ->
-                    PregnancyChecklistRowCard(
-                        item = item,
-                        isChecked = item.id in completedChecks,
-                        isDontItem = true,
-                        onToggle = { onToggleCheck(item.id) }
+                item(key = "tools_section") {
+                    PregnancyToolsSection(
+                        onOpenChecklist = { onSelectSubTab(1) },
+                        onOpenDuas = { onSelectSubTab(2) },
+                        onOpenReminders = { onSelectSubTab(3) },
+                        onOpenPosts = { onSelectSubTab(4) },
+                        onPickStartDate = onPickStartDate,
+                        onPickEddDate = onPickEddDate
                     )
                 }
-
-                // Also show latest Firestore Pregnancy Posts preview at bottom of Growth tab
-                if (pregnancyPosts.isNotEmpty() || isAdminMode) {
-                    item(key = "growth_tab_posts_preview_header") {
-                        Spacer(Modifier.height(4.dp))
-                        PregnancyPostsHeaderBar(
-                            totalCount = pregnancyPosts.size,
-                            isAdminMode = isAdminMode,
-                            isRefreshing = isRefreshingPosts,
-                            onRefresh = onRefreshPosts,
-                            onOpenAdminPostDialog = onOpenAdminPostDialog
-                        )
-                    }
-
-                    items(pregnancyPosts.take(5), key = { "growth_post_preview_${it.id}" }) { article ->
-                        ArticleCard(
-                            article = article,
-                            isAdminMode = isAdminMode,
-                            onClick = { onArticleClick(article.id) },
-                            onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                            onReactionClick = { onReactionClick(article) },
-                            onVerifyClick = { onVerifyClick(article) },
-                            onPinToggle = { onPinToggle(article) },
-                            onDeleteClick = { onDeleteClick(article) }
-                        )
-                    }
                 }
             }
 
@@ -1486,7 +1732,7 @@ private fun PostConceptionStageContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         listOf(
                             "DO" to "✓ করণীয়",
@@ -1496,7 +1742,7 @@ private fun PostConceptionStageContent(
                             FilterChip(
                                 selected = doDontFilter == key,
                                 onClick = { doDontFilter = key },
-                                label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                label = { Text(label, style = AppText.bodySmallSemi) }
                             )
                         }
                     }
@@ -1525,7 +1771,7 @@ private fun PostConceptionStageContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         listOf(
                             0 to "সব দোয়া",
@@ -1536,7 +1782,7 @@ private fun PostConceptionStageContent(
                             FilterChip(
                                 selected = duaTrimesterFilter == idx,
                                 onClick = { duaTrimesterFilter = idx },
-                                label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                label = { Text(label, style = AppText.bodySmallSemi) }
                             )
                         }
                     }
@@ -1575,14 +1821,25 @@ private fun PostConceptionStageContent(
                     ) {
                         Text(
                             text = "🔔 গর্ভকালীন অ্যালার্ম ও চেকআপ",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = AppText.bodyMediumBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         TextButton(onClick = onOpenHabitPlanner) {
-                            Text("কাস্টম টাইম", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("কাস্টম টাইম", style = AppText.bodySmallBold)
                         }
                     }
+                }
+
+                item(key = "pregnancy_notification_settings") {
+                    PregnancyNotificationSettingsSection(
+                        settings = notificationSettings,
+                        onToggleDailyTip = onToggleDailyTipNotification,
+                        onToggleDailyTipTts = onToggleDailyTipTts,
+                        onToggleWeek = onToggleWeekNotification,
+                        onToggleMedicineEmotional = onToggleMedicineEmotional,
+                        onChangeDailyTipTime = onChangeDailyTipTime,
+                        onChangeWeekTime = onChangeWeekTime
+                    )
                 }
 
                 items(PregnancyPlannerEngine.reminderPresets, key = { it.id }) { preset ->
@@ -1615,7 +1872,7 @@ private fun PostConceptionStageContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         listOf(
                             "ALL" to "সব পোস্ট",
@@ -1626,7 +1883,7 @@ private fun PostConceptionStageContent(
                             FilterChip(
                                 selected = postStageFilter == key,
                                 onClick = { postStageFilter = key },
-                                label = { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                label = { Text(label, style = AppText.bodySmallSemi) }
                             )
                         }
                     }
@@ -1636,17 +1893,17 @@ private fun PostConceptionStageContent(
                     item(key = "posts_tab_empty") {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                            shape = CompactCardShape,
+                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(24.dp),
+                                    .padding(Spacing.xxl),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                             ) {
-                                Text("📝", fontSize = 32.sp)
+                                Text("📝", style = AppText.displayLarge)
                                 Text(
                                     text = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -1656,7 +1913,7 @@ private fun PostConceptionStageContent(
                                 if (isAdminMode) {
                                     Button(
                                         onClick = onOpenAdminPostDialog,
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = ControlShape
                                     ) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
@@ -1689,6 +1946,7 @@ private fun PostConceptionStageContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PostpartumBabyCareStageContent(
     babyAgeStatus: BabyAgeStatus,
@@ -1714,10 +1972,12 @@ private fun PostpartumBabyCareStageContent(
     onVerifyClick: (Article) -> Unit,
     onPinToggle: (Article) -> Unit,
     onDeleteClick: (Article) -> Unit,
-    onOpenAdminPostDialog: () -> Unit,
+        onOpenAdminPostDialog: () -> Unit,
+    postpartumSubTab: Int = 0,
+    onSelectPostpartumSubTab: (Int) -> Unit = {},
     modifier: Modifier = Modifier
+
 ) {
-    var postpartumSubTab by remember { mutableIntStateOf(0) }
     var babyCareCategoryFilter by remember { mutableStateOf("ALL") }
 
     val filteredBabyCareItems = remember(babyCareCategoryFilter) {
@@ -1730,187 +1990,18 @@ private fun PostpartumBabyCareStageContent(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(bottom = 84.dp, top = 16.dp, start = 16.dp, end = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Postpartum & Baby Age Hero Card
-        item(key = "postpartum_hero") {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("postpartum_hero_card"),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f).solidOverSurface()
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        val genderLabelBn = when (babyAgeStatus.babyGender) {
-                            UserPreferencesManager.BABY_GENDER_BOY -> "👦 পুত্র সন্তান"
-                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧 কন্যা সন্তান"
-                            else -> "👶 রাজপুত্র/রাজকন্যা"
-                        }
-                        val deliveryTypeLabelBn = if (babyAgeStatus.deliveryType == UserPreferencesManager.DELIVERY_TYPE_C_SECTION) {
-                            "🩺 সি-সেকশন (অস্ত্রোপচার)"
-                        } else {
-                            "🌿 স্বাভাবিক প্রসব (নরমাল)"
-                        }
-                        val genderEmoji = when (babyAgeStatus.babyGender) {
-                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧"
-                            UserPreferencesManager.BABY_GENDER_BOY -> "👦"
-                            else -> "👶"
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            modifier = Modifier.size(52.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = genderEmoji,
-                                    fontSize = 28.sp
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                    shape = RoundedCornerShape(50)
-                                ) {
-                                    Text(
-                                        text = "প্রসব পরবর্তী মোড",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                                Surface(
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    shape = RoundedCornerShape(50)
-                                ) {
-                                    Text(
-                                        text = genderLabelBn,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "বাবুর বয়স: ${babyAgeStatus.ageDisplayBn}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "প্রসব পদ্ধতি: $deliveryTypeLabelBn",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = onEditDeliveryDate,
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("প্রসবের তারিখ পরিবর্তন", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        TextButton(
-                            onClick = onReturnToPregnancy,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "গর্ভকালীন মোডে ফিরুন",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Instant Home Remedies (matching symptoms)
-        item(key = "postpartum_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 3. Husband's Corner (Postpartum Mother & Baby Support)
-        item(key = "postpartum_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "POSTPARTUM",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 4. Safety & Red-Flag Box
-        item(key = "postpartum_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "POSTPARTUM",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 5. Physical Symptoms Advice Card
-        item(key = "postpartum_symptoms_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 6. Emotional / Quranic Quote Card
-        item(key = "postpartum_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
         // 7. Sub-Tabs: 👶 শিশুর যত্ন | 🌸 মায়ের সুস্থতা | 🤝 বাবার ভূমিকা | 🚨 বিপদচিহ্ন | 🤲 সুন্নাহ | 📝 পোস্ট
-        item(key = "postpartum_sub_tabs") {
+        stickyHeader(key = "postpartum_sub_tabs") {
+            Surface(color = MaterialTheme.colorScheme.background) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(vertical = Spacing.xs)
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 listOf(
                     0 to "👶 শিশুর যত্ন",
@@ -1922,16 +2013,16 @@ private fun PostpartumBabyCareStageContent(
                 ).forEach { (idx, label) ->
                     FilterChip(
                         selected = postpartumSubTab == idx,
-                        onClick = { postpartumSubTab = idx },
+                        onClick = { onSelectPostpartumSubTab(idx) },
                         label = {
                             Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (postpartumSubTab == idx) FontWeight.Bold else FontWeight.Medium
+                                style = if (postpartumSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,
+                                text = label
                             )
                         }
                     )
                 }
+            }
             }
         }
 
@@ -1943,7 +2034,7 @@ private fun PostpartumBabyCareStageContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         listOf(
                             "ALL" to "সব টিপস",
@@ -1958,7 +2049,7 @@ private fun PostpartumBabyCareStageContent(
                             FilterChip(
                                 selected = babyCareCategoryFilter == catKey,
                                 onClick = { babyCareCategoryFilter = catKey },
-                                label = { Text(catLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                                label = { Text(catLabel, style = AppText.labelSmallSemi) }
                             )
                         }
                     }
@@ -1967,17 +2058,17 @@ private fun PostpartumBabyCareStageContent(
                 items(filteredBabyCareItems, key = { "baby_care_${it.id}" }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CompactCardShape,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f).solidOverSurface()
                         ),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                        border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1986,14 +2077,13 @@ private fun PostpartumBabyCareStageContent(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(item.emoji, fontSize = 20.sp)
+                                    Text(item.emoji, style = AppText.headlineMedium)
                                     Text(
                                         text = item.titleBn,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        style = AppText.bodyMediumBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -2008,24 +2098,22 @@ private fun PostpartumBabyCareStageContent(
                                 text = item.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                             Surface(
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ControlShape
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("💡", fontSize = 13.sp)
+                                    Text("💡", style = AppText.bodySmall)
                                     Text(
+                                        style = AppText.labelSmall,
                                         text = item.highlightBn,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
@@ -2040,8 +2128,7 @@ private fun PostpartumBabyCareStageContent(
                 item(key = "mother_care_header") {
                     Text(
                         text = "🌸 প্রসব পরবর্তী মায়ের পুনরুদ্ধার ও দুগ্ধ বৃদ্ধিকারী পথ্য",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -2049,17 +2136,17 @@ private fun PostpartumBabyCareStageContent(
                 items(PregnancyPlannerEngine.postpartumMotherCareCatalog, key = { "mother_care_${it.id}" }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CompactCardShape,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f).solidOverSurface()
                         ),
-                        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                        border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -2068,14 +2155,13 @@ private fun PostpartumBabyCareStageContent(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(item.emoji, fontSize = 20.sp)
+                                    Text(item.emoji, style = AppText.headlineMedium)
                                     Text(
                                         text = item.titleBn,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        style = AppText.bodyMediumBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -2090,24 +2176,22 @@ private fun PostpartumBabyCareStageContent(
                                 text = item.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                             Surface(
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = ControlShape
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("🌿", fontSize = 13.sp)
+                                    Text("🌿", style = AppText.bodySmall)
                                     Text(
+                                        style = AppText.labelSmall,
                                         text = item.highlightBn,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                 }
@@ -2155,17 +2239,17 @@ private fun PostpartumBabyCareStageContent(
                     item(key = "empty_postpartum_posts") {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                            shape = CompactCardShape,
+                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(24.dp),
+                                    .padding(Spacing.xxl),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                             ) {
-                                Text("📝", fontSize = 32.sp)
+                                Text("📝", style = AppText.displayLarge)
                                 Text(
                                     text = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -2173,7 +2257,7 @@ private fun PostpartumBabyCareStageContent(
                                     textAlign = TextAlign.Center
                                 )
                                 if (isAdminMode) {
-                                    Button(onClick = onOpenAdminPostDialog, shape = RoundedCornerShape(10.dp)) {
+                                    Button(onClick = onOpenAdminPostDialog, shape = ControlShape) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text("প্রথম পোস্ট প্রকাশ করুন")
@@ -2199,6 +2283,174 @@ private fun PostpartumBabyCareStageContent(
             }
         }
 
+        // 5. Physical Symptoms Advice Card
+        item(key = "postpartum_symptoms_card") {
+            SymptomAdviceSectionCard(
+                selectedSymptoms = selectedSymptoms,
+                onToggleSymptom = onToggleSymptom,
+                onSpeakAdvice = onSpeakText
+            )
+        }
+
+        // 6. Emotional / Quranic Quote Card
+        item(key = "postpartum_quote_card") {
+            PregnancyQuoteCard(
+                quote = quote,
+                isSpeaking = isSpeaking,
+                onNextQuote = onNextQuote,
+                onSpeakQuote = { onSpeakText(quote.quoteBn) }
+            )
+        }
+
+        // 1. Postpartum & Baby Age Hero Card
+        item(key = "postpartum_hero") {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("postpartum_hero_card"),
+                shape = CardShape,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f).solidOverSurface()
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        val genderLabelBn = when (babyAgeStatus.babyGender) {
+                            UserPreferencesManager.BABY_GENDER_BOY -> "👦 পুত্র সন্তান"
+                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧 কন্যা সন্তান"
+                            else -> "👶 রাজপুত্র/রাজকন্যা"
+                        }
+                        val deliveryTypeLabelBn = if (babyAgeStatus.deliveryType == UserPreferencesManager.DELIVERY_TYPE_C_SECTION) {
+                            "🩺 সি-সেকশন (অস্ত্রোপচার)"
+                        } else {
+                            "🌿 স্বাভাবিক প্রসব (নরমাল)"
+                        }
+                        val genderEmoji = when (babyAgeStatus.babyGender) {
+                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧"
+                            UserPreferencesManager.BABY_GENDER_BOY -> "👦"
+                            else -> "👶"
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    style = AppText.displayMedium,
+                                    text = genderEmoji
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                    shape = PillShape
+                                ) {
+                                    Text(
+                                        style = AppText.labelSmallBold,
+                                        text = "প্রসব পরবর্তী মোড",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                                    )
+                                }
+                                Surface(
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    shape = PillShape
+                                ) {
+                                    Text(
+                                        style = AppText.labelSmallBold,
+                                        text = genderLabelBn,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "বাবুর বয়স: ${babyAgeStatus.ageDisplayBn}",
+                                style = AppText.titleMediumBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                style = AppText.labelSmall,
+                                text = "প্রসব পদ্ধতি: $deliveryTypeLabelBn",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onEditDeliveryDate,
+                            shape = ControlShape,
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
+                        ) {
+                            Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("প্রসবের তারিখ পরিবর্তন", style = AppText.labelSmallBold)
+                        }
+
+                        TextButton(
+                            onClick = onReturnToPregnancy,
+                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        ) {
+                            Text(
+                                style = AppText.labelSmall,
+                                text = "গর্ভকালীন মোডে ফিরুন",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Instant Home Remedies (matching symptoms)
+        item(key = "postpartum_instant_remedies") {
+            InstantHomeRemediesCard(
+                selectedSymptoms = selectedSymptoms,
+                onSpeakRemedy = onSpeakText
+            )
+        }
+
+        // 3. Husband's Corner (Postpartum Mother & Baby Support)
+        item(key = "postpartum_husband_corner") {
+            HusbandsCornerCard(
+                stageTag = "POSTPARTUM",
+                onSpeakTip = onSpeakText
+            )
+        }
+
+        // 4. Safety & Red-Flag Box
+        item(key = "postpartum_safety_warnings") {
+            SafetyAndRedFlagsCard(
+                stageTag = "POSTPARTUM",
+                onSpeakWarning = onSpeakText
+            )
+        }
+
         item(key = "postpartum_disclaimer") {
             PregnancyMedicalDisclaimerFooter()
         }
@@ -2213,12 +2465,27 @@ private fun PeriodStartEndUpdateDialog(
     onSave: (Long, Long) -> Unit
 ) {
     val context = LocalContext.current
+    val todayStart = remember { HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis()) }
+    // No default dates: start empty unless editing an existing saved date.
     var startMillis by remember {
-        mutableLongStateOf(if (initialStartMillis > 0L) initialStartMillis else System.currentTimeMillis())
+        mutableLongStateOf(if (initialStartMillis > 0L) initialStartMillis else 0L)
     }
     var endMillis by remember {
         mutableLongStateOf(initialEndMillis)
     }
+
+    val startDateError: String? = when {
+        startMillis > 0L && startMillis > todayStart -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val endDateError: String? = when {
+        endMillis <= 0L -> null
+        startMillis <= 0L -> "আগে মাসিক শুরুর তারিখ বাছাই করুন।"
+        endMillis < startMillis -> "মাসিক শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।"
+        endMillis > todayStart -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না।"
+        else -> null
+    }
+    val canSave = startMillis > 0L && startDateError == null && endDateError == null
 
     val durationDays = remember(startMillis, endMillis) {
         if (startMillis > 0L && endMillis >= startMillis) {
@@ -2232,64 +2499,66 @@ private fun PeriodStartEndUpdateDialog(
         val cal = Calendar.getInstance().apply {
             if (startMillis > 0L) timeInMillis = startMillis
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
-                val picked = Calendar.getInstance().apply {
+                startMillis = Calendar.getInstance().apply {
                     set(year, month, dayOfMonth, 0, 0, 0)
                     set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                startMillis = picked
-                if (endMillis > 0L && endMillis < picked) {
-                    endMillis = picked
-                }
             },
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     val openEndDatePicker = {
         val cal = Calendar.getInstance().apply {
-            if (endMillis > 0L) timeInMillis = endMillis else timeInMillis = startMillis
+            when {
+                endMillis > 0L -> timeInMillis = endMillis
+                startMillis > 0L -> timeInMillis = startMillis
+            }
         }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
-                val picked = Calendar.getInstance().apply {
+                endMillis = Calendar.getInstance().apply {
                     set(year, month, dayOfMonth, 0, 0, 0)
                     set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
-                if (picked >= startMillis) {
-                    endMillis = picked
-                } else {
-                    Toast.makeText(context, "শেষের তারিখ শুরুর তারিখের পরে হতে হবে", Toast.LENGTH_SHORT).show()
-                }
             },
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp),
-        title = {
-            Text(
-                text = "🩸 নতুন মাসিক শুরু ও শেষ আপডেট",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+        title = "🩸 নতুন মাসিক শুরু ও শেষ আপডেট",
+        icon = { Text("🩸", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(
+                onClick = { if (canSave) onSave(startMillis, endMillis) },
+                enabled = canSave
+            ) {
+                Text("সংরক্ষণ করুন")
+            }
         },
-        text = {
-            Column(
+        dismissButton = {
+            SecondaryButton(onClick = onDismiss) {
+                Text("বাতিল")
+            }
+        }
+    ) {
+Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Text(
                     text = "মাসিক শুরুর তারিখ এবং শেষ হওয়ার তারিখ নির্বাচন করুন। এতে আপনার পরবর্তী সম্ভাব্য তারিখ ও উর্বর দিন স্বয়ংক্রিয়ভাবে হিসাব হবে।",
@@ -2300,45 +2569,52 @@ private fun PeriodStartEndUpdateDialog(
                 OutlinedCard(
                     onClick = openStartDatePicker,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("মাসিক শুরুর তারিখ (LMP)", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            Text("মাসিক শুরুর তারিখ (LMP)", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                text = HabitDateAndReportEngine.formatFullDateBn(startMillis),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                style = if (startMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (startMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(startMillis) else "তারিখ বাছাই করুন",
+                                color = if (startMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
 
+                if (startDateError != null) {
+                    Text(
+                        text = "⚠️ $startDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 OutlinedCard(
                     onClick = openEndDatePicker,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("মাসিক শেষ হওয়ার তারিখ (ঐচ্ছিক)", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            Text("মাসিক শেষ হওয়ার তারিখ (ঐচ্ছিক)", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                text = if (endMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(endMillis) else "তারিখ নির্বাচন করুন",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = if (endMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (endMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(endMillis) else "তারিখ বাছাই করুন (ঐচ্ছিক)",
                                 color = if (endMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -2346,23 +2622,38 @@ private fun PeriodStartEndUpdateDialog(
                     }
                 }
 
-                if (durationDays > 0) {
+                if (endDateError != null) {
+                    Text(
+                        text = "⚠️ $endDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (!canSave) {
+                    Text(
+                        text = startDateError ?: endDateError ?: "সংরক্ষণ করতে আগে মাসিক শুরুর তারিখ বাছাই করুন।",
+                        style = AppText.bodySmallSemi,
+                        color = if (startDateError != null || endDateError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (durationDays > 0 && endDateError == null) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = ControlShape
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
-                            Text("⏱️", fontSize = 14.sp)
+                            Text("⏱️", style = AppText.bodyMedium)
                             Text(
+                                style = AppText.bodySmallBold,
                                 text = "স্থায়িত্বকাল: ${HabitScheduleCalculator.toBengaliDigits(durationDays.toString())} দিন",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -2370,37 +2661,20 @@ private fun PeriodStartEndUpdateDialog(
 
                     if (durationDays < 3) {
                         Text(
+                            style = AppText.labelSmall,
                             text = "💡 স্থায়িত্বকাল ৩ দিনের কম হলে পর্যাপ্ত পুষ্টিকর খাবার ও বিশ্রাম নিশ্চিত করুন।",
-                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else if (durationDays > 7) {
                         Text(
+                            style = AppText.labelSmall,
                             text = "⚠️ স্থায়িত্বকাল ৭ দিনের বেশি হলে রক্তক্ষরণ নিয়ন্ত্রণে চিকিৎসকের পরামর্শ নেওয়া উত্তম।",
-                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(startMillis, endMillis) },
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("সংরক্ষণ করুন", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("বাতিল")
-            }
-        }
-    )
+    }
 }
 
 @Composable
@@ -2413,9 +2687,16 @@ private fun DeliveryConfirmationDialog(
     onSnooze: () -> Unit
 ) {
     val context = LocalContext.current
+    val todayStart = remember { HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis()) }
+    // No default dates: delivery date starts empty unless editing an existing saved date.
     var deliveryDateMillis by remember {
-        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else System.currentTimeMillis())
+        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else 0L)
     }
+    val deliveryDateError: String? = when {
+        deliveryDateMillis > todayStart -> "জন্মের তারিখ ভবিষ্যতে হতে পারে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val canConfirm = deliveryDateMillis > 0L && deliveryDateError == null
     var deliveryType by remember {
         mutableStateOf(if (initialDeliveryType.isNotBlank()) initialDeliveryType else UserPreferencesManager.DELIVERY_TYPE_NORMAL)
     }
@@ -2424,8 +2705,10 @@ private fun DeliveryConfirmationDialog(
     }
 
     val openDatePicker = {
-        val cal = Calendar.getInstance().apply { timeInMillis = deliveryDateMillis }
-        DatePickerDialog(
+        val cal = Calendar.getInstance().apply {
+            if (deliveryDateMillis > 0L) timeInMillis = deliveryDateMillis
+        }
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 val picked = Calendar.getInstance().apply {
@@ -2437,26 +2720,32 @@ private fun DeliveryConfirmationDialog(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp),
-        title = {
-            Text(
-                text = "👶 মা ও নবজাতক তথ্য হালনাগাদ",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+        title = "👶 মা ও নবজাতক তথ্য হালনাগাদ",
+        icon = { Text("👶", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(
+                onClick = { if (canConfirm) onConfirm(deliveryDateMillis, deliveryType, babyGender) },
+                enabled = canConfirm
+            ) {
+                Text("নিশ্চিত করুন 👶")
+            }
         },
-        text = {
-            Column(
+        dismissButton = {
+            SecondaryButton(onClick = onSnooze) {
+                Text("এখনও হয়নি (পরে মনে করিয়ে দিন)")
+            }
+        }
+    ) {
+Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Text(
                     text = "আলহামদুলিল্লাহ! আপনার বাবু পৃথিবীতে এসেছে? তথ্যগুলো নিশ্চিত করুন:",
@@ -2467,84 +2756,84 @@ private fun DeliveryConfirmationDialog(
                 OutlinedCard(
                     onClick = openDatePicker,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("বাচ্চা জন্মের তারিখ", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                            Text("বাচ্চা জন্মের তারিখ", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
                             Text(
-                                text = HabitDateAndReportEngine.formatFullDateBn(deliveryDateMillis),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                style = if (deliveryDateMillis > 0L) AppText.bodySmallBold else AppText.bodySmall,
+                                text = if (deliveryDateMillis > 0L) HabitDateAndReportEngine.formatFullDateBn(deliveryDateMillis) else "তারিখ বাছাই করুন",
+                                color = if (deliveryDateMillis > 0L) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
 
-                Text("প্রসবের ধরন:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                if (deliveryDateError != null) {
+                    Text(
+                        text = "⚠️ $deliveryDateError",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                if (!canConfirm) {
+                    Text(
+                        text = deliveryDateError ?: "নিশ্চিত করতে আগে জন্মের তারিখ বাছাই করুন।",
+                        style = AppText.bodySmallSemi,
+                        color = if (deliveryDateError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+
+                Text("প্রসবের ধরন:", style = AppText.bodySmallBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     FilterChip(
                         selected = deliveryType == UserPreferencesManager.DELIVERY_TYPE_NORMAL,
                         onClick = { deliveryType = UserPreferencesManager.DELIVERY_TYPE_NORMAL },
-                        label = { Text("🌿 নরমাল প্রসব", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        label = { Text("🌿 নরমাল প্রসব", style = AppText.labelSmallSemi) }
                     )
                     FilterChip(
                         selected = deliveryType == UserPreferencesManager.DELIVERY_TYPE_C_SECTION,
                         onClick = { deliveryType = UserPreferencesManager.DELIVERY_TYPE_C_SECTION },
-                        label = { Text("🩺 সি-সেকশন", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        label = { Text("🩺 সি-সেকশন", style = AppText.labelSmallSemi) }
                     )
                 }
 
-                Text("সন্তানের লিঙ্গ:", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("সন্তানের লিঙ্গ:", style = AppText.bodySmallBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     FilterChip(
                         selected = babyGender == UserPreferencesManager.BABY_GENDER_BOY,
                         onClick = { babyGender = UserPreferencesManager.BABY_GENDER_BOY },
-                        label = { Text("👦 পুত্র সন্তান", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        label = { Text("👦 পুত্র সন্তান", style = AppText.labelSmallSemi) }
                     )
                     FilterChip(
                         selected = babyGender == UserPreferencesManager.BABY_GENDER_GIRL,
                         onClick = { babyGender = UserPreferencesManager.BABY_GENDER_GIRL },
-                        label = { Text("👧 কন্যা সন্তান", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        label = { Text("👧 কন্যা সন্তান", style = AppText.labelSmallSemi) }
                     )
                     FilterChip(
                         selected = babyGender == UserPreferencesManager.BABY_GENDER_UNSPECIFIED,
                         onClick = { babyGender = UserPreferencesManager.BABY_GENDER_UNSPECIFIED },
-                        label = { Text("👶 নির্দিষ্ট নয়", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                        label = { Text("👶 নির্দিষ্ট নয়", style = AppText.labelSmallSemi) }
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(deliveryDateMillis, deliveryType, babyGender) },
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("নিশ্চিত করুন 👶", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onSnooze,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("এখনও হয়নি (পরে মনে করিয়ে দিন)")
-            }
-        }
-    )
+    }
 }
 
 @Composable
@@ -2566,34 +2855,33 @@ private fun InstantHomeRemediesCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Text("🌿", fontSize = 20.sp)
+                Text("🌿", style = AppText.headlineMedium)
                 Column {
                     Text(
                         text = "তাৎক্ষণিক ঘরোয়া ও প্রাকৃতিক সমাধান",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
+                        style = AppText.labelSmall,
                         text = "আপনার নির্বাচিত উপসর্গের জন্য প্রাকৃতিক নিরাময় গাইড",
-                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -2602,14 +2890,14 @@ private fun InstantHomeRemediesCard(
             matchingRemedies.forEach { remedy ->
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2618,14 +2906,13 @@ private fun InstantHomeRemediesCard(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(remedy.emoji, fontSize = 18.sp)
+                                Text(remedy.emoji, style = AppText.titleLarge)
                                 Text(
                                     text = remedy.titleBn,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = AppText.bodyMediumBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -2647,26 +2934,24 @@ private fun InstantHomeRemediesCard(
                                 text = "• $itemText",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 18.sp
                             )
                         }
 
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(6.dp)
+                            shape = BadgeShape
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("⚠️", fontSize = 11.sp)
+                                Text("⚠️", style = AppText.labelSmall)
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = remedy.cautionBn,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
@@ -2691,34 +2976,33 @@ private fun HusbandsCornerCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.secondary.copy(alpha = 0.38f))
+        border = appBorder(MaterialTheme.colorScheme.secondary.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Text("🤝", fontSize = 20.sp)
+                Text("🤝", style = AppText.headlineMedium)
                 Column {
                     Text(
                         text = "জীবনসঙ্গীর সহযোগিতা (স্বামীর করণীয়)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
+                        style = AppText.labelSmall,
                         text = "সহানুভূতিশীল সান্নিধ্য ও প্রত্যক্ষ সহায়তা মা ও অনাগত শিশুর পরম শক্তি",
-                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -2727,22 +3011,21 @@ private fun HusbandsCornerCard(
             tips.forEach { tip ->
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant)
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
-                        Text(tip.emoji, fontSize = 22.sp)
+                        Text(tip.emoji, style = AppText.headlineLarge)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = tip.titleBn,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = AppText.bodyMediumBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(2.dp))
@@ -2750,14 +3033,12 @@ private fun HusbandsCornerCard(
                                 text = tip.detailBn,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 17.sp
                             )
                             if (tip.actionBn.isNotBlank()) {
                                 Spacer(Modifier.height(4.dp))
                                 Text(
+                                    style = AppText.labelSmallSemi,
                                     text = "👉 ${tip.actionBn}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -2793,50 +3074,49 @@ private fun SafetyAndRedFlagsCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFFF4F2)
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(Color(0xFFE57373).copy(alpha = 0.5f))
+        border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
-                Text("🚨", fontSize = 20.sp)
+                Text("🚨", style = AppText.headlineMedium)
                 Column {
                     Text(
                         text = "সতর্কতা ও জরুরি বিপদচিহ্ন",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFC62828)
+                        style = AppText.bodyMediumBold,
+                        color = MaterialTheme.colorScheme.error
                     )
                     Text(
+                        style = AppText.labelSmall,
                         text = "নিচের লক্ষণগুলো দেখা দিলে অবহেলা না করে দ্রুত চিকিৎসকের পরামর্শ নিন",
-                        fontSize = 11.sp,
-                        color = Color(0xFF757575)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             warnings.forEach { item ->
                 Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp),
-                    border = onePxBorder(Color(0xFFFFCDD2))
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2845,27 +3125,25 @@ private fun SafetyAndRedFlagsCard(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(item.emoji, fontSize = 18.sp)
+                                Text(item.emoji, style = AppText.titleLarge)
                                 Surface(
-                                    color = if (item.isRedFlag) Color(0xFFFFEBEE) else Color(0xFFFFF8E1),
-                                    shape = RoundedCornerShape(4.dp)
+                                    color = if (item.isRedFlag) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = BadgeShape
                                 ) {
                                     Text(
+                                        style = AppText.labelSmallBold,
                                         text = if (item.isRedFlag) "জরুরি বিপদচিহ্ন" else "বর্জনীয়",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (item.isRedFlag) Color(0xFFC62828) else Color(0xFFF57F17),
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        color = if (item.isRedFlag) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                                     )
                                 }
                                 Text(
                                     text = item.titleBn,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF212121)
+                                    style = AppText.bodyMediumBold,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(
@@ -2875,7 +3153,7 @@ private fun SafetyAndRedFlagsCard(
                                 Icon(
                                     Icons.Default.VolumeUp,
                                     contentDescription = "শুনুন",
-                                    tint = Color(0xFFC62828),
+                                    tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -2884,8 +3162,7 @@ private fun SafetyAndRedFlagsCard(
                         Text(
                             text = item.detailBn,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF424242),
-                            lineHeight = 17.sp
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -2904,25 +3181,24 @@ internal fun PregnancyPostsHeaderBar(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "📝 মাতৃত্ব ও প্রেগন্যান্সি পোস্ট (${HabitScheduleCalculator.toBengaliDigits(totalCount.toString())}টি)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = AppText.bodyMediumBold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
@@ -2938,12 +3214,12 @@ internal fun PregnancyPostsHeaderBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 FilledTonalIconButton(
                     onClick = onRefresh,
                     enabled = !isRefreshing,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     if (isRefreshing) {
                         CircularProgressIndicator(
@@ -2962,12 +3238,12 @@ internal fun PregnancyPostsHeaderBar(
                 if (isAdminMode) {
                     Button(
                         onClick = onOpenAdminPostDialog,
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        shape = ControlShape,
+                        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("পোস্ট", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("পোস্ট", style = AppText.bodySmallBold)
                     }
                 }
             }
@@ -3009,143 +3285,127 @@ fun PregnancyAdminPostDialog(
         PregnancyPlannerViewModel.CAT_PREGNANCY_ROOT to "🌸 সকল পর্যায়ে"
     )
 
-    Dialog(
+    AppDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            border = onePxBorder(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .fillMaxHeight(0.92f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp)
+        title = "🤰 প্রেগন্যান্সি পোস্ট যোগ করুন (অ্যাডমিন)",
+        icon = { Text("🤰", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(
+                onClick = {
+                    isSubmitting = true
+                    onSubmit(title, content, medicines, selectedStageTag, photoUrl, source, isPinned)
+                },
+                enabled = title.isNotBlank() && content.isNotBlank() && !isSubmitting
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🤰", fontSize = 22.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                "প্রেগন্যান্সি পোস্ট যোগ করুন (অ্যাডমিন)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                "শুধুমাত্র অ্যাডমিন • সরাসরি Firestore-এ পাবলিশ হবে",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    IconButton(onClick = onDismiss, enabled = !isSubmitting) {
-                        Icon(Icons.Default.Close, null)
-                    }
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text("আপলোড হচ্ছে...")
+                } else {
+                    Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text("প্রকাশ করুন")
                 }
+            }
+        },
+        dismissButton = {
+            SecondaryButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text("বাতিল")
+            }
+        }
+    ) {
+        Text(
+            "শুধুমাত্র অ্যাডমিন • সরাসরি Firestore-এ পাবলিশ হবে",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
 
-                Spacer(Modifier.height(10.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
                         Text(
                             "কোন পর্যায়ের জন্য পোস্টটি প্রযোজ্য?",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = AppText.bodySmallSemi
                         )
                         Spacer(Modifier.height(6.dp))
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             stageOptions.forEach { (tag, label) ->
                                 FilterChip(
                                     selected = selectedStageTag == tag,
                                     onClick = { selectedStageTag = tag },
-                                    label = { Text(label, fontSize = 12.sp) }
+                                    label = { Text(label, style = AppText.bodySmall) }
                                 )
                             }
                         }
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = title,
                             onValueChange = { title = it },
                             label = { Text("শিরোনাম *") },
                             placeholder = { Text("যেমন: গর্ভকালীন প্রথম ৩ মাসে খাবার ও সতর্কতা") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = content,
                             onValueChange = { content = it },
                             label = { Text("বিস্তারিত বিবরণ ও পরামর্শ *") },
                             placeholder = { Text("গর্ভবতী মা বা দম্পতির করণীয়, পুষ্টি ও সমাধান বিস্তারিত লিখুন...") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             minLines = 4,
                             maxLines = 9
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = medicines,
                             onValueChange = { medicines = it },
                             label = { Text("পুষ্টিকর খাবার / ভেষজ উপাদান (ঐচ্ছিক)") },
                             placeholder = { Text("কমা দিয়ে লিখুন, যেমন: খেজুর, দুধ, ডালিম, ফলিক অ্যাসিড") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = source,
                             onValueChange = { source = it },
                             label = { Text("📚 তথ্যসূত্র / সোর্স (ঐচ্ছিক)") },
                             placeholder = { Text("যেমন: স্ত্রীরোগ বিশেষজ্ঞ / বিশ্ব স্বাস্থ্য সংস্থা / কুরআন-হাদিস") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = photoUrl,
                             onValueChange = { photoUrl = it },
                             label = { Text("🖼️ কভার ফটো CDN লিংক (ঐচ্ছিক)") },
                             placeholder = { Text("https://example.com/pregnancy-care.jpg") },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         Card(
-                            shape = RoundedCornerShape(12.dp),
-                            border = onePxBorder(MaterialTheme.colorScheme.outlineVariant),
+                            shape = ButtonShape,
+                            border = appBorder(MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                             )
@@ -3153,12 +3413,12 @@ fun PregnancyAdminPostDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("📌 সবার উপরে পিন করে রাখুন", fontWeight = FontWeight.SemiBold)
+                                    Text("📌 সবার উপরে পিন করে রাখুন", style = AppText.titleLarge)
                                     Text(
                                         "পিন করলে প্রেগন্যান্সি মডিউলে সবার উপরে দেখাবে",
                                         style = MaterialTheme.typography.labelSmall,
@@ -3168,35 +3428,7 @@ fun PregnancyAdminPostDialog(
                                 Switch(checked = isPinned, onCheckedChange = { isPinned = it })
                             }
                         }
-                    }
-                }
 
-                Spacer(Modifier.height(10.dp))
-
-                Button(
-                    onClick = {
-                        isSubmitting = true
-                        onSubmit(title, content, medicines, selectedStageTag, photoUrl, source, isPinned)
-                    },
-                    enabled = title.isNotBlank() && content.isNotBlank() && !isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Firestore-এ আপলোড হচ্ছে...")
-                    } else {
-                        Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Firestore-এ প্রকাশ করুন", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
         }
     }
 }
@@ -3219,18 +3451,18 @@ private fun SymptomAdviceSectionCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("symptom_advice_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3239,8 +3471,7 @@ private fun SymptomAdviceSectionCard(
             ) {
                 Text(
                     text = "🩺 আজ আপনার শারীরিক অনুভূতি কেমন?",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = AppText.bodyMediumBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -3263,7 +3494,7 @@ private fun SymptomAdviceSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 PregnancyPlannerEngine.symptomOptions.forEach { sym ->
                     val isSelected = sym.id in selectedSymptoms
@@ -3272,9 +3503,8 @@ private fun SymptomAdviceSectionCard(
                         onClick = { onToggleSymptom(sym.id) },
                         label = {
                             Text(
-                                text = "${sym.emoji} ${sym.labelBn}",
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
+                                text = "${sym.emoji} ${sym.labelBn}"
                             )
                         }
                     )
@@ -3284,25 +3514,23 @@ private fun SymptomAdviceSectionCard(
             activeSymptomObjects.forEach { sym ->
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                    shape = ButtonShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        modifier = Modifier.padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
                             text = "${sym.emoji} ${sym.adviceTitleBn}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
+                            style = AppText.bodyMediumBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = sym.adviceDetailBn,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 18.sp
                         )
                     }
                 }
@@ -3319,200 +3547,349 @@ private fun SymptomAdviceSectionCard(
  * - Buttons to set মাসিকের তারিখ or ডেলিভারি তারিখ
  */
 @Composable
-private fun PregnancyCountdownHeroCard(
-    status: PregnancyTimelineStatus,
-    onPickStartDate: () -> Unit,
-    onPickEddDate: () -> Unit,
-    onConfirmDelivery: (() -> Unit)? = null
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = status.progressFraction,
-        animationSpec = tween(durationMillis = 500),
-        label = "pregnancy_progress_ring"
+private fun PregnancySectionTitle(text: String) {
+    Text(
+        text = text,
+        style = AppText.titleMediumBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = Spacing.xs)
     )
+}
 
-    val elapsedDaysBn = HabitScheduleCalculator.toBengaliDigits(status.elapsedDays.toString())
-    val remainingDaysBn = HabitScheduleCalculator.toBengaliDigits(status.remainingDays.toString())
-    val weekBn = HabitScheduleCalculator.toBengaliDigits(status.currentWeek.toString())
-    val extraDaysBn = HabitScheduleCalculator.toBengaliDigits(status.extraDaysInWeek.toString())
-    val percentBn = HabitScheduleCalculator.toBengaliDigits(status.progressPercent.toString())
+@Composable
+private fun TodayActionsSectionCard(
+    status: PregnancyTimelineStatus,
+    completedChecks: Set<String>,
+    onToggleCheck: (String) -> Unit
+) {
+    val actionItems = remember(status.trimester, completedChecks) {
+        PregnancyPlannerEngine.pregnancyDosAndDonts
+            .filter { it.category == "DO" && (it.trimester == 0 || it.trimester <= status.trimester) }
+            .filter { it.id !in completedChecks }
+            .take(4)
+    }
+    val deliveryReminderDue = status.remainingDays in 0..30 && !status.isFullTerm
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("pregnancy_countdown_hero_card"),
-        shape = RoundedCornerShape(18.dp),
+            .testTag("today_actions_card"),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f).solidOverSurface()
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            // Full-Term (37+ Weeks) Delivery Confirmation Prompt Banner
-            if (status.isFullTerm && onConfirmDelivery != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "🎉 পূর্ণ গর্ভকালীন মেয়াদ (৩৭+ সপ্তাহ)!",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "বাচ্চা কি পৃথিবীতে এসেছে?",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                        }
-                        Button(
-                            onClick = onConfirmDelivery,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text("হ্যাঁ, হয়েছে 👶", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+            Text(
+                text = "✅ আজকের করণীয়",
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            if (actionItems.isEmpty() && !deliveryReminderDue && !status.isFullTerm) {
+                Text(
+                    text = "আজকের সব করণীয় সম্পন্ন আছে। ✨",
+                    style = AppText.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = Spacing.sm)
+                )
+            } else {
+                if (status.isFullTerm) {
+                    TodayActionRow(
+                        emoji = "🎉",
+                        title = "পূর্ণ গর্ভকালীন মেয়াদ (৩৭+ সপ্তাহ) — প্রসবের প্রস্তুতি নিন",
+                        subtitle = "বাবু জন্ম নিলে হিরো কার্ড থেকে নিশ্চিত করুন।",
+                        onClick = null
+                    )
+                } else if (deliveryReminderDue) {
+                    TodayActionRow(
+                        emoji = "🎯",
+                        title = "সম্ভাব্য ডেলিভারি: ${status.eddDateFormattedBn}",
+                        subtitle = "${HabitScheduleCalculator.toBengaliDigits(status.remainingDays.toString())} দিন বাকি",
+                        onClick = null
+                    )
+                }
+                actionItems.forEach { item ->
+                    TodayActionRow(
+                        emoji = when (item.id) {
+                            "do_supplements" -> "💊"
+                            "do_hydration" -> "💧"
+                            "do_left_side_sleep" -> "😴"
+                            "do_quran_adhkar" -> "🤲"
+                            "do_protein_dates" -> "🍲"
+                            "do_kick_count" -> "👣"
+                            else -> "✅"
+                        },
+                        title = item.titleBn,
+                        subtitle = item.subtitleBn,
+                        onClick = { onToggleCheck(item.id) }
+                    )
                 }
             }
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Left: Progress Ring
-                Box(
-                    modifier = Modifier.size(74.dp),
-                    contentAlignment = Alignment.Center
+@Composable
+private fun TodayActionRow(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)?
+) {
+    val rowModifier = if (onClick != null) {
+        Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Row(
+        modifier = rowModifier.heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+            shape = CircleShape,
+            modifier = Modifier.size(40.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(emoji, style = AppText.bodyMedium)
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            Text(
+                text = title,
+                style = AppText.bodySmallBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = AppText.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = "সম্পন্ন করুন",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+private data class UpcomingDateRow(
+    val emoji: String,
+    val title: String,
+    val dateBn: String,
+    val noteBn: String
+)
+
+@Composable
+private fun UpcomingDatesSectionCard(status: PregnancyTimelineStatus) {
+    val upcoming = remember(status.startMillis, status.eddMillis, status.trimester, status.remainingDays) {
+        val today = HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis())
+        val rows = mutableListOf<UpcomingDateRow>()
+        rows.add(
+            UpcomingDateRow(
+                emoji = "🎯",
+                title = "সম্ভাব্য ডেলিভারি তারিখ (EDD)",
+                dateBn = status.eddDateFormattedBn,
+                noteBn = if (status.remainingDays > 0) {
+                    "${HabitScheduleCalculator.toBengaliDigits(status.remainingDays.toString())} দিন বাকি"
+                } else {
+                    "মেয়াদ অতিক্রম করেছে"
+                }
+            )
+        )
+        val fullTermDate = HabitDateAndReportEngine.addDays(status.startMillis, 253)
+        if (fullTermDate > today) {
+            rows.add(
+                UpcomingDateRow(
+                    emoji = "🗓️",
+                    title = "৩৭ সপ্তাহ • পূর্ণ মেয়াদ শুরু",
+                    dateBn = HabitDateAndReportEngine.formatFullDateBn(fullTermDate),
+                    noteBn = "প্রসবের প্রস্তুতি"
+                )
+            )
+        }
+        if (status.trimester < 2) {
+            val secondTrimesterDate = HabitDateAndReportEngine.addDays(status.startMillis, 85)
+            if (secondTrimesterDate > today) {
+                rows.add(
+                    UpcomingDateRow(
+                        emoji = "🌱",
+                        title = "২য় ত্রৈমাসিক শুরু",
+                        dateBn = HabitDateAndReportEngine.formatFullDateBn(secondTrimesterDate),
+                        noteBn = "১৩তম সপ্তাহ"
+                    )
+                )
+            }
+        }
+        if (status.trimester < 3) {
+            val thirdTrimesterDate = HabitDateAndReportEngine.addDays(status.startMillis, 190)
+            if (thirdTrimesterDate > today) {
+                rows.add(
+                    UpcomingDateRow(
+                        emoji = "🤰",
+                        title = "৩য় ত্রৈমাসিক শুরু",
+                        dateBn = HabitDateAndReportEngine.formatFullDateBn(thirdTrimesterDate),
+                        noteBn = "২৮তম সপ্তাহ"
+                    )
+                )
+            }
+        }
+        rows
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("upcoming_dates_card"),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            Text(
+                text = "📅 আসন্ন তারিখসমূহ",
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            upcoming.forEachIndexed { index, row ->
+                if (index > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    CircularProgressIndicator(
-                        progress = { 1f },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        strokeWidth = 6.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    CircularProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary,
-                        strokeWidth = 6.dp,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(row.emoji, style = AppText.bodyMedium)
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$percentBn%",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            text = row.title,
+                            style = AppText.bodySmallBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "$weekBn/৪০ সপ্তাহ",
-                            fontSize = 9.sp,
+                            text = row.noteBn,
+                            style = AppText.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-
-                // Right: Elapsed Days, Current Week & Remaining Days
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = status.trimesterLabelBn,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                        Text(
-                            text = "$remainingDaysBn দিন বাকি",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2E7D32)
-                        )
-                    }
-
                     Text(
-                        text = "আজ $elapsedDaysBn দিন হলো ($weekBn সপ্তাহ $extraDaysBn দিন)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Text(
-                        text = "🎯 সম্ভাব্য ডেলিভারি: ${status.eddDateFormattedBn}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = row.dateBn,
+                        style = AppText.bodySmallSemi,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
+        }
+    }
+}
 
-            // Date Picker Action Row (1-2 word Bengali buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onPickStartDate,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pick_conception_date_button"),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = "মাসিকের তারিখ",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+@Composable
+private fun PregnancyToolsSection(
+    onOpenChecklist: () -> Unit,
+    onOpenDuas: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenPosts: () -> Unit,
+    onPickStartDate: () -> Unit,
+    onPickEddDate: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_tools_grid"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Text(
+            text = "🧰 টুলস",
+            style = AppText.titleMediumBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            PregnancyToolTile("✓", "করণীয়", "tool_checklist", Modifier.weight(1f), onOpenChecklist)
+            PregnancyToolTile("🤲", "দোয়া", "tool_duas", Modifier.weight(1f), onOpenDuas)
+            PregnancyToolTile("🔔", "রিমাইন্ডার", "tool_reminders", Modifier.weight(1f), onOpenReminders)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            PregnancyToolTile("📝", "পোস্ট", "tool_posts", Modifier.weight(1f), onOpenPosts)
+            PregnancyToolTile("🩸", "মাসিকের তারিখ", "tool_period_date", Modifier.weight(1f), onPickStartDate)
+            PregnancyToolTile("🎯", "ডেলিভারি তারিখ", "tool_edd_date", Modifier.weight(1f), onPickEddDate)
+        }
+    }
+}
 
-                Button(
-                    onClick = onPickEddDate,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("pick_edd_date_button"),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
-                ) {
-                    Text(
-                        text = "ডেলিভারি তারিখ",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+@Composable
+private fun PregnancyToolTile(
+    emoji: String,
+    label: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .heightIn(min = 88.dp)
+            .testTag(tag)
+            .clickable { onClick() },
+        shape = CompactCardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(emoji, style = AppText.headlineMedium)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = AppText.labelSmallSemi,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -3542,59 +3919,55 @@ private fun WeeklyBabyGrowthSectionCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("weekly_baby_growth_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            // Header with pure icon prev/next week buttons
+            // Header with 48dp prev/next week buttons and TTS button
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { onSelectWeek(selectedWeek - 1) },
-                        enabled = selectedWeek > 1,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "আগের সপ্তাহ")
-                    }
-                    Text(
-                        text = "👶 সপ্তাহ ${HabitScheduleCalculator.toBengaliDigits(selectedWeek.toString())}-এ শিশুর বৃদ্ধি",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    IconButton(
-                        onClick = { onSelectWeek(selectedWeek + 1) },
-                        enabled = selectedWeek < 40,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "পরের সপ্তাহ")
-                    }
+                IconButton(
+                    onClick = { onSelectWeek(selectedWeek - 1) },
+                    enabled = selectedWeek > 1,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.ChevronLeft, contentDescription = "আগের সপ্তাহ")
                 }
-
-                // Pure Icon Button for TTS Voice
+                Text(
+                    text = "👶 সপ্তাহ ${HabitScheduleCalculator.toBengaliDigits(selectedWeek.toString())}-এ শিশুর বৃদ্ধি",
+                    style = AppText.bodyMediumBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = { onSelectWeek(selectedWeek + 1) },
+                    enabled = selectedWeek < 40,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "পরের সপ্তাহ")
+                }
                 FilledTonalIconButton(
                     onClick = {
                         onSpeakGrowth("${growth.milestoneTitleBn}। ${growth.developmentDetailBn} ${growth.spiritualReflectionBn}")
                     },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
                         contentDescription = "শুনুন",
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -3602,7 +3975,7 @@ private fun WeeklyBabyGrowthSectionCard(
             // Horizontal Scrollable Week Selector (1..40)
             LazyRow(
                 state = weekListState,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items((1..40).toList(), key = { it }) { weekNum ->
@@ -3614,23 +3987,22 @@ private fun WeeklyBabyGrowthSectionCard(
                             isCurrent -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                             else -> MaterialTheme.colorScheme.surface
                         },
-                        shape = RoundedCornerShape(10.dp),
-                        border = onePxBorder(
+                        shape = ControlShape,
+                        border = appBorder(
                             if (isSelected || isCurrent) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         ),
                         modifier = Modifier.clickable { onSelectWeek(weekNum) }
                     ) {
                         Text(
+                            style = AppText.bodySmallBold,
                             text = HabitScheduleCalculator.toBengaliDigits(weekNum.toString()),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
                             color = when {
                                 isSelected -> MaterialTheme.colorScheme.onPrimary
                                 isCurrent -> MaterialTheme.colorScheme.primary
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         )
                     }
                 }
@@ -3639,38 +4011,36 @@ private fun WeeklyBabyGrowthSectionCard(
             // Baby Size, Weight & Length Row
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(14.dp),
-                border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
+                        .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CompactCardShape,
                         modifier = Modifier.size(52.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(growth.emoji, fontSize = 26.sp)
+                            Text(growth.emoji, style = AppText.displayMedium)
                         }
                     }
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "আকার: ${growth.sizeComparisonBn}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = AppText.bodyMediumBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = growth.milestoneTitleBn,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = AppText.bodySmallSemi,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(2.dp))
@@ -3687,21 +4057,19 @@ private fun WeeklyBabyGrowthSectionCard(
                 text = growth.developmentDetailBn,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 19.sp
             )
 
             Surface(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                shape = RoundedCornerShape(10.dp),
-                border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                shape = ControlShape,
+                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "✨ ${growth.spiritualReflectionBn}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 17.sp,
-                    modifier = Modifier.padding(10.dp)
+                    modifier = Modifier.padding(Spacing.md)
                 )
             }
         }
@@ -3722,18 +4090,18 @@ internal fun PregnancyQuoteCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("pregnancy_quote_card"),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3742,22 +4110,21 @@ internal fun PregnancyQuoteCard(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(50)
+                    shape = PillShape
                 ) {
                     Text(
+                        style = AppText.labelSmallBold,
                         text = "💖 ${quote.tagBn}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     )
                 }
 
                 // Pure Icon Buttons (Zero text next to common icons)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     FilledTonalIconButton(
                         onClick = onSpeakQuote,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(48.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = if (isSpeaking) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                             contentColor = if (isSpeaking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -3771,7 +4138,7 @@ internal fun PregnancyQuoteCard(
                     }
                     FilledTonalIconButton(
                         onClick = onNextQuote,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.Refresh,
@@ -3784,10 +4151,8 @@ internal fun PregnancyQuoteCard(
 
             Text(
                 text = quote.quoteBn,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 20.sp
+                style = AppText.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
@@ -3808,8 +4173,8 @@ internal fun PregnancyChecklistRowCard(
     onToggle: () -> Unit
 ) {
     val accentColor = when {
-        isDontItem -> Color(0xFFC62828)
-        isChecked -> Color(0xFF2E7D32)
+        isDontItem -> MaterialTheme.appColors.danger
+        isChecked -> MaterialTheme.appColors.success
         else -> MaterialTheme.colorScheme.primary
     }
 
@@ -3817,19 +4182,19 @@ internal fun PregnancyChecklistRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onToggle() },
-        shape = RoundedCornerShape(14.dp),
+        shape = CompactCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(accentColor.copy(alpha = if (isChecked) 0.55f else 0.35f))
+        border = appBorder(accentColor.copy(alpha = if (isChecked) 0.55f else 0.35f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = Spacing.md, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Checkbox(
                 checked = isChecked,
@@ -3840,24 +4205,22 @@ internal fun PregnancyChecklistRowCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Surface(
                         color = accentColor.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50)
+                        shape = PillShape
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = if (isDontItem) "বর্জনীয়" else "করণীয়",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
                             color = accentColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         )
                     }
                     Text(
                         text = item.titleBn,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -3866,7 +4229,6 @@ internal fun PregnancyChecklistRowCard(
                     text = item.subtitleBn,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp
                 )
             }
         }
@@ -3880,18 +4242,18 @@ internal fun IslamicPregnancyAmalCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3901,21 +4263,19 @@ internal fun IslamicPregnancyAmalCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50)
+                        shape = PillShape
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = amal.stageBadgeBn,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = amal.titleBn,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -3923,7 +4283,7 @@ internal fun IslamicPregnancyAmalCard(
                 // Pure Icon Button for Voice
                 FilledTonalIconButton(
                     onClick = onSpeakClick,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
@@ -3935,31 +4295,27 @@ internal fun IslamicPregnancyAmalCard(
 
             ArabicStandaloneBlock(
                 arabicText = amal.arabicText,
-                fontSize = 20.sp,
+                fontSize = AppText.headlineMedium.fontSize,
                 textColor = MaterialTheme.colorScheme.primary,
                 backgroundColor = MaterialTheme.colorScheme.surface
             )
 
             Text(
                 text = "উচ্চারণ: ${amal.pronunciationBn}",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = 18.sp
+                style = AppText.bodySmallSemi,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
                 text = "অর্থ: ${amal.meaningBn}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 18.sp
             )
 
             Text(
                 text = "📖 ${amal.referenceBn} • ${amal.benefitBn}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
-                lineHeight = 16.sp
             )
         }
     }
@@ -3975,93 +4331,74 @@ fun ActivityReportDialog(
     onOpenHaizReport: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("📊", fontSize = 22.sp)
-                Text(
-                    text = "অ্যাক্টিভিটি হিস্ট্রি ও রিপোর্ট",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "আপনার সকল অ্যাক্টিভিটি, চেকলিস্ট ও রিমাইন্ডার স্বয়ংক্রিয়ভাবে লোকাল মেমোরিতে সংরক্ষিত রয়েছে।",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                ActivityStatRow(
-                    emoji = "✅",
-                    label = "সম্পন্ন চেকলিস্ট ও আমল",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(completedChecksCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "🔔",
-                    label = "সক্রিয় স্বাস্থ্য অ্যালার্ম",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(activeHabitsCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "🩺",
-                    label = "লগকৃত শারীরিক উপসর্গ",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(symptomsCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "📅",
-                    label = "বর্তমান পর্যায়",
-                    value = stageLabel
-                )
-
-                if (isFemaleUser && onOpenHaizReport != null) {
-                    Button(
-                        onClick = onOpenHaizReport,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("activity_dialog_open_haiz_report"),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
-                    ) {
-                        Text(
-                            text = "🩸 মেয়েদের হায়েজ / মাসিক রিপোর্ট (মাস অনুযায়ী)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "🔒 আপনার সকল স্বাস্থ্য ডাটা এই ডিভাইসেই এনক্রিপ্টেড ও সম্পূর্ণ নিরাপদ থাকে।",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            }
-        },
+        title = "📊 অ্যাক্টিভিটি হিস্ট্রি ও রিপোর্ট",
+        icon = { Text("📊", style = AppText.headlineLarge) },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("ঠিক আছে", fontWeight = FontWeight.Bold)
+            SecondaryButton(onClick = onDismiss) {
+                Text("ঠিক আছে")
             }
         }
-    )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Text(
+                text = "আপনার সকল অ্যাক্টিভিটি, চেকলিস্ট ও রিমাইন্ডার স্বয়ংক্রিয়ভাবে লোকাল মেমোরিতে সংরক্ষিত রয়েছে।",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            ActivityStatRow(
+                emoji = "✅",
+                label = "সম্পন্ন চেকলিস্ট ও আমল",
+                value = "${HabitScheduleCalculator.toBengaliDigits(completedChecksCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "🔔",
+                label = "সক্রিয় স্বাস্থ্য অ্যালার্ম",
+                value = "${HabitScheduleCalculator.toBengaliDigits(activeHabitsCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "🩺",
+                label = "লগকৃত শারীরিক উপসর্গ",
+                value = "${HabitScheduleCalculator.toBengaliDigits(symptomsCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "📅",
+                label = "বর্তমান পর্যায়",
+                value = stageLabel
+            )
+
+            if (isFemaleUser && onOpenHaizReport != null) {
+                PrimaryButton(
+                    onClick = onOpenHaizReport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("activity_dialog_open_haiz_report")
+                ) {
+                    Text("🩸 মেয়েদের হায়েজ / মাসিক রিপোর্ট (মাস অনুযায়ী)")
+                }
+            }
+
+            Surface(
+                shape = ControlShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "🔒 আপনার সকল স্বাস্থ্য ডাটা এই ডিভাইসেই এনক্রিপ্টেড ও সম্পূর্ণ নিরাপদ থাকে।",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(Spacing.md)
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -4073,9 +4410,9 @@ private fun ActivityStatRow(emoji: String, label: String, value: String) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
-            Text(emoji, fontSize = 16.sp)
+            Text(emoji, style = AppText.bodyLarge)
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
@@ -4084,8 +4421,7 @@ private fun ActivityStatRow(emoji: String, label: String, value: String) {
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
+            style = AppText.bodyMediumBold,
             color = MaterialTheme.colorScheme.primary
         )
     }
@@ -4106,12 +4442,12 @@ internal fun PregnancyReminderPresetCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onToggle() },
-        shape = RoundedCornerShape(14.dp),
+        shape = CompactCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(
+        border = appBorder(
             if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
@@ -4119,7 +4455,7 @@ internal fun PregnancyReminderPresetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -4129,32 +4465,29 @@ internal fun PregnancyReminderPresetCard(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(preset.emoji, fontSize = 19.sp)
+                        Text(preset.emoji, style = AppText.titleLarge)
                     }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = preset.titleBn,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = AppText.bodyMediumBold
                     )
                     Spacer(Modifier.height(3.dp))
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = BadgeShape,
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                         modifier = Modifier.clickable { onEditTime?.invoke() }
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AccessTime,
@@ -4164,9 +4497,8 @@ internal fun PregnancyReminderPresetCard(
                             )
                             Text(
                                 text = "$timeBn • পরিবর্তন",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                style = AppText.labelSmallBold,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }

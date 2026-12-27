@@ -12,14 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.health.knowledge.ui.theme.SolaimanLipi
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 
 /**
  * Intelligent detector and formatter for Arabic and Bengali multilingual typography.
@@ -82,9 +81,9 @@ fun ArabicStandaloneBlock(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = com.health.knowledge.ui.theme.cardShape(),
         color = backgroundColor,
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier
@@ -97,7 +96,7 @@ fun ArabicStandaloneBlock(
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = fontSize,
                 lineHeight = (fontSize.value * 1.6f).sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
                 fontFamily = FontFamily.Serif,
                 color = textColor,
                 textAlign = TextAlign.Center,

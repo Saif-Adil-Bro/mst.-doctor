@@ -160,6 +160,21 @@ class HomeViewModel @Inject constructor(
         regular + tibbe
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    // Home search results from Tibbe Nabawi items only (separate section)
+    val tibbeSearchResults: StateFlow<List<Article>> = combine(
+        allTibbeDomainArticles,
+        _searchQuery.debounce(200)
+    ) { list, query ->
+        val q = query.trim()
+        if (q.isBlank()) emptyList()
+        else list.filter { art ->
+            art.title.contains(q, ignoreCase = true) ||
+                art.content.contains(q, ignoreCase = true) ||
+                art.medicines.any { it.contains(q, ignoreCase = true) } ||
+                art.categories.any { it.contains(q, ignoreCase = true) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
     // Keep articles warm with SharingStarted.Lazily + apply Sort Order (Default: Newest First)
     val articles: StateFlow<List<Article>> = combine(
         _searchQuery.debounce(200),
@@ -504,14 +519,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // Pull-to-refresh cloud sync
-    fun refreshFromCloud(onDone: (Int) -> Unit = {}) {
+    // Pull-to-refresh cloud sync (reports success/failure truthfully)
+    fun refreshFromCloud(onDone: (Int, Boolean) -> Unit = { _, _ -> }) {
         if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
-            val count = repository.syncFromCloudNow()
+            val result = repository.syncFromCloudNow()
             _isRefreshing.value = false
-            onDone(count)
+            onDone(result.getOrDefault(0), result.isSuccess)
         }
     }
 
