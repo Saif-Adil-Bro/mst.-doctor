@@ -683,7 +683,7 @@ fun HabitEditorDialog(
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = "বন্ধ")
                     }
@@ -1255,7 +1255,7 @@ fun HabitEditorDialog(
                         OutlinedIconButton(
                             onClick = { currentStep -= 1 },
                             shape = ButtonShape,
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -1302,7 +1302,7 @@ fun HabitEditorDialog(
                             FilledIconButton(
                                 onClick = { currentStep += 1 },
                                 shape = ButtonShape,
-                                modifier = Modifier.size(42.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowForward,

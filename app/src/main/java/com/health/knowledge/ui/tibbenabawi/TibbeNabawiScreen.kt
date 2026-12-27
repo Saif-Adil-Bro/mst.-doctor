@@ -706,7 +706,7 @@ private fun TibbeNabawiCompactCard(
             ) {
                 IconButton(
                     onClick = onToggleBookmark,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = if (post.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,

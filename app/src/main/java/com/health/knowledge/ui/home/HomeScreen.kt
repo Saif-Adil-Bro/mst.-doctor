@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -56,6 +58,8 @@ import com.health.knowledge.domain.model.Article
 import com.health.knowledge.ui.detail.VerificationConsentDialog
 import com.health.knowledge.ui.habit.HomeHabitQuickMenuCard
 import com.health.knowledge.ui.home.components.*
+import com.health.knowledge.habit.HabitDateAndReportEngine
+import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.ui.components.AppTopBar
 import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.theme.appBorder
@@ -83,6 +87,7 @@ import com.health.knowledge.ui.components.StatusBadge
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 val categories = listOf(
     "চোখ" to "👁️",
@@ -148,6 +153,29 @@ fun HomeScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    var isOnline by remember { mutableStateOf(isNetworkAvailable(connectivityManager)) }
+    DisposableEffect(connectivityManager) {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                isOnline = true
+            }
+            override fun onLost(network: android.net.Network) {
+                isOnline = isNetworkAvailable(connectivityManager)
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        onDispose { connectivityManager.unregisterNetworkCallback(callback) }
+    }
+    val syncPrefs = remember { context.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE) }
+    var lastSyncMillis by remember { mutableLongStateOf(syncPrefs.getLong("last_sync_timestamp", 0L)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            lastSyncMillis = syncPrefs.getLong("last_sync_timestamp", 0L)
+            delay(30000L)
+        }
+    }
     val herbalListState = rememberLazyListState()
     var showUserPostDialog by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
@@ -566,6 +594,29 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = Spacing.huge)
                             ) {
+                                if (!isOnline) {
+                                    item(key = "offline_sync_status") {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
+                                            shape = PillShape,
+                                            border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                        ) {
+                                            Text(
+                                                text = if (lastSyncMillis > 0L) {
+                                                    "অফলাইন — শেষ সিঙ্ক: ${HabitDateAndReportEngine.formatShortDateBn(lastSyncMillis)} • ${HabitScheduleCalculator.formatMillisToBengaliTime(lastSyncMillis)}"
+                                                } else {
+                                                    "অফলাইন — এখনো কোনো সিঙ্ক হয়নি"
+                                                },
+                                                style = AppText.labelSmallBold,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                                            )
+                                        }
+                                    }
+                                }
                                 if (searchQuery.isBlank()) {
                                     // Category chips for selective filtering (moved to top so articles appear sooner)
                                     item(key = "category_chips", contentType = "header_chips") {
@@ -1012,7 +1063,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -1075,7 +1126,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -1144,7 +1195,7 @@ fun AdminPasswordDialog(
                                 IconButton(onClick = { showPassword = !showPassword }) {
                                     Icon(
                                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = null
+                                        contentDescription = if (showPassword) "পাসওয়ার্ড লুকান" else "পাসওয়ার্ড দেখান"
                                     )
                                 }
                             },
@@ -1516,7 +1567,7 @@ fun ArticleCard(
                         if (isAdminMode) {
                             IconButton(
                                 onClick = onPinToggle,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.PushPin,
@@ -1527,7 +1578,7 @@ fun ArticleCard(
                             }
                             IconButton(
                                 onClick = onDeleteClick,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.DeleteOutline,
@@ -1539,7 +1590,7 @@ fun ArticleCard(
                         }
                         IconButton(
                             onClick = onBookmarkToggle,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 if (article.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -2129,4 +2180,11 @@ fun HomeTibbeNabawiBanner(
             }
         }
     }
+}
+
+
+private fun isNetworkAvailable(connectivityManager: ConnectivityManager): Boolean {
+    val network = connectivityManager.activeNetwork ?: return false
+    val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }

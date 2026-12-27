@@ -330,7 +330,7 @@ fun ModernHomeSearchBar(
             ) {
                 IconButton(
                     onClick = onClear,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Clear,
@@ -353,7 +353,7 @@ fun ModernHomeSearchBar(
             // Filter button
             IconButton(
                 onClick = onFilterClick,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Tune,

@@ -1701,7 +1701,7 @@ fun MaleHealthTipCard(
                 // Pure Icon Button for Voice
                 FilledTonalIconButton(
                     onClick = onSpeakClick,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
