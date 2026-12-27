@@ -46,6 +46,8 @@ import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +70,7 @@ fun AdminScreen(
     }
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showHeaderMenu by remember { mutableStateOf(false) }
     var editingArticle by remember { mutableStateOf<Article?>(null) }
     var deletingArticle by remember { mutableStateOf<Article?>(null) }
 
@@ -160,19 +163,38 @@ fun AdminScreen(
                     onBack = onBack,
                     style = AppTopBarStyle.Primary,
                     actions = {
-                        IconButton(
-                            onClick = {
-                                viewModel.lockAdminMode()
-                                onBack()
+                        Box {
+                            IconButton(onClick = { showHeaderMenu = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "আরও অপশন")
                             }
-                        ) {
-                            Icon(Icons.Default.Lock, contentDescription = "লক অ্যাডমিন")
+                            DropdownMenu(
+                                expanded = showHeaderMenu,
+                                onDismissRequest = { showHeaderMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("🔑 সেটিংস ও ব্যাকআপ", style = AppText.bodyMedium) },
+                                    leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                    onClick = {
+                                        showHeaderMenu = false
+                                        selectedTab = 3
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("🔒 অ্যাডমিন মোড লক করুন", style = AppText.bodyMedium) },
+                                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                                    onClick = {
+                                        showHeaderMenu = false
+                                        viewModel.lockAdminMode()
+                                        onBack()
+                                    }
+                                )
+                            }
                         }
                     }
                 )
 
                 ScrollableTabRow(
-                    selectedTabIndex = selectedTab,
+                    selectedTabIndex = selectedTab.coerceIn(0, 2),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     edgePadding = 8.dp
@@ -192,11 +214,31 @@ fun AdminScreen(
                         onClick = { selectedTab = 2 },
                         text = { Text("📊 অ্যানালিটিক্স") }
                     )
-                    Tab(
-                        selected = selectedTab == 3,
-                        onClick = { selectedTab = 3 },
-                        text = { Text("🔑 সেটিংস ও ব্যাকআপ") }
-                    )
+                }
+
+                if (selectedTab == 3) {
+                    Surface(color = MaterialTheme.colorScheme.primary) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "🔑 সেটিংস ও ব্যাকআপ",
+                                style = AppText.bodySmallBold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            TextButton(onClick = { selectedTab = 0 }) {
+                                Text(
+                                    text = "পোস্টে ফিরুন",
+                                    style = AppText.labelSmallBold,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -587,6 +629,36 @@ private fun ManagePostsTab(
             contentPadding = PaddingValues(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
+            if (articles.isEmpty()) {
+                item(key = "manage_empty_state") {
+                    EmptyState(
+                        emoji = "📋",
+                        title = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            "এই ফিল্টারে কোনো পোস্ট পাওয়া যায়নি"
+                        } else {
+                            "এখনো কোনো পোস্ট নেই"
+                        },
+                        message = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            "অন্য শব্দ বা ফিল্টার বেছে দেখুন"
+                        } else {
+                            "নতুন পোস্ট যোগ করলে এখানে ম্যানেজ করা যাবে"
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        action = if (searchQuery.isNotBlank() || selectedFilter != "all") {
+                            {
+                                PrimaryButton(
+                                    onClick = {
+                                        onQueryChange("")
+                                        onFilterChange("all")
+                                    }
+                                ) {
+                                    Text("ফিল্টার রিসেট করুন")
+                                }
+                            }
+                        } else null
+                    )
+                }
+            } else {
             items(articles, key = { it.id }) { article ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -748,12 +820,29 @@ private fun ManagePostsTab(
                     }
                 }
             }
+            }
         }
     }
 }
 
 @Composable
 private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
+    val hasAnyData = analytics.totalActivePosts > 0 || analytics.draftCount > 0 || analytics.pendingReviewCount > 0
+    if (!hasAnyData) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Spacing.lg),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyState(
+                emoji = "📊",
+                title = "এখনো কোনো অ্যানালিটিক্স ডেটা নেই",
+                message = "পোস্ট যোগ, পাবলিশ বা অনুমোদন করলে পরিসংখ্যান এখানে দেখা যাবে।"
+            )
+        }
+        return
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -830,6 +919,14 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
                         "🏷️ বিভাগ অনুযায়ী পোস্টের বণ্টন",
                         style = AppText.titleMediumBold
                     )
+                    if (analytics.categoryDistribution.isEmpty()) {
+                        EmptyState(
+                            emoji = "🏷️",
+                            title = "কোনো বিভাগের ডেটা নেই",
+                            message = "পোস্টে বিভাগ যোগ করলে এখানে বণ্টন দেখা যাবে।",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     val maxCatCount = (analytics.categoryDistribution.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
                     analytics.categoryDistribution.forEach { (cat, count) ->
                         val fraction = (count.toFloat() / maxCatCount.toFloat()).coerceIn(0.05f, 1f)
@@ -880,6 +977,14 @@ private fun AdminAnalyticsTab(analytics: AdminAnalyticsState) {
                         "🔥 সর্বোচ্চ রিঅ্যাকশন পাওয়া পোস্টসমূহ",
                         style = AppText.titleMediumBold
                     )
+                    if (analytics.topReactedPosts.isEmpty()) {
+                        EmptyState(
+                            emoji = "📊",
+                            title = "এখনো কোনো পোস্টের রিঅ্যাকশন নেই",
+                            message = "পোস্টে রিঅ্যাকশন এলে এখানে তালিকা দেখা যাবে।",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     analytics.topReactedPosts.forEachIndexed { index, art ->
                         Surface(
                             shape = ControlShape,
