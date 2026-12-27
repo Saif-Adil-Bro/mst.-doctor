@@ -68,6 +68,7 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.RemoteImage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -329,18 +330,13 @@ fun DetailScreen(
                                     .clickable { showFullscreenPhoto = true }
                             ) {
                                 Box {
-                                    AsyncImage(
-                                        model = remember(art.photoPath) {
-                                            ImageRequest.Builder(context)
-                                                .data(art.photoPath)
-                                                .crossfade(true)
-                                                .build()
-                                        },
+                                    RemoteImage(
+                                        url = art.photoPath,
                                         contentDescription = art.title,
-                                        contentScale = ContentScale.FillWidth,
+                                        contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .wrapContentHeight()
+                                            .height(200.dp)
                                     )
                                     Surface(
                                         color = Color.Black.copy(alpha = 0.55f),
@@ -861,17 +857,14 @@ fun DetailScreen(
                                             verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                                         ) {
                                             if (relHasImage) {
-                                                AsyncImage(
-                                                    model = ImageRequest.Builder(context)
-                                                        .data(rel.photoPath)
-                                                        .crossfade(true)
-                                                        .build(),
+                                                RemoteImage(
+                                                    url = rel.photoPath,
                                                     contentDescription = rel.title,
                                                     contentScale = ContentScale.Crop,
+                                                    shape = ControlShape,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .height(110.dp)
-                                                        .clip(ControlShape)
                                                 )
                                             }
                                             Text(
@@ -1280,17 +1273,13 @@ fun FullscreenPhotoViewerDialog(
                 },
             contentAlignment = Alignment.Center
         ) {
-            AsyncImage(
-                model = remember(photoUrl) {
-                    ImageRequest.Builder(context)
-                        .data(photoUrl)
-                        .crossfade(true)
-                        .build()
-                },
+            RemoteImage(
+                url = photoUrl,
                 contentDescription = title,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight()
                     .graphicsLayer(
                         scaleX = scale,
                         scaleY = scale,
