@@ -61,6 +61,9 @@ import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.AppBorderWidth
 import com.health.knowledge.ui.theme.Radius
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
 
 
 @Composable
@@ -141,148 +144,66 @@ fun HaizMonthlyReportDialog(
         )
     }
 
-    Dialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .padding(horizontal = Spacing.md, vertical = Spacing.md)
-                .testTag("haiz_monthly_report_dialog"),
-            shape = DialogShape,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Top Header Bar
-                Surface(
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.md, vertical = Spacing.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("🩸", style = AppText.headlineMedium)
-                            Column {
-                                Text(
-                                    style = AppText.bodyMediumBold,
-                                    text = "মেয়েদের হায়েজ ও মাসিক রিপোর্ট",
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                )
-                                Text(
-                                    style = AppText.labelSmall,
-                                    text = "মাস ও বছর অনুযায়ী বিস্তারিত হিসাব",
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                                )
-                            }
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                        ) {
-                            FilledTonalButton(
-                                onClick = {
-                                    editingEntryTarget = monthlyReport.activeEntry
-                                    showEntryEditorDialog = true
-                                },
-                                shape = ControlShape,
-                                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = if (monthlyReport.activeEntry != null) Icons.Default.Edit else Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    style = AppText.labelSmallBold,
-                                    text = if (monthlyReport.activeEntry != null) "এডিট" else "তথ্য লগ"
-                                )
-                            }
-
-                            IconButton(
-                                onClick = onDismiss,
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .testTag("haiz_report_close_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "বন্ধ করুন",
-                                    tint = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                        }
-                    }
+        title = "🩸 মেয়েদের হায়েজ ও মাসিক রিপোর্ট",
+        icon = { Text("🩸", style = AppText.headlineMedium) },
+        modifier = Modifier.testTag("haiz_monthly_report_dialog"),
+        confirmButton = {
+            SecondaryButton(onClick = onDismiss) {
+                Text("বন্ধ করুন")
+            }
+        },
+        dismissButton = {
+            PrimaryButton(
+                onClick = {
+                    editingEntryTarget = monthlyReport.activeEntry
+                    showEntryEditorDialog = true
                 }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    // 1. Year Switcher + 12-Month Selector Strip
-                    item(key = "haiz_year_month_selector") {
-                        HaizYearAndMonthSelectorCard(
-                            selectedYear = selectedYear,
-                            selectedMonthZeroBased = selectedMonthZeroBased,
-                            currentYear = currentYear,
-                            currentMonthZeroBased = currentMonth,
-                            yearlyTrend = yearlyTrend,
-                            monthListState = monthListState,
-                            onStepYear = onStepYear,
-                            onSelectMonth = onSelectMonth
-                        )
-                    }
-
-                    // 2. Selected Month Summary KPI Card
-                    item(key = "haiz_month_summary") {
-                        HaizMonthSummaryCard(
-                            report = monthlyReport,
-                            onEditOrLogClick = {
-                                editingEntryTarget = monthlyReport.activeEntry
-                                showEntryEditorDialog = true
-                            }
-                        )
-                    }
-
-                    // 3. Visual Calendar Grid + Selected Day Inspector
-                    item(key = "haiz_month_calendar") {
-                        HaizMonthCalendarCard(
-                            report = monthlyReport,
-                            selectedDayCell = selectedDayCell,
-                            onSelectDay = { selectedDayCell = it }
-                        )
-                    }
-
-                    // 4. Multi-Month Yearly Overview Bar Chart
-                    item(key = "haiz_yearly_trend") {
-                        HaizYearlyComparisonCard(
-                            selectedYear = selectedYear,
-                            selectedMonthZeroBased = selectedMonthZeroBased,
-                            bars = yearlyTrend,
-                            onSelectMonth = { m -> onSelectMonth(selectedYear, m) }
-                        )
-                    }
-                }
+            ) {
+                Icon(
+                    imageVector = if (monthlyReport.activeEntry != null) Icons.Default.Edit else Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(Spacing.xs))
+                Text(if (monthlyReport.activeEntry != null) "এডিট" else "তথ্য লগ")
             }
         }
+    ) {
+        Text(
+            text = "মাস ও বছর অনুযায়ী বিস্তারিত হিসাব",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        HaizYearAndMonthSelectorCard(
+            selectedYear = selectedYear,
+            selectedMonthZeroBased = selectedMonthZeroBased,
+            currentYear = currentYear,
+            currentMonthZeroBased = currentMonth,
+            yearlyTrend = yearlyTrend,
+            monthListState = monthListState,
+            onStepYear = onStepYear,
+            onSelectMonth = onSelectMonth
+        )
+        HaizMonthSummaryCard(
+            report = monthlyReport,
+            onEditOrLogClick = {
+                editingEntryTarget = monthlyReport.activeEntry
+                showEntryEditorDialog = true
+            }
+        )
+        HaizMonthCalendarCard(
+            report = monthlyReport,
+            selectedDayCell = selectedDayCell,
+            onSelectDay = { selectedDayCell = it }
+        )
+        HaizYearlyComparisonCard(
+            selectedYear = selectedYear,
+            selectedMonthZeroBased = selectedMonthZeroBased,
+            bars = yearlyTrend,
+            onSelectMonth = { m -> onSelectMonth(selectedYear, m) }
+        )
     }
 }
 
@@ -1037,20 +958,22 @@ private fun HaizMonthEntryEditorDialog(
         ).show()
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.lg),
-        title = {
-            Text(
-                text = "🩸 ${PregnancyPlannerEngine.fullMonthNamesBn[targetMonthZeroBased.coerceIn(0, 11)]} ${HabitScheduleCalculator.toBengaliDigits(targetYear.toString())} — হায়েজ লগ",
-                style = AppText.titleMediumBold
-            )
+        title = "🩸 ${PregnancyPlannerEngine.fullMonthNamesBn[targetMonthZeroBased.coerceIn(0, 11)]} ${HabitScheduleCalculator.toBengaliDigits(targetYear.toString())} — হায়েজ লগ",
+        icon = { Text("🩸", style = AppText.headlineMedium) },
+        confirmButton = {
+            PrimaryButton(onClick = { onSave(startMillis, endMillis, flowLevel, note) }) {
+                Text("সংরক্ষণ করুন")
+            }
         },
-        text = {
-            Column(
+        dismissButton = {
+            SecondaryButton(onClick = onDismiss) {
+                Text("বাতিল")
+            }
+        }
+    ) {
+Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
@@ -1158,22 +1081,5 @@ private fun HaizMonthEntryEditorDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(startMillis, endMillis, flowLevel, note) },
-                shape = ControlShape
-            ) {
-                Text("সংরক্ষণ করুন", style = AppText.titleLarge)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = ControlShape
-            ) {
-                Text("বাতিল")
-            }
-        }
-    )
+    }
 }

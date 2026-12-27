@@ -272,6 +272,8 @@ fun PregnancyMedicalDisclaimerFooter(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PregnancyProfileOnboardingView(
+    currentStep: Int = 1,
+    onStepChange: (Int) -> Unit = {},
     initialGender: String,
     initialStageMode: String,
     initialStartMillis: Long,
@@ -296,7 +298,6 @@ fun PregnancyProfileOnboardingView(
 ) {
     val context = LocalContext.current
 
-    var currentStep by remember { mutableIntStateOf(1) }
     var selectedGender by remember(initialGender) { mutableStateOf(initialGender) }
     var selectedStage by remember(initialStageMode) { mutableStateOf(initialStageMode) }
     var pickedStartMillis by remember(initialStartMillis) { mutableLongStateOf(initialStartMillis) }
@@ -1085,7 +1086,7 @@ fun PregnancyProfileOnboardingView(
         ) {
             if (!isMale && currentStep > 1) {
                 OutlinedButton(
-                    onClick = { currentStep -= 1 },
+                    onClick = { onStepChange(currentStep - 1) },
                     modifier = Modifier
                         .weight(1f)
                         .height(50.dp)
@@ -1121,7 +1122,7 @@ fun PregnancyProfileOnboardingView(
                         )
                     } else {
                         if (currentStep < 3) {
-                            currentStep += 1
+                            onStepChange(currentStep + 1)
                         } else {
                             onCompleteSetup(
                                 selectedGender,

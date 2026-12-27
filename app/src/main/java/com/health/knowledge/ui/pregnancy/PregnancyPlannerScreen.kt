@@ -58,6 +58,12 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.stickyHeader
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.DestructiveButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,8 +74,6 @@ fun PregnancyPlannerScreen(
     onAdminClick: () -> Unit = {},
     viewModel: PregnancyPlannerViewModel = hiltViewModel()
 ) {
-    BackHandler { onBack() }
-
     val context = LocalContext.current
     val isOnboarded by viewModel.isOnboarded.collectAsState()
     val userGender by viewModel.userGender.collectAsState()
@@ -95,6 +99,15 @@ fun PregnancyPlannerScreen(
     val isSpeaking by viewModel.isSpeaking.collectAsState()
     val speakingText by viewModel.speakingText.collectAsState()
     val isEditingSettings by viewModel.isEditingSettings.collectAsState()
+
+    var onboardingStep by remember { mutableIntStateOf(1) }
+    BackHandler {
+        if (!isOnboarded && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1) {
+            onboardingStep -= 1
+        } else {
+            onBack()
+        }
+    }
 
     var showActivityReportDialog by remember { mutableStateOf(false) }
     var showHaizReportDialog by remember { mutableStateOf(false) }
@@ -262,28 +275,31 @@ fun PregnancyPlannerScreen(
     }
 
     articleToDelete?.let { target ->
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { articleToDelete = null },
-            title = { Text("পোস্ট ডিলিট নিশ্চিত করুন") },
-            text = { Text("আপনি কি নিশ্চিত যে \"${target.title.take(50)}...\" পোস্টটি গ্লোবালি ডিলিট করতে চান?") },
+            title = "পোস্ট ডিলিট নিশ্চিত করুন",
+            icon = {
+                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
             confirmButton = {
-                Button(
+                DestructiveButton(
                     onClick = {
                         viewModel.deleteArticle(target)
                         articleToDelete = null
                         Toast.makeText(context, "পোস্টটি গ্লোবালি ডিলিট করা হয়েছে", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    }
                 ) {
                     Text("ডিলিট করুন")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { articleToDelete = null }) {
+                SecondaryButton(onClick = { articleToDelete = null }) {
                     Text("বাতিল")
                 }
             }
-        )
+        ) {
+            Text("আপনি কি নিশ্চিত যে \"${target.title.take(50)}...\" পোস্টটি গ্লোবালি ডিলিট করতে চান?")
+        }
     }
 
     fun openStartDatePicker() {
@@ -374,47 +390,36 @@ fun PregnancyPlannerScreen(
     }
 
     if (showMissedPeriodDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = {
                 viewModel.snoozeMissedPeriodPrompt(days = 2)
                 showMissedPeriodDialog = false
             },
-            title = {
-                Text(
-                    text = "🩸 সম্ভাব্য মাসিকের সময় অতিক্রম",
-                    style = AppText.titleMediumBold
-                )
-            },
-            text = {
-                Text(
-                    text = "আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে। আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
+            title = "🩸 সম্ভাব্য মাসিকের সময় অতিক্রম",
             confirmButton = {
-                Button(
+                PrimaryButton(
                     onClick = {
                         showMissedPeriodDialog = false
                         viewModel.confirmConception()
                         Toast.makeText(context, "🤰 আলহামদুলিল্লাহ! গর্ভকালীন মোডে স্বাগত।", Toast.LENGTH_SHORT).show()
-                    },
-                    shape = ControlShape
+                    }
                 ) {
-                    Text("আলহামদুলিল্লাহ, কনসিভ করেছি 🤰", style = AppText.bodySmallBold)
+                    Text("আলহামদুলিল্লাহ, কনসিভ করেছি 🤰")
                 }
             },
             dismissButton = {
-                OutlinedButton(
+                SecondaryButton(
                     onClick = {
                         showMissedPeriodDialog = false
                         showPeriodUpdateDialog = true
-                    },
-                    shape = ControlShape
+                    }
                 ) {
-                    Text("নতুন মাসিক শুরু হয়েছে 🩸", style = AppText.bodySmallBold)
+                    Text("নতুন মাসিক শুরু হয়েছে 🩸")
                 }
             }
-        )
+        ) {
+            Text("আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে। আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?")
+        }
     }
 
     if (showActivityReportDialog) {
@@ -473,10 +478,10 @@ fun PregnancyPlannerScreen(
                     ) {
                         IconButton(
                             onClick = {
-                                if (isEditingSettings) {
-                                    viewModel.cancelEditingSettings()
-                                } else {
-                                    onBack()
+                                when {
+                                    isEditingSettings -> viewModel.cancelEditingSettings()
+                                    !isOnboarded && userGender != UserPreferencesManager.GENDER_MALE && onboardingStep > 1 -> onboardingStep -= 1
+                                    else -> onBack()
                                 }
                             },
                             modifier = Modifier.testTag("pregnancy_back_button")
@@ -647,6 +652,8 @@ fun PregnancyPlannerScreen(
         when {
             !isOnboarded || isEditingSettings -> {
                 PregnancyProfileOnboardingView(
+                    currentStep = onboardingStep,
+                    onStepChange = { onboardingStep = it },
                     initialGender = userGender,
                     initialStageMode = stageMode,
                     initialStartMillis = startMillis,
@@ -669,6 +676,7 @@ fun PregnancyPlannerScreen(
                             babyGender = bGender
                         )
                         viewModel.finishEditingSettings()
+                        onboardingStep = 1
                         Toast.makeText(context, "✅ আপনার প্রোফাইল প্রস্তুত হয়েছে!", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.padding(paddingValues)
@@ -884,115 +892,6 @@ private fun PreConceptionStageContent(
         contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Fertile Window & Ovulation Hero Card
-        item(key = "pre_fertile_window_hero") {
-            FertileWindowHeroCard(
-                fertileStatus = fertileStatus,
-                doneCount = doneCount,
-                totalCount = preChecklist.size,
-                onOpenPeriodUpdateDialog = onOpenPeriodUpdateDialog,
-                onOpenHaizReport = onOpenHaizReport,
-                onSwitchToPostConception = onSwitchToPostConception
-            )
-        }
-
-        // 2. Missed Period / Due Interactive Card
-        if (fertileStatus.isNextPeriodDueOrMissed) {
-            item(key = "pre_missed_period_card") {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CompactCardShape,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f).solidOverSurface()
-                    ),
-                    border = appBorder(MaterialTheme.colorScheme.tertiary)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        Text(
-                            text = "🩸 আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে",
-                            style = AppText.bodyMediumBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            Button(
-                                onClick = onSwitchToPostConception,
-                                modifier = Modifier.weight(1f),
-                                shape = ControlShape
-                            ) {
-                                Text("কনসিভ করেছি 🤰", style = AppText.labelSmallBold)
-                            }
-                            OutlinedButton(
-                                onClick = onOpenPeriodUpdateDialog,
-                                modifier = Modifier.weight(1f),
-                                shape = ControlShape
-                            ) {
-                                Text("নতুন মাসিক 🩸", style = AppText.labelSmallBold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Cycle Days Selector (Presets + Stepper 18..60)
-        item(key = "pre_cycle_days_selector") {
-            CycleDaysSelector(
-                selectedCycleDays = selectedCycleDays,
-                onCycleDaysChanged = onCycleDaysChanged
-            )
-        }
-
-        // 4. Instant Home Remedies (matching symptoms)
-        item(key = "pre_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 5. Symptom Report & Personalized Advice Card
-        item(key = "pre_symptom_advice_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 6. Husband's Corner (Pre-Conception)
-        item(key = "pre_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "PRE",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 7. Safety & Caution Warnings (Pre-Conception)
-        item(key = "pre_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "PRE",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 8. Emotional & Spiritual Quote Card
-        item(key = "pre_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
         // 9. Pre-Conception Checklist Header & Items
         item(key = "pre_checklist_header") {
             Text(
@@ -1027,6 +926,23 @@ private fun PreConceptionStageContent(
                 onSpeakClick = {
                     onSpeakText("${amal.titleBn}। উচ্চারণ: ${amal.pronunciationBn}। অর্থ: ${amal.meaningBn}")
                 }
+            )
+        }
+
+        // 3. Cycle Days Selector (Presets + Stepper 18..60)
+        item(key = "pre_cycle_days_selector") {
+            CycleDaysSelector(
+                selectedCycleDays = selectedCycleDays,
+                onCycleDaysChanged = onCycleDaysChanged
+            )
+        }
+
+        // 5. Symptom Report & Personalized Advice Card
+        item(key = "pre_symptom_advice_card") {
+            SymptomAdviceSectionCard(
+                selectedSymptoms = selectedSymptoms,
+                onToggleSymptom = onToggleSymptom,
+                onSpeakAdvice = onSpeakText
             )
         }
 
@@ -1092,6 +1008,98 @@ private fun PreConceptionStageContent(
                     onDeleteClick = { onDeleteClick(article) }
                 )
             }
+        }
+
+        // 1. Fertile Window & Ovulation Hero Card
+        item(key = "pre_fertile_window_hero") {
+            FertileWindowHeroCard(
+                fertileStatus = fertileStatus,
+                doneCount = doneCount,
+                totalCount = preChecklist.size,
+                onOpenPeriodUpdateDialog = onOpenPeriodUpdateDialog,
+                onOpenHaizReport = onOpenHaizReport,
+                onSwitchToPostConception = onSwitchToPostConception
+            )
+        }
+
+        // 2. Missed Period / Due Interactive Card
+        if (fertileStatus.isNextPeriodDueOrMissed) {
+            item(key = "pre_missed_period_card") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CompactCardShape,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f).solidOverSurface()
+                    ),
+                    border = appBorder(MaterialTheme.colorScheme.tertiary)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Text(
+                            text = "🩸 আপনার মাসিকের সম্ভাব্য সময় চলে এসেছে",
+                            style = AppText.bodyMediumBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "আপনার কি নতুন মাসিক শুরু হয়েছে, নাকি আপনি কনসিভ করেছেন?",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Button(
+                                onClick = onSwitchToPostConception,
+                                modifier = Modifier.weight(1f),
+                                shape = ControlShape
+                            ) {
+                                Text("কনসিভ করেছি 🤰", style = AppText.labelSmallBold)
+                            }
+                            OutlinedButton(
+                                onClick = onOpenPeriodUpdateDialog,
+                                modifier = Modifier.weight(1f),
+                                shape = ControlShape
+                            ) {
+                                Text("নতুন মাসিক 🩸", style = AppText.labelSmallBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Instant Home Remedies (matching symptoms)
+        item(key = "pre_instant_remedies") {
+            InstantHomeRemediesCard(
+                selectedSymptoms = selectedSymptoms,
+                onSpeakRemedy = onSpeakText
+            )
+        }
+
+        // 6. Husband's Corner (Pre-Conception)
+        item(key = "pre_husband_corner") {
+            HusbandsCornerCard(
+                stageTag = "PRE",
+                onSpeakTip = onSpeakText
+            )
+        }
+
+        // 7. Safety & Caution Warnings (Pre-Conception)
+        item(key = "pre_safety_warnings") {
+            SafetyAndRedFlagsCard(
+                stageTag = "PRE",
+                onSpeakWarning = onSpeakText
+            )
+        }
+
+        // 8. Emotional & Spiritual Quote Card
+        item(key = "pre_quote_card") {
+            PregnancyQuoteCard(
+                quote = quote,
+                isSpeaking = isSpeaking,
+                onNextQuote = onNextQuote,
+                onSpeakQuote = { onSpeakText(quote.quoteBn) }
+            )
         }
 
         // Medical Disclaimer Footer
@@ -1258,6 +1266,7 @@ private fun FertileWindowHeroCard(
 /**
  * ── FEMALE MODE 2: গর্ভধারণের পরে (সম্ভাব্য ডেলিভারি তারিখ, আজ কত দিন হলো, লক্ষণ পরামর্শ, বৃদ্ধি, করণীয়-বর্জনীয়, দোয়া ও ফায়ারস্টোর পোস্ট) ──
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun PostConceptionStageContent(
     timelineStatus: PregnancyTimelineStatus,
@@ -1316,64 +1325,13 @@ private fun PostConceptionStageContent(
         contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Expected Delivery Date & "Today How Many Days" Hero Card
-        item(key = "post_countdown_hero") {
-            PregnancyCountdownHeroCard(
-                status = timelineStatus,
-                onPickStartDate = onPickStartDate,
-                onPickEddDate = onPickEddDate,
-                onConfirmDelivery = onConfirmDeliveryClick
-            )
-        }
-
-        // 3. Instant Home Remedies (matching symptoms)
-        item(key = "post_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 4. Husband's Corner (Pregnancy Support)
-        item(key = "post_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "PREGNANT",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 5. Safety & Caution Warnings (Pregnancy Red Flags & Foods to avoid)
-        item(key = "post_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "PREGNANT",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 6. Interactive Symptom Report & Personalized Care Card
-        item(key = "post_symptom_advice_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 7. Heartwarming Emotional & Spiritual Quote Card
-        item(key = "post_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
         // 4. 5 Sub-Tab Pills: 👶 বৃদ্ধি | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
-        item(key = "post_sub_tabs") {
+        stickyHeader(key = "post_sub_tabs") {
+            Surface(color = MaterialTheme.colorScheme.background) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(vertical = Spacing.xs)
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
@@ -1396,6 +1354,7 @@ private fun PostConceptionStageContent(
                         modifier = Modifier.testTag("preg_subtab_$idx")
                     )
                 }
+            }
             }
         }
 
@@ -1670,12 +1629,66 @@ private fun PostConceptionStageContent(
             }
         }
 
+        // 6. Interactive Symptom Report & Personalized Care Card
+        item(key = "post_symptom_advice_card") {
+            SymptomAdviceSectionCard(
+                selectedSymptoms = selectedSymptoms,
+                onToggleSymptom = onToggleSymptom,
+                onSpeakAdvice = onSpeakText
+            )
+        }
+
+        // 7. Heartwarming Emotional & Spiritual Quote Card
+        item(key = "post_quote_card") {
+            PregnancyQuoteCard(
+                quote = quote,
+                isSpeaking = isSpeaking,
+                onNextQuote = onNextQuote,
+                onSpeakQuote = { onSpeakText(quote.quoteBn) }
+            )
+        }
+
+        // 1. Expected Delivery Date & "Today How Many Days" Hero Card
+        item(key = "post_countdown_hero") {
+            PregnancyCountdownHeroCard(
+                status = timelineStatus,
+                onPickStartDate = onPickStartDate,
+                onPickEddDate = onPickEddDate,
+                onConfirmDelivery = onConfirmDeliveryClick
+            )
+        }
+
+        // 3. Instant Home Remedies (matching symptoms)
+        item(key = "post_instant_remedies") {
+            InstantHomeRemediesCard(
+                selectedSymptoms = selectedSymptoms,
+                onSpeakRemedy = onSpeakText
+            )
+        }
+
+        // 4. Husband's Corner (Pregnancy Support)
+        item(key = "post_husband_corner") {
+            HusbandsCornerCard(
+                stageTag = "PREGNANT",
+                onSpeakTip = onSpeakText
+            )
+        }
+
+        // 5. Safety & Caution Warnings (Pregnancy Red Flags & Foods to avoid)
+        item(key = "post_safety_warnings") {
+            SafetyAndRedFlagsCard(
+                stageTag = "PREGNANT",
+                onSpeakWarning = onSpeakText
+            )
+        }
+
         item(key = "post_disclaimer") {
             PregnancyMedicalDisclaimerFooter()
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PostpartumBabyCareStageContent(
     babyAgeStatus: BabyAgeStatus,
@@ -1720,179 +1733,13 @@ private fun PostpartumBabyCareStageContent(
         contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Postpartum & Baby Age Hero Card
-        item(key = "postpartum_hero") {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("postpartum_hero_card"),
-                shape = CardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f).solidOverSurface()
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-                    ) {
-                        val genderLabelBn = when (babyAgeStatus.babyGender) {
-                            UserPreferencesManager.BABY_GENDER_BOY -> "👦 পুত্র সন্তান"
-                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧 কন্যা সন্তান"
-                            else -> "👶 রাজপুত্র/রাজকন্যা"
-                        }
-                        val deliveryTypeLabelBn = if (babyAgeStatus.deliveryType == UserPreferencesManager.DELIVERY_TYPE_C_SECTION) {
-                            "🩺 সি-সেকশন (অস্ত্রোপচার)"
-                        } else {
-                            "🌿 স্বাভাবিক প্রসব (নরমাল)"
-                        }
-                        val genderEmoji = when (babyAgeStatus.babyGender) {
-                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧"
-                            UserPreferencesManager.BABY_GENDER_BOY -> "👦"
-                            else -> "👶"
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            modifier = Modifier.size(52.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    style = AppText.displayMedium,
-                                    text = genderEmoji
-                                )
-                            }
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                            ) {
-                                Surface(
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                                    shape = PillShape
-                                ) {
-                                    Text(
-                                        style = AppText.labelSmallBold,
-                                        text = "প্রসব পরবর্তী মোড",
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                                    )
-                                }
-                                Surface(
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    shape = PillShape
-                                ) {
-                                    Text(
-                                        style = AppText.labelSmallBold,
-                                        text = genderLabelBn,
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "বাবুর বয়স: ${babyAgeStatus.ageDisplayBn}",
-                                style = AppText.titleMediumBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                style = AppText.labelSmall,
-                                text = "প্রসব পদ্ধতি: $deliveryTypeLabelBn",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = onEditDeliveryDate,
-                            shape = ControlShape,
-                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
-                        ) {
-                            Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("প্রসবের তারিখ পরিবর্তন", style = AppText.labelSmallBold)
-                        }
-
-                        TextButton(
-                            onClick = onReturnToPregnancy,
-                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
-                        ) {
-                            Text(
-                                style = AppText.labelSmall,
-                                text = "গর্ভকালীন মোডে ফিরুন",
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Instant Home Remedies (matching symptoms)
-        item(key = "postpartum_instant_remedies") {
-            InstantHomeRemediesCard(
-                selectedSymptoms = selectedSymptoms,
-                onSpeakRemedy = onSpeakText
-            )
-        }
-
-        // 3. Husband's Corner (Postpartum Mother & Baby Support)
-        item(key = "postpartum_husband_corner") {
-            HusbandsCornerCard(
-                stageTag = "POSTPARTUM",
-                onSpeakTip = onSpeakText
-            )
-        }
-
-        // 4. Safety & Red-Flag Box
-        item(key = "postpartum_safety_warnings") {
-            SafetyAndRedFlagsCard(
-                stageTag = "POSTPARTUM",
-                onSpeakWarning = onSpeakText
-            )
-        }
-
-        // 5. Physical Symptoms Advice Card
-        item(key = "postpartum_symptoms_card") {
-            SymptomAdviceSectionCard(
-                selectedSymptoms = selectedSymptoms,
-                onToggleSymptom = onToggleSymptom,
-                onSpeakAdvice = onSpeakText
-            )
-        }
-
-        // 6. Emotional / Quranic Quote Card
-        item(key = "postpartum_quote_card") {
-            PregnancyQuoteCard(
-                quote = quote,
-                isSpeaking = isSpeaking,
-                onNextQuote = onNextQuote,
-                onSpeakQuote = { onSpeakText(quote.quoteBn) }
-            )
-        }
-
         // 7. Sub-Tabs: 👶 শিশুর যত্ন | 🌸 মায়ের সুস্থতা | 🤝 বাবার ভূমিকা | 🚨 বিপদচিহ্ন | 🤲 সুন্নাহ | 📝 পোস্ট
-        item(key = "postpartum_sub_tabs") {
+        stickyHeader(key = "postpartum_sub_tabs") {
+            Surface(color = MaterialTheme.colorScheme.background) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(vertical = Spacing.xs)
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
@@ -1915,6 +1762,7 @@ private fun PostpartumBabyCareStageContent(
                         }
                     )
                 }
+            }
             }
         }
 
@@ -2175,6 +2023,174 @@ private fun PostpartumBabyCareStageContent(
             }
         }
 
+        // 5. Physical Symptoms Advice Card
+        item(key = "postpartum_symptoms_card") {
+            SymptomAdviceSectionCard(
+                selectedSymptoms = selectedSymptoms,
+                onToggleSymptom = onToggleSymptom,
+                onSpeakAdvice = onSpeakText
+            )
+        }
+
+        // 6. Emotional / Quranic Quote Card
+        item(key = "postpartum_quote_card") {
+            PregnancyQuoteCard(
+                quote = quote,
+                isSpeaking = isSpeaking,
+                onNextQuote = onNextQuote,
+                onSpeakQuote = { onSpeakText(quote.quoteBn) }
+            )
+        }
+
+        // 1. Postpartum & Baby Age Hero Card
+        item(key = "postpartum_hero") {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("postpartum_hero_card"),
+                shape = CardShape,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f).solidOverSurface()
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        val genderLabelBn = when (babyAgeStatus.babyGender) {
+                            UserPreferencesManager.BABY_GENDER_BOY -> "👦 পুত্র সন্তান"
+                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧 কন্যা সন্তান"
+                            else -> "👶 রাজপুত্র/রাজকন্যা"
+                        }
+                        val deliveryTypeLabelBn = if (babyAgeStatus.deliveryType == UserPreferencesManager.DELIVERY_TYPE_C_SECTION) {
+                            "🩺 সি-সেকশন (অস্ত্রোপচার)"
+                        } else {
+                            "🌿 স্বাভাবিক প্রসব (নরমাল)"
+                        }
+                        val genderEmoji = when (babyAgeStatus.babyGender) {
+                            UserPreferencesManager.BABY_GENDER_GIRL -> "👧"
+                            UserPreferencesManager.BABY_GENDER_BOY -> "👦"
+                            else -> "👶"
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    style = AppText.displayMedium,
+                                    text = genderEmoji
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                    shape = PillShape
+                                ) {
+                                    Text(
+                                        style = AppText.labelSmallBold,
+                                        text = "প্রসব পরবর্তী মোড",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                                    )
+                                }
+                                Surface(
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    shape = PillShape
+                                ) {
+                                    Text(
+                                        style = AppText.labelSmallBold,
+                                        text = genderLabelBn,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "বাবুর বয়স: ${babyAgeStatus.ageDisplayBn}",
+                                style = AppText.titleMediumBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                style = AppText.labelSmall,
+                                text = "প্রসব পদ্ধতি: $deliveryTypeLabelBn",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = onEditDeliveryDate,
+                            shape = ControlShape,
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
+                        ) {
+                            Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("প্রসবের তারিখ পরিবর্তন", style = AppText.labelSmallBold)
+                        }
+
+                        TextButton(
+                            onClick = onReturnToPregnancy,
+                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        ) {
+                            Text(
+                                style = AppText.labelSmall,
+                                text = "গর্ভকালীন মোডে ফিরুন",
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Instant Home Remedies (matching symptoms)
+        item(key = "postpartum_instant_remedies") {
+            InstantHomeRemediesCard(
+                selectedSymptoms = selectedSymptoms,
+                onSpeakRemedy = onSpeakText
+            )
+        }
+
+        // 3. Husband's Corner (Postpartum Mother & Baby Support)
+        item(key = "postpartum_husband_corner") {
+            HusbandsCornerCard(
+                stageTag = "POSTPARTUM",
+                onSpeakTip = onSpeakText
+            )
+        }
+
+        // 4. Safety & Red-Flag Box
+        item(key = "postpartum_safety_warnings") {
+            SafetyAndRedFlagsCard(
+                stageTag = "POSTPARTUM",
+                onSpeakWarning = onSpeakText
+            )
+        }
+
         item(key = "postpartum_disclaimer") {
             PregnancyMedicalDisclaimerFooter()
         }
@@ -2249,20 +2265,22 @@ private fun PeriodStartEndUpdateDialog(
         ).show()
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.lg),
-        title = {
-            Text(
-                text = "🩸 নতুন মাসিক শুরু ও শেষ আপডেট",
-                style = AppText.titleMediumBold
-            )
+        title = "🩸 নতুন মাসিক শুরু ও শেষ আপডেট",
+        icon = { Text("🩸", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(onClick = { onSave(startMillis, endMillis) }) {
+                Text("সংরক্ষণ করুন")
+            }
         },
-        text = {
-            Column(
+        dismissButton = {
+            SecondaryButton(onClick = onDismiss) {
+                Text("বাতিল")
+            }
+        }
+    ) {
+Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
@@ -2355,24 +2373,7 @@ private fun PeriodStartEndUpdateDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(startMillis, endMillis) },
-                shape = ControlShape
-            ) {
-                Text("সংরক্ষণ করুন", style = AppText.titleLarge)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = ControlShape
-            ) {
-                Text("বাতিল")
-            }
-        }
-    )
+    }
 }
 
 @Composable
@@ -2412,20 +2413,22 @@ private fun DeliveryConfirmationDialog(
         ).show()
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.lg),
-        title = {
-            Text(
-                text = "👶 মা ও নবজাতক তথ্য হালনাগাদ",
-                style = AppText.titleMediumBold
-            )
+        title = "👶 মা ও নবজাতক তথ্য হালনাগাদ",
+        icon = { Text("👶", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(onClick = { onConfirm(deliveryDateMillis, deliveryType, babyGender) }) {
+                Text("নিশ্চিত করুন 👶")
+            }
         },
-        text = {
-            Column(
+        dismissButton = {
+            SecondaryButton(onClick = onSnooze) {
+                Text("এখনও হয়নি (পরে মনে করিয়ে দিন)")
+            }
+        }
+    ) {
+Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
@@ -2497,24 +2500,7 @@ private fun DeliveryConfirmationDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(deliveryDateMillis, deliveryType, babyGender) },
-                shape = ControlShape
-            ) {
-                Text("নিশ্চিত করুন 👶", style = AppText.titleLarge)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onSnooze,
-                shape = ControlShape
-            ) {
-                Text("এখনও হয়নি (পরে মনে করিয়ে দিন)")
-            }
-        }
-    )
+    }
 }
 
 @Composable
@@ -2966,57 +2952,49 @@ fun PregnancyAdminPostDialog(
         PregnancyPlannerViewModel.CAT_PREGNANCY_ROOT to "🌸 সকল পর্যায়ে"
     )
 
-    Dialog(
+    AppDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            shape = PillShape,
-            border = appBorder(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md)
-                .fillMaxHeight(0.92f)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(Spacing.xl)
+        title = "🤰 প্রেগন্যান্সি পোস্ট যোগ করুন (অ্যাডমিন)",
+        icon = { Text("🤰", style = AppText.headlineLarge) },
+        confirmButton = {
+            PrimaryButton(
+                onClick = {
+                    isSubmitting = true
+                    onSubmit(title, content, medicines, selectedStageTag, photoUrl, source, isPinned)
+                },
+                enabled = title.isNotBlank() && content.isNotBlank() && !isSubmitting
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🤰", style = AppText.headlineLarge)
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                "প্রেগন্যান্সি পোস্ট যোগ করুন (অ্যাডমিন)",
-                                style = AppText.titleMediumBold
-                            )
-                            Text(
-                                "শুধুমাত্র অ্যাডমিন • সরাসরি Firestore-এ পাবলিশ হবে",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    IconButton(onClick = onDismiss, enabled = !isSubmitting) {
-                        Icon(Icons.Default.Close, null)
-                    }
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text("আপলোড হচ্ছে...")
+                } else {
+                    Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text("প্রকাশ করুন")
                 }
+            }
+        },
+        dismissButton = {
+            SecondaryButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text("বাতিল")
+            }
+        }
+    ) {
+        Text(
+            "শুধুমাত্র অ্যাডমিন • সরাসরি Firestore-এ পাবলিশ হবে",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
 
-                Spacer(Modifier.height(10.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    item {
                         Text(
                             "কোন পর্যায়ের জন্য পোস্টটি প্রযোজ্য?",
                             style = AppText.bodySmallSemi
@@ -3034,9 +3012,8 @@ fun PregnancyAdminPostDialog(
                                 )
                             }
                         }
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = title,
                             onValueChange = { title = it },
@@ -3046,9 +3023,8 @@ fun PregnancyAdminPostDialog(
                             shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = content,
                             onValueChange = { content = it },
@@ -3059,9 +3035,8 @@ fun PregnancyAdminPostDialog(
                             minLines = 4,
                             maxLines = 9
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = medicines,
                             onValueChange = { medicines = it },
@@ -3071,9 +3046,8 @@ fun PregnancyAdminPostDialog(
                             shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = source,
                             onValueChange = { source = it },
@@ -3083,9 +3057,8 @@ fun PregnancyAdminPostDialog(
                             shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         OutlinedTextField(
                             value = photoUrl,
                             onValueChange = { photoUrl = it },
@@ -3095,9 +3068,8 @@ fun PregnancyAdminPostDialog(
                             shape = ButtonShape,
                             singleLine = true
                         )
-                    }
 
-                    item {
+
                         Card(
                             shape = ButtonShape,
                             border = appBorder(MaterialTheme.colorScheme.outlineVariant),
@@ -3123,35 +3095,7 @@ fun PregnancyAdminPostDialog(
                                 Switch(checked = isPinned, onCheckedChange = { isPinned = it })
                             }
                         }
-                    }
-                }
 
-                Spacer(Modifier.height(10.dp))
-
-                Button(
-                    onClick = {
-                        isSubmitting = true
-                        onSubmit(title, content, medicines, selectedStageTag, photoUrl, source, isPinned)
-                    },
-                    enabled = title.isNotBlank() && content.isNotBlank() && !isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ButtonShape
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Firestore-এ আপলোড হচ্ছে...")
-                    } else {
-                        Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Firestore-এ প্রকাশ করুন", style = AppText.titleLarge)
-                    }
-                }
-            }
         }
     }
 }
@@ -3898,91 +3842,74 @@ fun ActivityReportDialog(
     onOpenHaizReport: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                Text("📊", style = AppText.headlineLarge)
-                Text(
-                    style = AppText.titleMediumBold,
-                    text = "অ্যাক্টিভিটি হিস্ট্রি ও রিপোর্ট",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                Text(
-                    text = "আপনার সকল অ্যাক্টিভিটি, চেকলিস্ট ও রিমাইন্ডার স্বয়ংক্রিয়ভাবে লোকাল মেমোরিতে সংরক্ষিত রয়েছে।",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                ActivityStatRow(
-                    emoji = "✅",
-                    label = "সম্পন্ন চেকলিস্ট ও আমল",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(completedChecksCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "🔔",
-                    label = "সক্রিয় স্বাস্থ্য অ্যালার্ম",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(activeHabitsCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "🩺",
-                    label = "লগকৃত শারীরিক উপসর্গ",
-                    value = "${HabitScheduleCalculator.toBengaliDigits(symptomsCount.toString())}টি"
-                )
-                ActivityStatRow(
-                    emoji = "📅",
-                    label = "বর্তমান পর্যায়",
-                    value = stageLabel
-                )
-
-                if (isFemaleUser && onOpenHaizReport != null) {
-                    Button(
-                        onClick = onOpenHaizReport,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("activity_dialog_open_haiz_report"),
-                        shape = ControlShape,
-                        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
-                    ) {
-                        Text(
-                            style = AppText.bodySmallBold,
-                            text = "🩸 মেয়েদের হায়েজ / মাসিক রিপোর্ট (মাস অনুযায়ী)"
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = ControlShape,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "🔒 আপনার সকল স্বাস্থ্য ডাটা এই ডিভাইসেই এনক্রিপ্টেড ও সম্পূর্ণ নিরাপদ থাকে।",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(Spacing.md)
-                    )
-                }
-            }
-        },
+        title = "📊 অ্যাক্টিভিটি হিস্ট্রি ও রিপোর্ট",
+        icon = { Text("📊", style = AppText.headlineLarge) },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("ঠিক আছে", style = AppText.titleLarge)
+            SecondaryButton(onClick = onDismiss) {
+                Text("ঠিক আছে")
             }
         }
-    )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Text(
+                text = "আপনার সকল অ্যাক্টিভিটি, চেকলিস্ট ও রিমাইন্ডার স্বয়ংক্রিয়ভাবে লোকাল মেমোরিতে সংরক্ষিত রয়েছে।",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            ActivityStatRow(
+                emoji = "✅",
+                label = "সম্পন্ন চেকলিস্ট ও আমল",
+                value = "${HabitScheduleCalculator.toBengaliDigits(completedChecksCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "🔔",
+                label = "সক্রিয় স্বাস্থ্য অ্যালার্ম",
+                value = "${HabitScheduleCalculator.toBengaliDigits(activeHabitsCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "🩺",
+                label = "লগকৃত শারীরিক উপসর্গ",
+                value = "${HabitScheduleCalculator.toBengaliDigits(symptomsCount.toString())}টি"
+            )
+            ActivityStatRow(
+                emoji = "📅",
+                label = "বর্তমান পর্যায়",
+                value = stageLabel
+            )
+
+            if (isFemaleUser && onOpenHaizReport != null) {
+                PrimaryButton(
+                    onClick = onOpenHaizReport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("activity_dialog_open_haiz_report")
+                ) {
+                    Text("🩸 মেয়েদের হায়েজ / মাসিক রিপোর্ট (মাস অনুযায়ী)")
+                }
+            }
+
+            Surface(
+                shape = ControlShape,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "🔒 আপনার সকল স্বাস্থ্য ডাটা এই ডিভাইসেই এনক্রিপ্টেড ও সম্পূর্ণ নিরাপদ থাকে।",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(Spacing.md)
+                )
+            }
+        }
+    }
 }
 
 @Composable
