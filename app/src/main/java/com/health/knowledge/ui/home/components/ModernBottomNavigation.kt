@@ -2,7 +2,6 @@ package com.health.knowledge.ui.home.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,10 +45,9 @@ fun ModernHomeBottomNavigation(
     onTabSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
-    val emeraldPrimary = Color(0xFF006B3C)
+    val emeraldPrimary = MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val activePillColor = if (isDark) emeraldPrimary.copy(alpha = 0.3f) else Color(0xFFE0F2E9)
+    val activePillColor = MaterialTheme.colorScheme.primaryContainer
 
     Surface(
         modifier = modifier.fillMaxWidth(),

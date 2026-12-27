@@ -2795,10 +2795,10 @@ private fun SafetyAndRedFlagsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFFF4F2)
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(Color(0xFFE57373).copy(alpha = 0.5f))
+        border = onePxBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier
@@ -2816,21 +2816,21 @@ private fun SafetyAndRedFlagsCard(
                         text = "সতর্কতা ও জরুরি বিপদচিহ্ন",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFC62828)
+                        color = MaterialTheme.colorScheme.error
                     )
                     Text(
                         text = "নিচের লক্ষণগুলো দেখা দিলে অবহেলা না করে দ্রুত চিকিৎসকের পরামর্শ নিন",
                         fontSize = 11.sp,
-                        color = Color(0xFF757575)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             warnings.forEach { item ->
                 Surface(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(12.dp),
-                    border = onePxBorder(Color(0xFFFFCDD2))
+                    border = onePxBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.25f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -2850,14 +2850,14 @@ private fun SafetyAndRedFlagsCard(
                             ) {
                                 Text(item.emoji, fontSize = 18.sp)
                                 Surface(
-                                    color = if (item.isRedFlag) Color(0xFFFFEBEE) else Color(0xFFFFF8E1),
+                                    color = if (item.isRedFlag) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
                                     shape = RoundedCornerShape(4.dp)
                                 ) {
                                     Text(
                                         text = if (item.isRedFlag) "জরুরি বিপদচিহ্ন" else "বর্জনীয়",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (item.isRedFlag) Color(0xFFC62828) else Color(0xFFF57F17),
+                                        color = if (item.isRedFlag) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -2865,7 +2865,7 @@ private fun SafetyAndRedFlagsCard(
                                     text = item.titleBn,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF212121)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             IconButton(
@@ -2875,7 +2875,7 @@ private fun SafetyAndRedFlagsCard(
                                 Icon(
                                     Icons.Default.VolumeUp,
                                     contentDescription = "শুনুন",
-                                    tint = Color(0xFFC62828),
+                                    tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -2884,7 +2884,7 @@ private fun SafetyAndRedFlagsCard(
                         Text(
                             text = item.detailBn,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF424242),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 17.sp
                         )
                     }
