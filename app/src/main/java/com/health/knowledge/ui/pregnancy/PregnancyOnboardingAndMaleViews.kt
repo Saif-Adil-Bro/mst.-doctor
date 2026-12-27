@@ -221,6 +221,80 @@ fun CycleDaysSelector(
 }
 
 @Composable
+fun PregnancyNoProfileState(
+    onCreateProfile: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .padding(horizontal = Spacing.lg)
+            .testTag("pregnancy_no_profile_state"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = CardShape,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f).solidOverSurface()
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    shape = CircleShape,
+                    modifier = Modifier.size(72.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("🤰", style = AppText.displayMedium)
+                    }
+                }
+                Text(
+                    text = "এখনো কোনো প্রোফাইল তৈরি হয়নি",
+                    style = AppText.titleMediumBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "গর্ভাবস্থার সপ্তাহ, শিশুর বৃদ্ধি, আসন্ন তারিখ ও আজকের করণীয় ব্যক্তিগতভাবে দেখতে প্রথমে আপনার প্রোফাইল তৈরি করুন। তারিখ আপনি নিজেই বাছাই করবেন।",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Button(
+                    onClick = onCreateProfile,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("create_pregnancy_profile_button"),
+                    shape = CompactCardShape
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(
+                        text = "প্রোফাইল তৈরি করুন",
+                        style = AppText.bodyMediumBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun PregnancyMedicalDisclaimerFooter(
     modifier: Modifier = Modifier
 ) {
@@ -305,13 +379,49 @@ fun PregnancyProfileOnboardingView(
     var selectedCycleDays by remember(initialCycleDays) { mutableIntStateOf(initialCycleDays) }
     var selectedSymptoms by remember(initialSymptoms) { mutableStateOf(initialSymptoms) }
     var pickedDeliveryMillis by remember(initialDeliveryMillis) {
-        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else System.currentTimeMillis() - 7L * 86_400_000L)
+        mutableLongStateOf(if (initialDeliveryMillis > 0L) initialDeliveryMillis else 0L)
     }
     var selectedDeliveryType by remember(initialDeliveryType) { mutableStateOf(initialDeliveryType) }
     var selectedBabyGender by remember(initialBabyGender) { mutableStateOf(initialBabyGender) }
 
     val isMale = selectedGender == UserPreferencesManager.GENDER_MALE
     val progress = if (isMale) 1f else (currentStep.toFloat() / 3f)
+    val todayStartMillis = remember {
+        HabitDateAndReportEngine.startOfDayMillis(System.currentTimeMillis())
+    }
+
+    // No default dates: first-time profile creation starts empty and the user must pick dates.
+    val startDateError: String? = when {
+        pickedStartMillis <= 0L -> null
+        pickedStartMillis > todayStartMillis -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val endDateError: String? = when {
+        pickedEndMillis <= 0L -> null
+        pickedStartMillis <= 0L -> "আগে মাসিক শুরুর তারিখ বাছাই করুন।"
+        pickedEndMillis < pickedStartMillis -> "মাসিক শেষের তারিখ শুরুর তারিখের আগে হতে পারে না।"
+        pickedEndMillis > todayStartMillis -> "ভবিষ্যতের তারিখ বাছাই করা যাবে না।"
+        else -> null
+    }
+    val deliveryDateError: String? = when {
+        pickedDeliveryMillis <= 0L -> null
+        pickedDeliveryMillis > todayStartMillis -> "সন্তানের জন্মের তারিখ ভবিষ্যতে হতে পারে না। আজ বা আগের তারিখ বাছাই করুন।"
+        else -> null
+    }
+    val requiredDateMissing = when {
+        isMale -> false
+        selectedStage == UserPreferencesManager.STAGE_POSTPARTUM -> pickedDeliveryMillis <= 0L
+        else -> pickedStartMillis <= 0L
+    }
+    val dateValidationError: String? = when {
+        !isMale && selectedStage != UserPreferencesManager.STAGE_POSTPARTUM && startDateError != null -> startDateError
+        !isMale && selectedStage == UserPreferencesManager.STAGE_PRE_CONCEPTION && endDateError != null -> endDateError
+        !isMale && selectedStage == UserPreferencesManager.STAGE_POSTPARTUM && deliveryDateError != null -> deliveryDateError
+        else -> null
+    }
+    val canSaveProfile = !requiredDateMissing && dateValidationError == null
+    val startPickedForPreview = pickedStartMillis > 0L && startDateError == null
+    val deliveryPickedForPreview = pickedDeliveryMillis > 0L && deliveryDateError == null
 
     val liveTimeline = remember(pickedStartMillis, selectedCycleDays) {
         PregnancyPlannerEngine.calculateTimelineStatus(
@@ -335,8 +445,10 @@ fun PregnancyProfileOnboardingView(
     }
 
     fun openStartDatePicker() {
-        val cal = Calendar.getInstance().apply { timeInMillis = pickedStartMillis }
-        DatePickerDialog(
+        val cal = Calendar.getInstance().apply {
+            if (pickedStartMillis > 0L) timeInMillis = pickedStartMillis
+        }
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 pickedStartMillis = Calendar.getInstance().apply {
@@ -347,13 +459,19 @@ fun PregnancyProfileOnboardingView(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     fun openEndDatePicker() {
-        val baseTime = if (pickedEndMillis > 0L) pickedEndMillis else pickedStartMillis + 5L * 86_400_000L
+        val baseTime = when {
+            pickedEndMillis > 0L -> pickedEndMillis
+            pickedStartMillis > 0L -> pickedStartMillis
+            else -> System.currentTimeMillis()
+        }
         val cal = Calendar.getInstance().apply { timeInMillis = baseTime }
-        DatePickerDialog(
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 pickedEndMillis = Calendar.getInstance().apply {
@@ -364,12 +482,16 @@ fun PregnancyProfileOnboardingView(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     fun openDeliveryDatePicker() {
-        val cal = Calendar.getInstance().apply { timeInMillis = pickedDeliveryMillis }
-        DatePickerDialog(
+        val cal = Calendar.getInstance().apply {
+            if (pickedDeliveryMillis > 0L) timeInMillis = pickedDeliveryMillis
+        }
+        val dialog = DatePickerDialog(
             context,
             { _, year, month, dayOfMonth ->
                 pickedDeliveryMillis = Calendar.getInstance().apply {
@@ -380,7 +502,9 @@ fun PregnancyProfileOnboardingView(
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH),
             cal.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+        dialog.datePicker.maxDate = System.currentTimeMillis()
+        dialog.show()
     }
 
     Column(
@@ -583,10 +707,6 @@ fun PregnancyProfileOnboardingView(
                                 isSelected = selectedStage == UserPreferencesManager.STAGE_PRE_CONCEPTION,
                                 onClick = {
                                     selectedStage = UserPreferencesManager.STAGE_PRE_CONCEPTION
-                                    val now = System.currentTimeMillis()
-                                    if (now - pickedStartMillis > 35L * 86_400_000L) {
-                                        pickedStartMillis = now - 12L * 86_400_000L
-                                    }
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -677,9 +797,13 @@ fun PregnancyProfileOnboardingView(
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = HabitDateAndReportEngine.formatFullDateBn(pickedDeliveryMillis),
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    text = if (pickedDeliveryMillis > 0L) {
+                                                        HabitDateAndReportEngine.formatFullDateBn(pickedDeliveryMillis)
+                                                    } else {
+                                                        "তারিখ বাছাই করুন"
+                                                    },
+                                                    style = if (pickedDeliveryMillis > 0L) AppText.bodyMediumBold else AppText.bodyMedium,
+                                                    color = if (pickedDeliveryMillis > 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
 
@@ -688,8 +812,26 @@ fun PregnancyProfileOnboardingView(
                                                 shape = ControlShape,
                                                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                                             ) {
-                                                Text("তারিখ দিন", style = AppText.bodySmallBold)
+                                                Icon(
+                                                    imageVector = Icons.Default.CalendarMonth,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (pickedDeliveryMillis > 0L) "পরিবর্তন" else "তারিখ বাছাই করুন",
+                                                    style = AppText.bodySmallBold
+                                                )
                                             }
+                                        }
+
+                                        if (deliveryDateError != null) {
+                                            Text(
+                                                text = "⚠️ $deliveryDateError",
+                                                style = AppText.labelSmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.testTag("onboarding_delivery_date_error")
+                                            )
                                         }
 
                                         // Delivery Type Selection
@@ -745,31 +887,40 @@ fun PregnancyProfileOnboardingView(
                                             }
                                         }
 
-                                        // Live Baby Age Preview
+                                        // Live Baby Age Preview (only after a real date is picked)
                                         Surface(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                             shape = ButtonShape,
                                             border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(Spacing.md),
-                                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                                            ) {
+                                            if (deliveryPickedForPreview) {
+                                                Column(
+                                                    modifier = Modifier.padding(Spacing.md),
+                                                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                                ) {
+                                                    Text(
+                                                        text = "👶 বাবুর বয়স: ${liveBabyAge.ageDisplayBn}",
+                                                        style = AppText.bodyMediumBold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "🌟 ${liveBabyAge.milestoneTitleBn}",
+                                                        style = AppText.bodySmallSemi,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = liveBabyAge.milestoneDetailBn,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            } else {
                                                 Text(
-                                                    text = "👶 বাবুর বয়স: ${liveBabyAge.ageDisplayBn}",
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = "🌟 ${liveBabyAge.milestoneTitleBn}",
+                                                    text = "তারিখ বাছাই করলে হিসাব দেখাবে",
                                                     style = AppText.bodySmallSemi,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = liveBabyAge.milestoneDetailBn,
-                                                    style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(Spacing.md)
                                                 )
                                             }
                                         }
@@ -807,9 +958,13 @@ fun PregnancyProfileOnboardingView(
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = HabitDateAndReportEngine.formatFullDateBn(pickedStartMillis),
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    text = if (pickedStartMillis > 0L) {
+                                                        HabitDateAndReportEngine.formatFullDateBn(pickedStartMillis)
+                                                    } else {
+                                                        "তারিখ বাছাই করুন"
+                                                    },
+                                                    style = if (pickedStartMillis > 0L) AppText.bodyMediumBold else AppText.bodyMedium,
+                                                    color = if (pickedStartMillis > 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
 
@@ -818,30 +973,57 @@ fun PregnancyProfileOnboardingView(
                                                 shape = ControlShape,
                                                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                                             ) {
-                                                Text("তারিখ দিন", style = AppText.bodySmallBold)
+                                                Icon(
+                                                    imageVector = Icons.Default.CalendarMonth,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (pickedStartMillis > 0L) "পরিবর্তন" else "তারিখ বাছাই করুন",
+                                                    style = AppText.bodySmallBold
+                                                )
                                             }
                                         }
 
-                                        // Instant Live Calculation Preview
+                                        if (startDateError != null) {
+                                            Text(
+                                                text = "⚠️ $startDateError",
+                                                style = AppText.labelSmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.testTag("onboarding_start_date_error")
+                                            )
+                                        }
+
+                                        // Instant Live Calculation Preview (only after a real date is picked)
                                         Surface(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                             shape = ButtonShape,
                                             border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(Spacing.md),
-                                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                                            ) {
+                                            if (startPickedForPreview) {
+                                                Column(
+                                                    modifier = Modifier.padding(Spacing.md),
+                                                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                                ) {
+                                                    Text(
+                                                        text = "✨ আজ ${HabitScheduleCalculator.toBengaliDigits(liveTimeline.elapsedDays.toString())} দিন হলো (${HabitScheduleCalculator.toBengaliDigits(liveTimeline.currentWeek.toString())} সপ্তাহ • ${liveTimeline.trimesterLabelBn})",
+                                                        style = AppText.bodyMediumBold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "🎯 সম্ভাব্য ডেলিভারি (EDD): ${liveTimeline.eddDateFormattedBn}",
+                                                        style = AppText.bodySmallSemi,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            } else {
                                                 Text(
-                                                    text = "✨ আজ ${HabitScheduleCalculator.toBengaliDigits(liveTimeline.elapsedDays.toString())} দিন হলো (${HabitScheduleCalculator.toBengaliDigits(liveTimeline.currentWeek.toString())} সপ্তাহ • ${liveTimeline.trimesterLabelBn})",
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = "🎯 সম্ভাব্য ডেলিভারি (EDD): ${liveTimeline.eddDateFormattedBn}",
+                                                    text = "তারিখ বাছাই করলে হিসাব দেখাবে",
                                                     style = AppText.bodySmallSemi,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(Spacing.md)
                                                 )
                                             }
                                         }
@@ -880,9 +1062,13 @@ fun PregnancyProfileOnboardingView(
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = HabitDateAndReportEngine.formatFullDateBn(pickedStartMillis),
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    text = if (pickedStartMillis > 0L) {
+                                                        HabitDateAndReportEngine.formatFullDateBn(pickedStartMillis)
+                                                    } else {
+                                                        "তারিখ বাছাই করুন"
+                                                    },
+                                                    style = if (pickedStartMillis > 0L) AppText.bodyMediumBold else AppText.bodyMedium,
+                                                    color = if (pickedStartMillis > 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
 
@@ -891,8 +1077,26 @@ fun PregnancyProfileOnboardingView(
                                                 shape = ControlShape,
                                                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                                             ) {
-                                                Text("তারিখ দিন", style = AppText.bodySmallBold)
+                                                Icon(
+                                                    imageVector = Icons.Default.CalendarMonth,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (pickedStartMillis > 0L) "পরিবর্তন" else "তারিখ বাছাই করুন",
+                                                    style = AppText.bodySmallBold
+                                                )
                                             }
+                                        }
+
+                                        if (startDateError != null) {
+                                            Text(
+                                                text = "⚠️ $startDateError",
+                                                style = AppText.labelSmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.testTag("onboarding_start_date_error")
+                                            )
                                         }
 
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -914,7 +1118,7 @@ fun PregnancyProfileOnboardingView(
                                                     text = if (pickedEndMillis > 0L) {
                                                         HabitDateAndReportEngine.formatFullDateBn(pickedEndMillis)
                                                     } else {
-                                                        "এখনও শেষ হয়নি / দেওয়া হয়নি"
+                                                        "তারিখ বাছাই করুন (ঐচ্ছিক)"
                                                     },
                                                     style = if (pickedEndMillis > 0L) AppText.bodyMediumBold else AppText.bodyMedium,
                                                     color = if (pickedEndMillis > 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -926,15 +1130,30 @@ fun PregnancyProfileOnboardingView(
                                                 shape = ControlShape,
                                                 contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                                             ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.CalendarMonth,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
                                                 Text(
                                                     style = AppText.bodySmallBold,
-                                                    text = if (pickedEndMillis > 0L) "পরিবর্তন" else "তারিখ দিন"
+                                                    text = if (pickedEndMillis > 0L) "পরিবর্তন" else "তারিখ বাছাই করুন"
                                                 )
                                             }
                                         }
 
+                                        if (endDateError != null) {
+                                            Text(
+                                                text = "⚠️ $endDateError",
+                                                style = AppText.labelSmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.testTag("onboarding_end_date_error")
+                                            )
+                                        }
+
                                         // Period Duration and Flow Notice
-                                        if (liveFertile.periodDurationDays > 0) {
+                                        if (startPickedForPreview && endDateError == null && liveFertile.periodDurationDays > 0) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                                                 shape = ControlShape,
@@ -961,7 +1180,7 @@ fun PregnancyProfileOnboardingView(
                                             }
                                         }
 
-                                        if (!liveFertile.periodDurationNoticeBn.isNullOrEmpty()) {
+                                        if (startPickedForPreview && endDateError == null && !liveFertile.periodDurationNoticeBn.isNullOrEmpty()) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
                                                 shape = ControlShape,
@@ -976,31 +1195,40 @@ fun PregnancyProfileOnboardingView(
                                             }
                                         }
 
-                                        // Instant Live Calculation Preview
+                                        // Instant Live Calculation Preview (only after a real date is picked)
                                         Surface(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                             shape = ButtonShape,
                                             border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(
-                                                modifier = Modifier.padding(Spacing.md),
-                                                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                                            ) {
+                                            if (startPickedForPreview && endDateError == null) {
+                                                Column(
+                                                    modifier = Modifier.padding(Spacing.md),
+                                                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                                ) {
+                                                    Text(
+                                                        text = "🌸 সম্ভাব্য উর্বর সময়: ${liveFertile.fertileStartFormattedBn} – ${liveFertile.fertileEndFormattedBn}",
+                                                        style = AppText.bodyMediumBold,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = "সম্ভাব্য ওভুলেশন দিন: ${liveFertile.ovulationDateFormattedBn}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = "পরবর্তী মাসিকের সম্ভাব্য তারিখ: ${liveFertile.nextPeriodFormattedBn}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            } else {
                                                 Text(
-                                                    text = "🌸 সম্ভাব্য উর্বর সময়: ${liveFertile.fertileStartFormattedBn} – ${liveFertile.fertileEndFormattedBn}",
-                                                    style = AppText.bodyMediumBold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = "সম্ভাব্য ওভুলেশন দিন: ${liveFertile.ovulationDateFormattedBn}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = "পরবর্তী মাসিকের সম্ভাব্য তারিখ: ${liveFertile.nextPeriodFormattedBn}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    text = "তারিখ বাছাই করলে হিসাব দেখাবে",
+                                                    style = AppText.bodySmallSemi,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(Spacing.md)
                                                 )
                                             }
                                         }
@@ -1076,6 +1304,16 @@ fun PregnancyProfileOnboardingView(
         // Medical Compliance Disclaimer Footer
         PregnancyMedicalDisclaimerFooter()
 
+        // Short hint explaining why the Next/Save button is disabled
+        if (!isMale && currentStep == 3 && !canSaveProfile) {
+            Text(
+                text = dateValidationError ?: "সংরক্ষণ করতে আগে প্রয়োজনীয় তারিখ বাছাই করুন।",
+                style = AppText.bodySmallSemi,
+                color = if (dateValidationError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("onboarding_date_hint")
+            )
+        }
+
         // Navigation Buttons Bar
         Row(
             modifier = Modifier
@@ -1123,7 +1361,7 @@ fun PregnancyProfileOnboardingView(
                     } else {
                         if (currentStep < 3) {
                             onStepChange(currentStep + 1)
-                        } else {
+                        } else if (canSaveProfile) {
                             onCompleteSetup(
                                 selectedGender,
                                 selectedStage,
@@ -1138,6 +1376,7 @@ fun PregnancyProfileOnboardingView(
                         }
                     }
                 },
+                enabled = if (!isMale && currentStep == 3) canSaveProfile else true,
                 modifier = Modifier
                     .weight(if (!isMale && currentStep > 1) 1.5f else 1f)
                     .height(50.dp)
@@ -1298,6 +1537,8 @@ fun MaleHealthAndFatherhoodDashboard(
     allHabits: List<com.health.knowledge.data.local.entity.HabitEntity> = emptyList(),
     pregnancyPosts: List<Article> = emptyList(),
     isAdminMode: Boolean = false,
+    selectedMaleTab: Int = 0,
+    onSelectMaleTab: (Int) -> Unit = {},
     onNextQuote: () -> Unit,
     isSpeaking: Boolean = false,
     onSpeakText: (String) -> Unit,
@@ -1314,7 +1555,7 @@ fun MaleHealthAndFatherhoodDashboard(
     onOpenAdminPostDialog: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedMaleTab by remember { mutableIntStateOf(0) } // 0=ট্রিকস, 1=পুষ্টি, 2=দায়িত্ব, 3=দোয়া, 4=পোস্ট
+    // selectedMaleTab is hoisted to the parent; onSelectMaleTab handles changes
 
     val fatherDuties = PregnancyPlannerEngine.fatherhoodChecklist
     val doneDutyCount = fatherDuties.count { it.id in completedChecks }
@@ -1462,7 +1703,7 @@ fun MaleHealthAndFatherhoodDashboard(
                 ).forEach { (idx, label) ->
                     FilterChip(
                         selected = selectedMaleTab == idx,
-                        onClick = { selectedMaleTab = idx },
+                        onClick = { onSelectMaleTab(idx) },
                         label = {
                             Text(
                                 style = if (selectedMaleTab == idx) AppText.bodySmallBold else AppText.labelMedium,

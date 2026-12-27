@@ -79,7 +79,7 @@ fun HomeQuickAccessCards(
                             Icon(
                                 imageVector = Icons.Default.AlarmOn,
                                 contentDescription = "হ্যাবিট প্ল্যানার",
-                                tint = MaterialTheme.colorScheme.onWarning,
+                                tint = MaterialTheme.appColors.onWarning,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -222,13 +222,14 @@ fun HomeQuickAccessCards(
  */
 @Composable
 private fun MotherChildWatermark(modifier: Modifier = Modifier) {
+    val warning = MaterialTheme.appColors.warning
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
 
         // Mother head
         drawCircle(
-            color = MaterialTheme.appColors.warning.copy(alpha = 0.12f),
+            color = warning.copy(alpha = 0.12f),
             radius = w * 0.18f,
             center = androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.35f)
         )
@@ -248,11 +249,11 @@ private fun MotherChildWatermark(modifier: Modifier = Modifier) {
             )
             close()
         }
-        drawPath(motherBody, color = MaterialTheme.appColors.warning.copy(alpha = 0.10f))
+        drawPath(motherBody, color = warning.copy(alpha = 0.10f))
 
         // Baby head
         drawCircle(
-            color = MaterialTheme.appColors.warning.copy(alpha = 0.12f),
+            color = warning.copy(alpha = 0.12f),
             radius = w * 0.11f,
             center = androidx.compose.ui.geometry.Offset(w * 0.45f, h * 0.62f)
         )

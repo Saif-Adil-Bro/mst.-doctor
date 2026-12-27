@@ -17,6 +17,8 @@ object HabitScheduleCalculator {
     const val PHASE_PRE_EVENT = "PRE_EVENT"
     const val PHASE_EXACT_EVENT = "EXACT_EVENT"
     const val PHASE_POST_EVENT = "POST_EVENT"
+    const val PHASE_MED_FOLLOWUP = "MED_FOLLOWUP"
+    const val PHASE_MED_FOLLOWUP_FINALIZE = "MED_FOLLOWUP_FINALIZE"
 
     const val CATEGORY_MEAL_LINKED = "MEAL_LINKED"
     const val CATEGORY_MEDICATION = "MEDICATION"

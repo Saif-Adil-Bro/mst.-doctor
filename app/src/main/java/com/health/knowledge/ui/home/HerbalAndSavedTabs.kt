@@ -43,6 +43,7 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.MetricTile
@@ -185,8 +186,7 @@ fun DailyHealthTipCard(
             ) {
                 if (article.medicines.isNotEmpty()) {
                     Text(
-                        ")}",
-                        text = "🌿 ${article.medicines.take(3).joinToString(",
+                        text = "🌿 ${article.medicines.take(3).joinToString(", ")}",
                         style = AppText.labelSmallSemi,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -313,7 +313,7 @@ fun ThemeAndReminderDialog(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.md),
-        shape = PillShape,
+        shape = DialogShape,
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         icon = { Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },

@@ -22,7 +22,7 @@ import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.CompactCardShape
-import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.CardShape
 
 /**
  * Tibbe Nabawi Horizontal Promotional Banner Card
@@ -43,7 +43,7 @@ fun TibbeNabawiBannerCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-        shape = PillShape,
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
         border = appBorder(borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

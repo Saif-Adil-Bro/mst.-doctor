@@ -1,0 +1,1612 @@
+package com.health.knowledge.ui.pregnancy
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.health.knowledge.habit.HabitDateAndReportEngine
+import com.health.knowledge.habit.HabitScheduleCalculator
+import com.health.knowledge.pregnancy.*
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.appBorder
+import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.theme.solidOverSurface
+import kotlinx.coroutines.delay
+
+object PregnancyToolKeys {
+    const val SMORONIKA = "smoronika"
+    const val NOTES = "notes"
+    const val BABY_NAMES = "baby_names"
+    const val KICK_COUNTER = "kick_counter"
+    const val WEIGHT = "weight"
+    const val KEGEL = "kegel"
+    const val HOSPITAL_BAG = "hospital_bag"
+}
+
+private fun bn(value: Int): String = HabitScheduleCalculator.toBengaliDigits(value.toString())
+
+/**
+ * Dashboard hero: EDD headline, browsable baby-size comparison, week/day line,
+ * progress toward 40 weeks and remaining days. Date-edit buttons stay at the bottom.
+ */
+@Composable
+fun PregnancyHeroSection(
+    status: PregnancyTimelineStatus,
+    selectedWeek: Int,
+    onSelectWeek: (Int) -> Unit,
+    onPickStartDate: () -> Unit,
+    onPickEddDate: () -> Unit,
+    onConfirmDelivery: (() -> Unit)? = null
+) {
+    val displayWeek = selectedWeek.coerceIn(BabySizeCatalog.MIN_WEEK, BabySizeCatalog.MAX_WEEK)
+    val babySize = remember(displayWeek) { BabySizeCatalog.forWeek(displayWeek) }
+
+    val progress40 = remember(status.elapsedDays) {
+        (status.elapsedDays / 280f).coerceIn(0f, 1f)
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress40,
+        animationSpec = tween(durationMillis = 500),
+        label = "pregnancy_progress_40_weeks"
+    )
+    val progressPercent = remember(status.elapsedDays) {
+        BabySizeCatalog.progressToward40WeeksPercent(status.elapsedDays)
+    }
+    val monthDayEq = remember(status.elapsedDays) {
+        PregnancyDashboardFormat.monthDayEquivalentBn(status.elapsedDays)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_countdown_hero_card"),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            // 1. EDD headline at the very top
+            Surface(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("pregnancy_edd_headline")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "ডেলিভারির সম্ভাব্য তারিখ: ${status.eddDateFormattedBn}",
+                        style = AppText.titleSmallBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // 2. Baby size comparison card (browsable by week, does not change the profile)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("pregnancy_baby_size_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { onSelectWeek(displayWeek - 1) },
+                            enabled = displayWeek > BabySizeCatalog.MIN_WEEK,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("baby_size_prev_week")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ChevronLeft,
+                                contentDescription = "আগের সপ্তাহ"
+                            )
+                        }
+                        Text(
+                            text = "সপ্তাহ ${bn(displayWeek)}",
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { onSelectWeek(displayWeek + 1) },
+                            enabled = displayWeek < BabySizeCatalog.MAX_WEEK,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("baby_size_next_week")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "পরের সপ্তাহ"
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).solidOverSurface(),
+                            shape = CircleShape,
+                            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                            modifier = Modifier.size(76.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = babySize.emoji,
+                                    style = AppText.emojiLarge,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Text(
+                                text = "শিশু এখন একটি ${babySize.nameBn}-এর সমান",
+                                style = AppText.titleSmallBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "গড় দৈর্ঘ্য: ${BabySizeCatalog.formatLengthBn(babySize.lengthCm)}",
+                                style = AppText.bodySmallSemi,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "গড় ওজন: ${BabySizeCatalog.formatWeightBn(babySize.weightGrams)}",
+                                style = AppText.bodySmallSemi,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "গড় হিসাব, প্রতিটি শিশু আলাদা হতে পারে",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // 3. Current week/day, month-day equivalent, 40-week progress and days left
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "${bn(status.currentWeek)} সপ্তাহ ${bn(status.extraDaysInWeek)} দিন",
+                        style = AppText.headlineLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        shape = PillShape
+                    ) {
+                        Text(
+                            style = AppText.labelSmallBold,
+                            text = status.trimesterLabelBn,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        )
+                    }
+                }
+                Text(
+                    text = "অর্থাৎ $monthDayEq",
+                    style = AppText.bodySmallSemi,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Spacing.sm)
+                        .clip(PillShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f).solidOverSurface())
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animatedProgress)
+                            .fillMaxHeight()
+                            .clip(PillShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "৪০ সপ্তাহের মধ্যে ${bn(progressPercent)}% পূর্ণ",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "বাকি আছে: ${bn(status.remainingDays)} দিন",
+                        style = AppText.bodySmallBold,
+                        color = if (status.remainingDays > 0) MaterialTheme.appColors.success else MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            if (status.isFullTerm && onConfirmDelivery != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = ButtonShape
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                style = AppText.bodySmallBold,
+                                text = "🎉 পূর্ণ গর্ভকালীন মেয়াদ (৩৭+ সপ্তাহ)!",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                style = AppText.labelSmall,
+                                text = "বাচ্চা কি পৃথিবীতে এসেছে?",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Button(
+                            onClick = onConfirmDelivery,
+                            shape = ControlShape,
+                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
+                        ) {
+                            Text("হ্যাঁ, হয়েছে 👶", style = AppText.labelSmallBold)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                OutlinedButton(
+                    onClick = onPickStartDate,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("pick_conception_date_button"),
+                    shape = ControlShape,
+                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+                ) {
+                    Text(
+                        style = AppText.bodySmallBold,
+                        text = "মাসিকের তারিখ"
+                    )
+                }
+
+                Button(
+                    onClick = onPickEddDate,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("pick_edd_date_button"),
+                    shape = ControlShape,
+                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+                ) {
+                    Text(
+                        style = AppText.bodySmallBold,
+                        text = "ডেলিভারি তারিখ"
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardGridTile(
+    emoji: String,
+    label: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .heightIn(min = 96.dp)
+            .testTag(tag)
+            .clickable { onClick() },
+        shape = CompactCardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(emoji, style = AppText.headlineMedium)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = AppText.labelSmallSemi,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun PregnancyTipsGridSection(
+    onOpenMotherHealth: () -> Unit,
+    onOpenMotherRisk: () -> Unit,
+    onOpenNormalDelivery: () -> Unit,
+    onOpenSmoronika: () -> Unit,
+    onOpenDuas: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenNewbornSunnah: () -> Unit,
+    onOpenFatherhood: () -> Unit,
+    onOpenAllPosts: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_tips_grid"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Text(
+            text = "গর্ভাবস্থার টিপস",
+            style = AppText.titleMediumBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            DashboardGridTile(
+                emoji = "🤰",
+                label = "মায়ের স্বাস্থ্য",
+                tag = "tip_tile_mother_health",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenMotherHealth
+            )
+            DashboardGridTile(
+                emoji = "⚠️",
+                label = "মায়ের ঝুঁকি",
+                tag = "tip_tile_mother_risk",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenMotherRisk
+            )
+            DashboardGridTile(
+                emoji = "👶",
+                label = "স্বাভাবিক প্রসব",
+                tag = "tip_tile_normal_delivery",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenNormalDelivery
+            )
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .testTag("tip_tile_smoronika")
+                .clickable { onOpenSmoronika() },
+            shape = CardShape,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f).solidOverSurface()
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).solidOverSurface(),
+                    shape = CircleShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "💌",
+                            style = AppText.headlineMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "স্মরণিকা",
+                        style = AppText.titleSmallBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "মায়ের মনে ছোঁয়া লাগা পরামর্শ",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        OutlinedButton(
+            onClick = { expanded = !expanded },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("tips_more_toggle"),
+            shape = ControlShape
+        ) {
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(Spacing.xs))
+            Text(
+                text = if (expanded) "আরও দেখুন (কম দেখুন)" else "আরও দেখুন",
+                style = AppText.bodySmallBold
+            )
+        }
+
+        if (expanded) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                DashboardGridTile(
+                    emoji = "🤲",
+                    label = "দোয়া ও আমল",
+                    tag = "tip_tile_duas",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenDuas
+                )
+                DashboardGridTile(
+                    emoji = "🔔",
+                    label = "চেকআপ ও অ্যালার্ম",
+                    tag = "tip_tile_reminders",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenReminders
+                )
+                DashboardGridTile(
+                    emoji = "🌙",
+                    label = "নবজাতক সুন্নাহ",
+                    tag = "tip_tile_newborn_sunnah",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenNewbornSunnah
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                DashboardGridTile(
+                    emoji = "👨",
+                    label = "পিতৃত্ব গাইড",
+                    tag = "tip_tile_fatherhood",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenFatherhood
+                )
+                DashboardGridTile(
+                    emoji = "📝",
+                    label = "সব পোস্ট",
+                    tag = "tip_tile_all_posts",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenAllPosts
+                )
+                Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+fun DailyPregnancyAdviceCard(status: PregnancyTimelineStatus) {
+    val advice = remember(status.trimester) {
+        DailyAdviceCatalog.forToday(status.trimester)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("daily_pregnancy_advice_card"),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            Text(
+                text = "🌿 প্রতিদিনের স্বাস্থ্য পরামর্শ",
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = advice.textBn,
+                style = AppText.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "প্রতিদিন নতুন একটি পরামর্শ",
+                style = AppText.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun PregnancyToolsGridSection(
+    onOpenTool: (String) -> Unit,
+    onOpenDuas: () -> Unit,
+    onOpenMedicineReminders: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_dashboard_tools_grid"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        Text(
+            text = "গর্ভাবস্থার টুলস",
+            style = AppText.titleMediumBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            DashboardGridTile(
+                emoji = "📝",
+                label = "নোট",
+                tag = "pregnancy_tool_notes",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.NOTES) }
+            )
+            DashboardGridTile(
+                emoji = "🏷️",
+                label = "শিশুর নাম",
+                tag = "pregnancy_tool_baby_names",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.BABY_NAMES) }
+            )
+            DashboardGridTile(
+                emoji = "👣",
+                label = "কিক কাউন্টার",
+                tag = "pregnancy_tool_kick_counter",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.KICK_COUNTER) }
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            DashboardGridTile(
+                emoji = "⚖️",
+                label = "ওজন",
+                tag = "pregnancy_tool_weight",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.WEIGHT) }
+            )
+            DashboardGridTile(
+                emoji = "🧘",
+                label = "কেগেল ব্যায়াম",
+                tag = "pregnancy_tool_kegel",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.KEGEL) }
+            )
+            DashboardGridTile(
+                emoji = "🤲",
+                label = "দোয়া",
+                tag = "pregnancy_tool_dua",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenDuas
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            DashboardGridTile(
+                emoji = "🎒",
+                label = "হাসপাতাল ব্যাগ",
+                tag = "pregnancy_tool_hospital_bag",
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTool(PregnancyToolKeys.HOSPITAL_BAG) }
+            )
+            DashboardGridTile(
+                emoji = "💊",
+                label = "মেডিসিন রিমাইন্ডার",
+                tag = "pregnancy_tool_medicine_reminder",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenMedicineReminders
+            )
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ToolPageHeader(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier
+                .size(48.dp)
+                .testTag("pregnancy_tool_back_button")
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "ড্যাশবোর্ডে ফিরে যান"
+            )
+        }
+        Text(
+            text = title,
+            style = AppText.titleMediumBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ToolInfoCard(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f).solidOverSurface(),
+        shape = ControlShape,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = AppText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(Spacing.md)
+        )
+    }
+}
+
+/**
+ * Inner tool page opened from the dashboard tools grid.
+ * The main screen back handler closes this page before popping tabs.
+ */
+@Composable
+fun PregnancyToolPage(
+    toolKey: String,
+    onBack: () -> Unit,
+    kickSessions: List<KickSession>,
+    onSaveKickSession: (kickCount: Int, durationSeconds: Int, startedAtMillis: Long) -> Unit,
+    hospitalBagChecked: Set<String>,
+    onToggleHospitalBagItem: (String) -> Unit,
+    favoriteNameIds: Set<String>,
+    onToggleFavoriteName: (String) -> Unit,
+    notes: List<PregnancyNote>,
+    onAddNote: (String) -> Unit,
+    onDeleteNote: (String) -> Unit,
+    weightEntries: List<PregnancyWeightEntry>,
+    onAddWeight: (Float) -> Unit,
+    onDeleteWeight: (String) -> Unit
+) {
+    val title = when (toolKey) {
+        PregnancyToolKeys.NOTES -> "📝 নোট"
+        PregnancyToolKeys.BABY_NAMES -> "🏷️ শিশুর নাম"
+        PregnancyToolKeys.KICK_COUNTER -> "👣 কিক কাউন্টার"
+        PregnancyToolKeys.WEIGHT -> "⚖️ ওজন"
+        PregnancyToolKeys.KEGEL -> "🧘 কেগেল ব্যায়াম"
+        PregnancyToolKeys.HOSPITAL_BAG -> "🎒 হাসপাতাল ব্যাগ"
+        else -> "টুলস"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_tool_page_$toolKey"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        ToolPageHeader(title = title, onBack = onBack)
+        when (toolKey) {
+            PregnancyToolKeys.KICK_COUNTER -> KickCounterToolContent(
+                sessions = kickSessions,
+                onSaveSession = onSaveKickSession
+            )
+            PregnancyToolKeys.HOSPITAL_BAG -> HospitalBagToolContent(
+                checkedIds = hospitalBagChecked,
+                onToggle = onToggleHospitalBagItem
+            )
+            PregnancyToolKeys.BABY_NAMES -> BabyNamesToolContent(
+                favoriteIds = favoriteNameIds,
+                onToggleFavorite = onToggleFavoriteName
+            )
+            PregnancyToolKeys.KEGEL -> KegelExerciseToolContent()
+            PregnancyToolKeys.NOTES -> PregnancyNotesToolContent(
+                notes = notes,
+                onAddNote = onAddNote,
+                onDeleteNote = onDeleteNote
+            )
+            PregnancyToolKeys.WEIGHT -> PregnancyWeightToolContent(
+                entries = weightEntries,
+                onAddWeight = onAddWeight,
+                onDeleteWeight = onDeleteWeight
+            )
+        }
+    }
+}
+
+@Composable
+private fun KickCounterToolContent(
+    sessions: List<KickSession>,
+    onSaveSession: (kickCount: Int, durationSeconds: Int, startedAtMillis: Long) -> Unit
+) {
+    var isRunning by remember { mutableStateOf(false) }
+    var startedAtMillis by remember { mutableLongStateOf(0L) }
+    var kickCount by remember { mutableIntStateOf(0) }
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(isRunning) {
+        while (isRunning) {
+            nowMillis = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+
+    val elapsedSeconds = if (isRunning && startedAtMillis > 0L) {
+        ((nowMillis - startedAtMillis) / 1000L).toInt().coerceAtLeast(0)
+    } else {
+        0
+    }
+
+    ToolInfoCard(text = "শিশুর নড়াচড়া টের পেলে বড় বোতামে চাপ দিন। সেশনের সময় ও কিক সংখ্যা স্বয়ংক্রিয়ভাবে হিসাব হবে এবং সেশন শেষে সংরক্ষণ করা যাবে।")
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = CompactCardShape,
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("কিক", style = AppText.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = bn(kickCount),
+                            style = AppText.headlineMediumBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = CompactCardShape,
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("সময়", style = AppText.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = PregnancyDashboardFormat.timerClockBn(elapsedSeconds),
+                            style = AppText.headlineMediumBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            if (isRunning) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CardShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp)
+                        .testTag("kick_tap_area")
+                        .clickable { kickCount += 1 }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.lg),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("👣", style = AppText.emojiLarge)
+                        Text(
+                            text = "কিক টের পেলে এখানে চাপুন",
+                            style = AppText.titleSmallBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "মোট ${bn(kickCount)} কিক",
+                            style = AppText.bodySmallSemi,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    PrimaryButton(
+                        onClick = {
+                            val finalElapsed = ((System.currentTimeMillis() - startedAtMillis) / 1000L)
+                                .toInt()
+                                .coerceAtLeast(0)
+                            if (kickCount > 0) {
+                                onSaveSession(kickCount, finalElapsed, startedAtMillis)
+                            }
+                            isRunning = false
+                            kickCount = 0
+                            startedAtMillis = 0L
+                        },
+                        enabled = kickCount > 0,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("kick_save_session_button")
+                    ) {
+                        Text("সেশন সংরক্ষণ", style = AppText.bodySmallBold)
+                    }
+                    SecondaryButton(
+                        onClick = {
+                            isRunning = false
+                            kickCount = 0
+                            startedAtMillis = 0L
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("বাতিল", style = AppText.bodySmallBold)
+                    }
+                }
+            } else {
+                PrimaryButton(
+                    onClick = {
+                        val start = System.currentTimeMillis()
+                        startedAtMillis = start
+                        nowMillis = start
+                        kickCount = 0
+                        isRunning = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("kick_start_session_button")
+                ) {
+                    Text("সেশন শুরু করুন", style = AppText.bodySmallBold)
+                }
+            }
+        }
+    }
+
+    Text(
+        text = "সংরক্ষিত সেশনসমূহ",
+        style = AppText.titleSmallBold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    if (sessions.isEmpty()) {
+        Text(
+            text = "এখনো কোনো কিক সেশন সংরক্ষিত হয়নি।",
+            style = AppText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        sessions.take(10).forEach { session ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "মোট ${bn(session.kickCount)} কিক",
+                            style = AppText.bodySmallBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = HabitDateAndReportEngine.formatShortDateBn(session.startedAtMillis),
+                            style = AppText.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = PregnancyDashboardFormat.sessionDurationBn(session.durationSeconds),
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HospitalBagToolContent(
+    checkedIds: Set<String>,
+    onToggle: (String) -> Unit
+) {
+    val readyCount = HospitalBagCatalog.count { it.id in checkedIds }
+
+    ToolInfoCard(text = "প্রসবের আগেই ব্যাগ গুছিয়ে রাখুন। প্রয়োজন অনুযায়ী নিজের তালিকাও যোগ করে নিতে পারেন।")
+
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = CompactCardShape,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = "প্রস্তুত: ${bn(readyCount)} / ${bn(HospitalBagCatalog.size)} টি",
+            style = AppText.bodyMediumBold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
+        )
+    }
+
+    HospitalBagCatalog.groupBy { it.categoryBn }.forEach { (category, items) ->
+        Text(
+            text = category,
+            style = AppText.titleSmallBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        items.forEach { item ->
+            val checked = item.id in checkedIds
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("hospital_bag_${item.id}")
+                        .clickable { onToggle(item.id) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = null,
+                        modifier = Modifier.padding(start = Spacing.xs)
+                    )
+                    Text(item.emoji, style = AppText.bodyMedium)
+                    Text(
+                        text = item.labelBn,
+                        style = if (checked) AppText.bodySmallSemi else AppText.bodySmall,
+                        color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = Spacing.md)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BabyNamesToolContent(
+    favoriteIds: Set<String>,
+    onToggleFavorite: (String) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("ALL") }
+
+    val filtered = remember(query, filter, favoriteIds) {
+        BabyNameCatalog.filter { option ->
+            val matchesFilter = when (filter) {
+                "BOY" -> option.gender == "BOY"
+                "GIRL" -> option.gender == "GIRL"
+                "FAV" -> option.id in favoriteIds
+                else -> true
+            }
+            val trimmedQuery = query.trim()
+            val matchesQuery = trimmedQuery.isBlank() ||
+                option.nameBn.contains(trimmedQuery, ignoreCase = true) ||
+                option.meaningBn.contains(trimmedQuery, ignoreCase = true)
+            matchesFilter && matchesQuery
+        }
+    }
+
+    ToolInfoCard(text = "ছেলে ও মেয়ে শিশুর জন্য বাছাই করা নাম ও অর্থ। পছন্দের নামের পাশের হৃদয় চিহ্নে চাপ দিয়ে তালিকায় সংরক্ষণ করুন।")
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it },
+        label = { Text("নাম বা অর্থ খুঁজুন", style = AppText.bodySmall) },
+        singleLine = true,
+        shape = ControlShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("baby_names_search_field")
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        listOf(
+            "ALL" to "সব নাম",
+            "BOY" to "ছেলে",
+            "GIRL" to "মেয়ে",
+            "FAV" to "প্রিয়"
+        ).forEach { (key, label) ->
+            FilterChip(
+                selected = filter == key,
+                onClick = { filter = key },
+                label = { Text(label, style = AppText.bodySmallSemi) }
+            )
+        }
+    }
+
+    Text(
+        text = "মোট ${bn(filtered.size)} টি নাম",
+        style = AppText.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    if (filtered.isEmpty()) {
+        Text(
+            text = "এই নাম খুঁজে পাওয়া যায়নি।",
+            style = AppText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        filtered.forEach { option ->
+            val isFavorite = option.id in favoriteIds
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(start = Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = Spacing.xs)
+                    ) {
+                        Text(
+                            text = option.nameBn,
+                            style = AppText.bodyMediumBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${if (option.gender == "BOY") "ছেলে" else "মেয়ে"} • ${option.meaningBn}",
+                            style = AppText.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = { onToggleFavorite(option.id) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("baby_name_fav_${option.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (isFavorite) "প্রিয় তালিকা থেকে সরান" else "প্রিয় তালিকায় রাখুন",
+                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KegelExerciseToolContent() {
+    val contractSeconds = 5
+    val relaxSeconds = 5
+    val totalReps = 8
+
+    var isRunning by remember { mutableStateOf(false) }
+    var isContracting by remember { mutableStateOf(true) }
+    var secondsLeft by remember { mutableIntStateOf(contractSeconds) }
+    var completedReps by remember { mutableIntStateOf(0) }
+    var isFinished by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRunning) {
+        while (isRunning) {
+            delay(1000)
+            if (secondsLeft > 1) {
+                secondsLeft -= 1
+            } else if (isContracting) {
+                isContracting = false
+                secondsLeft = relaxSeconds
+            } else {
+                val nextReps = completedReps + 1
+                completedReps = nextReps
+                if (nextReps >= totalReps) {
+                    isRunning = false
+                    isFinished = true
+                    isContracting = true
+                    secondsLeft = contractSeconds
+                } else {
+                    isContracting = true
+                    secondsLeft = contractSeconds
+                }
+            }
+        }
+    }
+
+    fun resetSession() {
+        isRunning = false
+        isContracting = true
+        secondsLeft = contractSeconds
+        completedReps = 0
+        isFinished = false
+    }
+
+    ToolInfoCard(text = "আরামদায়ক ভঙ্গিতে বসুন বা শুয়ে পড়ুন। পেলভিক ফ্লোরের পেশি ৫ সেকেন্ড চেপে ধরুন, তারপর ৫ সেকেন্ড শিথিল করুন। মোট ৮ বার করুন। ব্যথা বা অস্বস্তি হলে থামুন এবং চিকিৎসকের পরামর্শ নিন।")
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Surface(
+                color = if (isContracting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                shape = PillShape
+            ) {
+                Text(
+                    text = when {
+                        isFinished -> "সেশন সম্পন্ন হয়েছে 🎉"
+                        isContracting -> "সংকোচন"
+                        else -> "শিথিল"
+                    },
+                    style = AppText.bodySmallBold,
+                    color = if (isContracting) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                )
+            }
+
+            Text(
+                text = "${bn(secondsLeft)} সেকেন্ড",
+                style = AppText.displaySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Text(
+                text = "পুনরাবৃত্তি: ${bn(completedReps)} / ${bn(totalReps)}",
+                style = AppText.bodySmallSemi,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                PrimaryButton(
+                    onClick = {
+                        if (!isRunning) {
+                            if (isFinished) resetSession()
+                            isRunning = true
+                        } else {
+                            isRunning = false
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("kegel_start_pause_button")
+                ) {
+                    Text(
+                        text = when {
+                            isRunning -> "বিরতি দিন"
+                            isFinished -> "আবার শুরু করুন"
+                            else -> "শুরু করুন"
+                        },
+                        style = AppText.bodySmallBold
+                    )
+                }
+                SecondaryButton(
+                    onClick = { resetSession() },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("রিসেট", style = AppText.bodySmallBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PregnancyNotesToolContent(
+    notes: List<PregnancyNote>,
+    onAddNote: (String) -> Unit,
+    onDeleteNote: (String) -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+
+    ToolInfoCard(text = "চেকআপের প্রশ্ন, চিকিৎসকের কথা বা নিজের অনুভূতি এখানে লিখে রাখুন। নোটগুলো শুধু এই ফোনেই সংরক্ষিত থাকে।")
+
+    OutlinedTextField(
+        value = input,
+        onValueChange = { input = it },
+        label = { Text("নতুন নোট লিখুন", style = AppText.bodySmall) },
+        minLines = 2,
+        shape = ControlShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_note_input")
+    )
+
+    PrimaryButton(
+        onClick = {
+            if (input.isNotBlank()) {
+                onAddNote(input)
+                input = ""
+            }
+        },
+        enabled = input.isNotBlank(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_note_add_button")
+    ) {
+        Text("নোট যোগ করুন", style = AppText.bodySmallBold)
+    }
+
+    Text(
+        text = "আপনার নোটসমূহ (${bn(notes.size)})",
+        style = AppText.titleSmallBold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+
+    if (notes.isEmpty()) {
+        Text(
+            text = "এখনো কোনো নোট যোগ করা হয়নি।",
+            style = AppText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        notes.forEach { note ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.md, top = Spacing.sm, bottom = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Text(
+                            text = note.text,
+                            style = AppText.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = HabitDateAndReportEngine.formatShortDateBn(note.createdAtMillis),
+                            style = AppText.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = { onDeleteNote(note.id) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("pregnancy_note_delete_${note.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "নোট মুছুন",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PregnancyWeightToolContent(
+    entries: List<PregnancyWeightEntry>,
+    onAddWeight: (Float) -> Unit,
+    onDeleteWeight: (String) -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    ToolInfoCard(text = "প্রতি সপ্তাহে বা চিকিৎসকের নির্দেশ অনুযায়ী নিজের ওজন লিখে রাখুন। একই দিনে নতুন ওজন দিলে পুরনোটি প্রতিস্থাপিত হবে।")
+
+    OutlinedTextField(
+        value = input,
+        onValueChange = {
+            input = it
+            errorText = null
+        },
+        label = { Text("আজকের ওজন (কেজি)", style = AppText.bodySmall) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        isError = errorText != null,
+        shape = ControlShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_weight_input")
+    )
+
+    if (errorText != null) {
+        Text(
+            text = errorText ?: "",
+            style = AppText.labelSmall,
+            color = MaterialTheme.appColors.danger
+        )
+    }
+
+    PrimaryButton(
+        onClick = {
+            val parsed = PregnancyDashboardFormat.parseWeightKg(input)
+            if (parsed == null) {
+                errorText = "২০ থেকে ২৫০ কেজির মধ্যে সঠিক ওজন লিখুন।"
+            } else {
+                onAddWeight(parsed)
+                input = ""
+                errorText = null
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_weight_save_button")
+    ) {
+        Text("ওজন সংরক্ষণ করুন", style = AppText.bodySmallBold)
+    }
+
+    if (entries.isNotEmpty()) {
+        val latest = entries.first()
+        val earliest = entries.last()
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = CompactCardShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                Text(
+                    text = "সর্বশেষ ওজন",
+                    style = AppText.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "${PregnancyDashboardFormat.decimalBn(latest.weightKg.toDouble(), 1)} কেজি",
+                    style = AppText.headlineMediumBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = HabitDateAndReportEngine.formatFullDateBn(latest.recordedAtMillis),
+                    style = AppText.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                if (entries.size > 1) {
+                    val diff = latest.weightKg - earliest.weightKg
+                    val diffBn = PregnancyDashboardFormat.decimalBn(kotlin.math.abs(diff).toDouble(), 1)
+                    val direction = when {
+                        diff > 0.05f -> "শুরুর তুলনায় ${diffBn} কেজি বেশি"
+                        diff < -0.05f -> "শুরুর তুলনায় ${diffBn} কেজি কম"
+                        else -> "শুরুর ওজনের কাছাকাছি"
+                    }
+                    Text(
+                        text = direction,
+                        style = AppText.bodySmallSemi,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        }
+    }
+
+    Text(
+        text = "ওজনের ইতিহাস (${bn(entries.size)})",
+        style = AppText.titleSmallBold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+
+    if (entries.isEmpty()) {
+        Text(
+            text = "এখনো কোনো ওজন সংরক্ষিত হয়নি।",
+            style = AppText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    } else {
+        entries.take(20).forEach { entry ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f).solidOverSurface(),
+                shape = CompactCardShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(start = Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = HabitDateAndReportEngine.formatShortDateBn(entry.recordedAtMillis),
+                        style = AppText.bodySmallSemi,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "${PregnancyDashboardFormat.decimalBn(entry.weightKg.toDouble(), 1)} কেজি",
+                        style = AppText.bodyMediumBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(
+                        onClick = { onDeleteWeight(entry.id) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("pregnancy_weight_delete_${entry.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "ওজন মুছুন",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

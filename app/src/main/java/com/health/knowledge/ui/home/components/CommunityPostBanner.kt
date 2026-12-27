@@ -89,7 +89,7 @@ fun CommunityPostBanner(
                     Text(
                         style = AppText.bodySmallBold,
                         text = "“জ্ঞান-হায়া, জ্ঞান হেফাজত হালাল জ্ঞান\nইসলামি জীবনকে করে আরও সুন্দর”",
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.appColors.onBrand,
                         textAlign = TextAlign.Center,
                         letterSpacing = 0.2.sp
                     )

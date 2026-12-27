@@ -297,15 +297,62 @@ class HabitScheduler @Inject constructor(
     }
 
     /**
-     * Cancels all scheduled alarms (Pre, Exact, Post) for a habit.
+     * Schedules the single gentle follow-up reminder for a pregnancy medicine dose
+     * after the mother taps "❌ খাইনি" on the main dose reminder.
+     */
+    fun scheduleMedicationFollowUpAlarm(habitId: String, logId: String, triggerAtMillis: Long) {
+        setExactHabitAlarm(
+            habitId = habitId,
+            phase = HabitScheduleCalculator.PHASE_MED_FOLLOWUP,
+            logId = logId,
+            triggerAtMillis = triggerAtMillis,
+            isFallbackPost = false
+        )
+    }
+
+    /**
+     * Schedules the silent finalize check after the follow-up reminder fires.
+     * If the dose is still not confirmed at that point it is logged as missed and no more reminders run.
+     */
+    fun scheduleMedicationFollowUpFinalizeAlarm(habitId: String, logId: String, triggerAtMillis: Long) {
+        setExactHabitAlarm(
+            habitId = habitId,
+            phase = HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE,
+            logId = logId,
+            triggerAtMillis = triggerAtMillis,
+            isFallbackPost = false
+        )
+    }
+
+    /**
+     * Cancels the follow-up and its finalize check. When [cancelPostEvent] is true the
+     * generic post-event reminder is also cancelled (used when the dose is confirmed taken).
+     */
+    suspend fun cancelMedicationFollowUp(habitId: String, cancelPostEvent: Boolean = false) {
+        cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP)
+        cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
+        habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP)
+        habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
+        if (cancelPostEvent) {
+            cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_POST_EVENT)
+            habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_POST_EVENT)
+        }
+    }
+
+    /**
+     * Cancels all scheduled alarms (Pre, Exact, Post and medicine follow-up) for a habit.
      */
     suspend fun cancelAllForHabit(habitId: String) {
         cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_PRE_EVENT)
         cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_EXACT_EVENT)
         cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_POST_EVENT)
+        cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP)
+        cancelAlarmForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
         habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_PRE_EVENT)
         habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_EXACT_EVENT)
         habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_POST_EVENT)
+        habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP)
+        habitDao.deletePendingLogsForPhase(habitId, HabitScheduleCalculator.PHASE_MED_FOLLOWUP_FINALIZE)
     }
 
     fun cancelAlarmForPhase(habitId: String, phase: String) {

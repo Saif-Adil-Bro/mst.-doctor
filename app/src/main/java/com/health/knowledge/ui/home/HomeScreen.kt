@@ -80,6 +80,7 @@ import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.WaterIntakeCalculatorDialog
 import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
@@ -150,6 +151,7 @@ fun HomeScreen(
     val selectedMultiCategories by viewModel.selectedMultiCategories.collectAsState()
     val advancedFilteredArticles by viewModel.advancedFilteredArticles.collectAsState()
     val tibbeCount by viewModel.tibbeCount.collectAsState()
+    val tibbeSearchResults by viewModel.tibbeSearchResults.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -178,6 +180,7 @@ fun HomeScreen(
     }
     val herbalListState = rememberLazyListState()
     var showUserPostDialog by remember { mutableStateOf(false) }
+    var showWaterCalculator by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
 
     // Automatically request POST_NOTIFICATIONS on Android 13+ if reminder is enabled and not yet granted
@@ -408,6 +411,12 @@ fun HomeScreen(
         )
     }
 
+    if (showWaterCalculator) {
+        WaterIntakeCalculatorDialog(
+            onDismiss = { showWaterCalculator = false }
+        )
+    }
+
     Scaffold(
         topBar = {
             if (activeTab != "bookmarks") {
@@ -438,9 +447,6 @@ fun HomeScreen(
                         }
                     },
                     onNotificationClick = { showThemeDialog = true },
-                    onDiscoverAdminClick = {
-                        if (isAdminMode) onAdminClick() else showPasswordDialog = true
-                    },
                     isAdminMode = isAdminMode,
                     onAdminManageClick = onAdminClick,
                     onAdminLockClick = {
@@ -617,8 +623,45 @@ fun HomeScreen(
                                         }
                                     }
                                 }
+                                if (searchQuery.isBlank() && selectedCategory == null) {
+                                    dailyTipArticle?.let { tip ->
+                                        item(key = "daily_tip_card", contentType = "daily_tip") {
+                                            PremiumDailyTipCard(
+                                                article = tip,
+                                                reminderEnabled = dailyReminderEnabled,
+                                                reminderTimeText = viewModel.getFormattedReminderTime(),
+                                                onReadClick = { onArticleClick(tip.id) },
+                                                onNextTipClick = viewModel::nextDailyTip,
+                                                onToggleReminder = { showThemeDialog = true }
+                                            )
+                                        }
+                                    }
+
+                                    item(key = "quick_access_cards", contentType = "quick_access") {
+                                        HomeQuickAccessCards(
+                                            activeHabitCount = activeHabitCount,
+                                            nextPostCountdownText = nextPostCountdownText,
+                                            onOpenHabitPlanner = onHabitReminderClick,
+                                            onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                        )
+                                    }
+
+                                    item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
+                                        TibbeNabawiBannerCard(
+                                            count = tibbeCount,
+                                            onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                        )
+                                    }
+
+                                    item(key = "water_calculator_card", contentType = "water_calculator") {
+                                        WaterIntakeCalculatorCard(
+                                            onClick = { showWaterCalculator = true }
+                                        )
+                                    }
+                                }
+
                                 if (searchQuery.isBlank()) {
-                                    // Category chips for selective filtering (moved to top so articles appear sooner)
+                                    // Category chips for selective filtering
                                     item(key = "category_chips", contentType = "header_chips") {
                                         CategoryChips(
                                             categories = categories,
@@ -671,207 +714,177 @@ fun HomeScreen(
                                         }
                                     }
                                 }
-
-                                // 4. Results header + Sort chips (✨ নতুন / 🔥 জনপ্রিয় / 🏆 পুরাতন)
-                                item(key = "results_header", contentType = "header_text") {
-                                    val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
-                                    val headerText = when {
-                                        selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
-                                        searchQuery.isNotBlank() -> "\"$searchQuery\": $countText"
-                                        else -> "সকল স্বাস্থ্যতথ্য ($countText)"
-                                    }
-                                    HealthArticlesSectionHeader(
-                                        title = headerText,
-                                        currentSort = sortOrder,
-                                        onSortChange = viewModel::onSortOrderChange
-                                    )
-                                }
-
                                 if (searchQuery.isNotBlank()) {
-                                    item(key = "search_tibbe_nabawi_suggestion") {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                            shape = ButtonShape,
-                                            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
-                                                .clickable { onTibbeNabawiClick(searchQuery) }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    modifier = Modifier.weight(1f)
+                                    if (tibbeSearchResults.isNotEmpty()) {
+                                        item(key = "tibbe_section_header") {
+                                            Text(
+                                                text = "তিব্বে নববী (${HabitScheduleCalculator.toBengaliDigits(tibbeSearchResults.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = tibbeSearchResults,
+                                            key = { "tibbe_${it.id}" },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                    }
+                                    if (articles.isNotEmpty()) {
+                                        item(key = "general_section_header") {
+                                            Text(
+                                                text = "সাধারণ পোস্ট (${HabitScheduleCalculator.toBengaliDigits(articles.size.toString())})",
+                                                style = AppText.bodyMediumBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                            )
+                                        }
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
+                                            )
+                                        }
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    Text("🌿", style = AppText.titleLarge)
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Column {
-                                                        Text(
-                                                            style = AppText.bodySmallBold,
-                                                            text = "তিব্বে নববীতে \"$searchQuery\" এর ফলাফল দেখুন",
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
                                                             color = MaterialTheme.colorScheme.primary
                                                         )
+                                                        Spacer(Modifier.width(Spacing.sm))
                                                         Text(
-                                                            style = AppText.labelSmall,
-                                                            text = "হাদিস ও সুন্নাহভিত্তিক নির্ভরযোগ্য পথ্য কালেকশন",
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
                                                     }
                                                 }
-                                                Text("→", style = AppText.titleMediumBold, color = MaterialTheme.colorScheme.primary)
                                             }
                                         }
                                     }
-                                }
-
-                                if (articles.isEmpty()) {
-                                    item(key = "empty_state") {
-                                        val emptyTitle = when {
-                                            searchQuery.isNotBlank() -> "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি"
-                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
-                                            else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
-                                        }
-                                        EmptyState(
-                                            emoji = "🔍",
-                                            title = emptyTitle,
-                                            message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
-                                            modifier = Modifier.fillMaxWidth(),
-                                            action = if (searchQuery.isNotBlank() || selectedCategory != null) {
-                                                {
+                                    if (tibbeSearchResults.isEmpty() && articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = "\"$searchQuery\" এর জন্য কোনো ফলাফল পাওয়া যায়নি",
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = {
                                                     PrimaryButton(onClick = viewModel::clearSearch) {
                                                         Text("ফিল্টার মুছুন")
                                                     }
                                                 }
-                                            } else null
-                                        )
-                                    }
-                                    if (searchQuery.isBlank() && selectedCategory == null) {
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
-                                            }
-                                        }
-
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
-                                            )
-                                        }
-
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
                                             )
                                         }
                                     }
                                 } else {
-                                    val showDiscoveryCards = searchQuery.isBlank() && selectedCategory == null
-                                    val firstArticles = if (showDiscoveryCards) displayedArticles.take(2) else displayedArticles
-                                    val remainingArticles = if (showDiscoveryCards) displayedArticles.drop(2) else emptyList()
-
-                                    items(
-                                        items = firstArticles,
-                                        key = { it.id },
-                                        contentType = { "article_card" }
-                                    ) { article ->
-                                        ArticleCard(
-                                            article = article,
-                                            isAdminMode = isAdminMode,
-                                            onClick = { onArticleClick(article.id) },
-                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                            onReactionClick = { viewModel.toggleReaction(article) },
-                                            onVerifyClick = { articleToVerify = article },
-                                            onPinToggle = { viewModel.togglePin(article) },
-                                            onDeleteClick = { articleToDelete = article }
+                                    item(key = "results_header", contentType = "header_text") {
+                                        val countText = if (articles.isNotEmpty()) "${articles.size}টি" else "${totalCount}টি"
+                                        val headerText = when {
+                                            selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\": $countText"
+                                            else -> "সকল স্বাস্থ্যতথ্য ($countText)"
+                                        }
+                                        HealthArticlesSectionHeader(
+                                            title = headerText,
+                                            currentSort = sortOrder,
+                                            onSortChange = viewModel::onSortOrderChange
                                         )
                                     }
-
-                                    if (showDiscoveryCards) {
-                                        // Discovery cards moved below the first articles so content appears sooner
-                                        dailyTipArticle?.let { tip ->
-                                            item(key = "daily_tip_card", contentType = "daily_tip") {
-                                                PremiumDailyTipCard(
-                                                    article = tip,
-                                                    reminderEnabled = dailyReminderEnabled,
-                                                    reminderTimeText = viewModel.getFormattedReminderTime(),
-                                                    onReadClick = { onArticleClick(tip.id) },
-                                                    onNextTipClick = viewModel::nextDailyTip,
-                                                    onToggleReminder = { showThemeDialog = true }
-                                                )
+                                    if (articles.isEmpty()) {
+                                        item(key = "empty_state") {
+                                            val emptyTitle = when {
+                                                selectedCategory != null -> "\"${selectedCategory!!.replace("_", " ")}\" বিভাগে কোনো ফলাফল পাওয়া যায়নি"
+                                                else -> "কোনো স্বাস্থ্যতথ্য পাওয়া যায়নি"
                                             }
-                                        }
-
-                                        item(key = "quick_access_cards", contentType = "quick_access") {
-                                            HomeQuickAccessCards(
-                                                activeHabitCount = activeHabitCount,
-                                                nextPostCountdownText = nextPostCountdownText,
-                                                onOpenHabitPlanner = onHabitReminderClick,
-                                                onOpenPregnancyPlanner = onPregnancyPlannerClick
+                                            EmptyState(
+                                                emoji = "🔍",
+                                                title = emptyTitle,
+                                                message = "অন্য শব্দ, বিভাগ বা ফিল্টার বেছে দেখুন",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                action = if (selectedCategory != null) {
+                                                    {
+                                                        PrimaryButton(onClick = viewModel::clearSearch) {
+                                                            Text("ফিল্টার মুছুন")
+                                                        }
+                                                    }
+                                                } else null
                                             )
                                         }
-
-                                        item(key = "tibbe_nabawi_banner", contentType = "tibbe_banner") {
-                                            TibbeNabawiBannerCard(
-                                                count = tibbeCount,
-                                                onOpenTibbeNabawi = { onTibbeNabawiClick("") }
+                                    } else {
+                                        items(
+                                            items = displayedArticles,
+                                            key = { it.id },
+                                            contentType = { "article_card" }
+                                        ) { article ->
+                                            ArticleCard(
+                                                article = article,
+                                                isAdminMode = isAdminMode,
+                                                onClick = { onArticleClick(article.id) },
+                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                onReactionClick = { viewModel.toggleReaction(article) },
+                                                onVerifyClick = { articleToVerify = article },
+                                                onPinToggle = { viewModel.togglePin(article) },
+                                                onDeleteClick = { articleToDelete = article }
                                             )
                                         }
-                                    }
-
-                                    items(
-                                        items = remainingArticles,
-                                        key = { it.id },
-                                        contentType = { "article_card" }
-                                    ) { article ->
-                                        ArticleCard(
-                                            article = article,
-                                            isAdminMode = isAdminMode,
-                                            onClick = { onArticleClick(article.id) },
-                                            onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                            onReactionClick = { viewModel.toggleReaction(article) },
-                                            onVerifyClick = { articleToVerify = article },
-                                            onPinToggle = { viewModel.togglePin(article) },
-                                            onDeleteClick = { articleToDelete = article }
-                                        )
-                                    }
-
-                                    if (hasMoreArticles) {
-                                        item(key = "loading_more_posts") {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = Spacing.md),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                        if (hasMoreArticles) {
+                                            item(key = "loading_more_posts") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = Spacing.md),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                    Text(
-                                                        text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(18.dp),
+                                                            strokeWidth = 2.dp,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                        Spacer(Modifier.width(Spacing.sm))
+                                                        Text(
+                                                            text = "পরবর্তী পোস্টগুলো লোড হচ্ছে...",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -1464,7 +1477,7 @@ fun ArticleCard(
                 else -> MaterialTheme.colorScheme.outlineVariant
             }
         ),
-        shape = PillShape,
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = when {
                 article.isMine && !article.isReviewed -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f).solidOverSurface()
@@ -1938,7 +1951,7 @@ fun UserSubmitPostDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = PillShape,
+            shape = DialogShape,
             border = appBorder(),
             modifier = Modifier
                 .fillMaxWidth()
