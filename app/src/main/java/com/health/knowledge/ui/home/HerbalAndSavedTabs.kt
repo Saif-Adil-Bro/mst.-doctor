@@ -47,6 +47,12 @@ import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.MetricTile
 import com.health.knowledge.ui.theme.Radius
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.components.DestructiveButton
 
 @Composable
 fun DailyHealthTipCard(
@@ -505,11 +511,13 @@ fun HerbalIndexTabContent(
     onVerifyClick: (Article) -> Unit = {},
     onPinToggle: (Article) -> Unit,
     onDeleteClick: (Article) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
     var showAllHerbs by remember { mutableStateOf(false) }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.xl)
     ) {
@@ -652,21 +660,40 @@ fun HerbalIndexTabContent(
             )
         }
 
-        // 3. Matching articles
-        items(
-            items = filteredArticles,
-            key = { "herb_art_${it.id}" }
-        ) { article ->
-            ArticleCard(
-                article = article,
-                isAdminMode = isAdminMode,
-                onClick = { onArticleClick(article.id) },
-                onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                onReactionClick = { onReactionClick(article) },
-                onVerifyClick = { onVerifyClick(article) },
-                onPinToggle = { onPinToggle(article) },
-                onDeleteClick = { onDeleteClick(article) }
-            )
+        // 3. Matching articles or empty state
+        if (filteredArticles.isEmpty()) {
+            item(key = "herbal_empty_state") {
+                val hasActiveFilter = selectedHerb != null || selectedMultiCategories.isNotEmpty() || herbSearchQuery.isNotBlank()
+                EmptyState(
+                    emoji = "🌿",
+                    title = if (hasActiveFilter) "এই ফিল্টারে কোনো ভেষজ স্বাস্থ্যতথ্য পাওয়া যায়নি" else "এখনো কোনো ভেষজ স্বাস্থ্যতথ্য নেই",
+                    message = if (hasActiveFilter) "অন্য ভেষজ, বিভাগ বা শব্দ বেছে দেখুন" else "নতুন স্বাস্থ্যতথ্য যোগ হলে এখানে দেখা যাবে",
+                    modifier = Modifier.fillMaxWidth(),
+                    action = if (hasActiveFilter) {
+                        {
+                            PrimaryButton(onClick = onClearFilters) {
+                                Text("ফিল্টার রিসেট করুন")
+                            }
+                        }
+                    } else null
+                )
+            }
+        } else {
+            items(
+                items = filteredArticles,
+                key = { "herb_art_${it.id}" }
+            ) { article ->
+                ArticleCard(
+                    article = article,
+                    isAdminMode = isAdminMode,
+                    onClick = { onArticleClick(article.id) },
+                    onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                    onReactionClick = { onReactionClick(article) },
+                    onVerifyClick = { onVerifyClick(article) },
+                    onPinToggle = { onPinToggle(article) },
+                    onDeleteClick = { onDeleteClick(article) }
+                )
+            }
         }
     }
 }
@@ -697,6 +724,8 @@ fun SavedAndHistoryTabContent(
 ) {
     val context = LocalContext.current
     var pendingExportJson by remember { mutableStateOf<String?>(null) }
+    var showClearHistoryConfirm by remember { mutableStateOf(false) }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -719,12 +748,10 @@ fun SavedAndHistoryTabContent(
         if (uri != null) {
             try {
                 val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
-                onImportBackup(json) { result ->
-                    result.onSuccess { count ->
-                        Toast.makeText(context, "✅ $count টি বুকমার্ক/নোট সফলভাবে রিস্টোর হয়েছে!", Toast.LENGTH_LONG).show()
-                    }.onFailure {
-                        Toast.makeText(context, "❌ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন", Toast.LENGTH_SHORT).show()
-                    }
+                if (json.isNotBlank()) {
+                    pendingRestoreJson = json
+                } else {
+                    Toast.makeText(context, "❌ ফাইলটি খালি বা পড়া যায়নি", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 Toast.makeText(context, "❌ ফাইল পড়তে সমস্যা হয়েছে", Toast.LENGTH_SHORT).show()
@@ -815,7 +842,7 @@ fun SavedAndHistoryTabContent(
 
                     if (savedSubTab == "history" && historyArticles.isNotEmpty()) {
                         TextButton(
-                            onClick = onClearHistory,
+                            onClick = { showClearHistoryConfirm = true },
                             contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
                         ) {
                             Icon(Icons.Default.DeleteSweep, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
@@ -964,6 +991,74 @@ fun SavedAndHistoryTabContent(
                     }
                 }
             }
+        }
+    }
+
+    if (showClearHistoryConfirm) {
+        AppDialog(
+            onDismissRequest = { showClearHistoryConfirm = false },
+            title = "পঠিত হিস্ট্রি মুছবেন?",
+            icon = {
+                Icon(
+                    Icons.Default.DeleteSweep,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            confirmButton = {
+                DestructiveButton(
+                    onClick = {
+                        showClearHistoryConfirm = false
+                        onClearHistory()
+                    }
+                ) {
+                    Text("মুছে ফেলুন")
+                }
+            },
+            dismissButton = {
+                SecondaryButton(onClick = { showClearHistoryConfirm = false }) {
+                    Text("বাতিল")
+                }
+            }
+        ) {
+            Text("আপনার সব পঠিত আর্টিকেলের হিস্ট্রি মুছে যাবে। এই কাজটি ফিরিয়ে আনা যাবে না।")
+        }
+    }
+
+    pendingRestoreJson?.let { json ->
+        AppDialog(
+            onDismissRequest = { pendingRestoreJson = null },
+            title = "ব্যাকআপ রিস্টোর করবেন?",
+            icon = {
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            confirmButton = {
+                PrimaryButton(
+                    onClick = {
+                        pendingRestoreJson = null
+                        onImportBackup(json) { result ->
+                            result.onSuccess { count ->
+                                Toast.makeText(context, "✅ $count টি বুকমার্ক/নোট সফলভাবে রিস্টোর হয়েছে!", Toast.LENGTH_LONG).show()
+                            }.onFailure {
+                                Toast.makeText(context, "❌ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                ) {
+                    Text("রিস্টোর করুন")
+                }
+            },
+            dismissButton = {
+                SecondaryButton(onClick = { pendingRestoreJson = null }) {
+                    Text("বাতিল")
+                }
+            }
+        ) {
+            Text("এই ব্যাকআপ ফাইল থেকে আপনার সেভ করা বুকমার্ক ও নোট রিস্টোর হবে।")
         }
     }
 }

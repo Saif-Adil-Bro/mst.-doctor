@@ -35,6 +35,7 @@ import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import android.net.Uri
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -168,18 +169,30 @@ class MainActivity : ComponentActivity() {
                                 onPregnancyPlannerClick = {
                                     navController.navigate("pregnancy_planner")
                                 },
-                                onTibbeNabawiClick = {
-                                    navController.navigate("tibbe_nabawi")
+                                onTibbeNabawiClick = { query ->
+                                    if (query.isBlank()) {
+                                        navController.navigate("tibbe_nabawi")
+                                    } else {
+                                        navController.navigate("tibbe_nabawi?query=${Uri.encode(query)}")
+                                    }
                                 }
                             )
                         }
 
-                        composable("tibbe_nabawi") {
+                        composable(
+                            route = "tibbe_nabawi?query={query}",
+                            arguments = listOf(navArgument("query") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            })
+                        ) { backStackEntry ->
+                            val initialQuery = backStackEntry.arguments?.getString("query").orEmpty()
                             TibbeNabawiScreen(
                                 onBack = { navController.popBackStack() },
                                 onPostClick = { id ->
                                     navController.navigate("tibbe_nabawi_detail/$id")
-                                }
+                                },
+                                initialQuery = initialQuery
                             )
                         }
 
