@@ -47,14 +47,21 @@ import com.health.knowledge.pregnancy.MonthlyHaizReport
 import com.health.knowledge.pregnancy.PeriodCycleEntry
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.pregnancy.YearlyHaizMonthBar
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import java.util.Calendar
+import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.AppBorderWidth
+import com.health.knowledge.ui.theme.Radius
 
-private val HaizCrimson = Color(0xFFE11D48)
-private val HaizAmber = Color(0xFFD97706)
-private val FertileEmerald = Color(0xFF059669)
-private val OvulationDeepGreen = Color(0xFF047857)
 
 @Composable
 fun HaizMonthlyReportDialog(
@@ -142,9 +149,9 @@ fun HaizMonthlyReportDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
-                .padding(horizontal = 10.dp, vertical = 12.dp)
+                .padding(horizontal = Spacing.md, vertical = Spacing.md)
                 .testTag("haiz_monthly_report_dialog"),
-            shape = RoundedCornerShape(22.dp),
+            shape = DialogShape,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp
         ) {
@@ -157,49 +164,44 @@ fun HaizMonthlyReportDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                            .padding(horizontal = Spacing.md, vertical = Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("🩸", fontSize = 20.sp)
+                            Text("🩸", style = AppText.headlineMedium)
                             Column {
                                 Text(
+                                    style = AppText.bodyMediumBold,
                                     text = "মেয়েদের হায়েজ ও মাসিক রিপোর্ট",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                 )
                                 Text(
+                                    style = AppText.labelSmall,
                                     text = "মাস ও বছর অনুযায়ী বিস্তারিত হিসাব",
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                                 )
                             }
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
                             FilledTonalButton(
                                 onClick = {
                                     editingEntryTarget = monthlyReport.activeEntry
                                     showEntryEditorDialog = true
                                 },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                shape = ControlShape,
+                                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = Color.White.copy(alpha = 0.22f),
-                                    contentColor = Color.White
+                                    containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
                                 Icon(
@@ -209,9 +211,8 @@ fun HaizMonthlyReportDialog(
                                 )
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    text = if (monthlyReport.activeEntry != null) "এডিট" else "তথ্য লগ",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = AppText.labelSmallBold,
+                                    text = if (monthlyReport.activeEntry != null) "এডিট" else "তথ্য লগ"
                                 )
                             }
 
@@ -224,7 +225,7 @@ fun HaizMonthlyReportDialog(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "বন্ধ করুন",
-                                    tint = Color.White
+                                    tint = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                         }
@@ -233,8 +234,8 @@ fun HaizMonthlyReportDialog(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     // 1. Year Switcher + 12-Month Selector Strip
                     item(key = "haiz_year_month_selector") {
@@ -298,18 +299,18 @@ private fun HaizYearAndMonthSelectorCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -317,14 +318,14 @@ private fun HaizYearAndMonthSelectorCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ButtonShape,
                     color = MaterialTheme.colorScheme.surface,
-                    border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                     ) {
                         IconButton(
                             onClick = { onStepYear(-1) },
@@ -339,11 +340,10 @@ private fun HaizYearAndMonthSelectorCard(
                             )
                         }
                         Text(
+                            style = AppText.bodyMediumBold,
                             text = HabitScheduleCalculator.toBengaliDigits(selectedYear.toString()),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 6.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.xs)
                         )
                         IconButton(
                             onClick = { onStepYear(1) },
@@ -363,23 +363,22 @@ private fun HaizYearAndMonthSelectorCard(
                 if (selectedYear != currentYear || selectedMonthZeroBased != currentMonthZeroBased) {
                     OutlinedButton(
                         onClick = { onSelectMonth(currentYear, currentMonthZeroBased) },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                        shape = ControlShape,
+                        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                         modifier = Modifier.height(34.dp)
                     ) {
-                        Text("চলতি মাস", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("চলতি মাস", style = AppText.labelSmallBold)
                     }
                 } else {
                     Surface(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(50)
+                        shape = PillShape
                     ) {
                         Text(
+                            style = AppText.labelSmallSemi,
                             text = "চলতি মাস নির্বাচিত",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         )
                     }
                 }
@@ -387,21 +386,21 @@ private fun HaizYearAndMonthSelectorCard(
 
             LazyRow(
                 state = monthListState,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 itemsIndexed(yearlyTrend) { index, bar ->
                     val isSelected = index == selectedMonthZeroBased
                     val dotColor = when {
-                        bar.hasActualLog -> HaizCrimson
-                        bar.isProjected -> HaizAmber
+                        bar.hasActualLog -> MaterialTheme.appColors.calendarPeriod
+                        bar.isProjected -> MaterialTheme.appColors.calendarWarning
                         else -> MaterialTheme.colorScheme.outlineVariant
                     }
                     Surface(
                         onClick = { onSelectMonth(selectedYear, index) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ButtonShape,
                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        border = onePxBorder(
+                        border = appBorder(
                             if (isSelected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                         ),
@@ -411,20 +410,19 @@ private fun HaizYearAndMonthSelectorCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(horizontal = 12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            modifier = Modifier.padding(horizontal = Spacing.md)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSelected) Color.White else dotColor)
+                                    .background(if (isSelected) MaterialTheme.colorScheme.onPrimary else dotColor)
                             )
                             Text(
+                                style = if (isSelected) AppText.bodySmallBold else AppText.bodySmallSemi,
                                 text = bar.shortLabelBn,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -440,25 +438,25 @@ private fun HaizMonthSummaryCard(
     onEditOrLogClick: () -> Unit
 ) {
     val (statusLabel, statusColor) = when {
-        report.hasActualLog -> "✅ রেকর্ডকৃত রিপোর্ট" to HaizCrimson
-        report.isProjected -> "🔮 সম্ভাব্য পূর্বাভাস" to HaizAmber
+        report.hasActualLog -> "✅ রেকর্ডকৃত রিপোর্ট" to MaterialTheme.appColors.calendarPeriod
+        report.isProjected -> "🔮 সম্ভাব্য পূর্বাভাস" to MaterialTheme.appColors.calendarWarning
         else -> "📅 তথ্য সংরক্ষিত নেই" to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -468,8 +466,7 @@ private fun HaizMonthSummaryCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = report.monthYearTitleBn,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.titleMediumBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (report.hasActualLog) {
@@ -477,24 +474,21 @@ private fun HaizMonthSummaryCard(
                             text = "মাত্রা: ${report.flowLevelBn}" +
                                 if (report.noteBn.isNotBlank()) " • ${report.noteBn}" else "",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 Surface(
                     color = statusColor.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(50),
-                    border = onePxBorder(statusColor.copy(alpha = 0.4f))
+                    shape = PillShape,
+                    border = appBorder(statusColor.copy(alpha = 0.4f))
                 ) {
                     Text(
+                        style = AppText.labelSmallBold,
                         text = statusLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
                         color = statusColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     )
                 }
             }
@@ -502,7 +496,7 @@ private fun HaizMonthSummaryCard(
             // 2x2 KPI Grid
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 HaizKpiTile(
                     label = "শুরু ও শেষ তারিখ",
@@ -516,14 +510,14 @@ private fun HaizMonthSummaryCard(
                         val prefix = if (report.isProjected) "~ " else ""
                         "$prefix${HabitScheduleCalculator.toBengaliDigits(report.durationDays.toString())} দিন"
                     } else "—",
-                    valueColor = if (report.hasActualLog) HaizCrimson else HaizAmber,
+                    valueColor = if (report.hasActualLog) MaterialTheme.appColors.calendarPeriod else MaterialTheme.appColors.calendarWarning,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 HaizKpiTile(
                     label = "মাসিক চক্র (ব্যবধান)",
@@ -537,44 +531,42 @@ private fun HaizMonthSummaryCard(
                     label = "সম্ভাব্য ওভুলেশন",
                     value = report.ovulationDateBn,
                     subtitle = if (report.fertileRangeBn != "—") "উর্বর: ${report.fertileRangeBn}" else null,
-                    valueColor = FertileEmerald,
+                    valueColor = MaterialTheme.appColors.calendarFertile,
                     modifier = Modifier.weight(1f)
                 )
             }
 
             // Health & Fiqh Notice Box
             val noticeBg = when {
-                report.isWarningNotice -> HaizAmber.copy(alpha = 0.10f)
-                report.hasActualLog -> FertileEmerald.copy(alpha = 0.10f)
+                report.isWarningNotice -> MaterialTheme.appColors.calendarWarning.copy(alpha = 0.10f)
+                report.hasActualLog -> MaterialTheme.appColors.calendarFertile.copy(alpha = 0.10f)
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             }
             val noticeBorder = when {
-                report.isWarningNotice -> HaizAmber.copy(alpha = 0.45f)
-                report.hasActualLog -> FertileEmerald.copy(alpha = 0.45f)
+                report.isWarningNotice -> MaterialTheme.appColors.calendarWarning.copy(alpha = 0.45f)
+                report.hasActualLog -> MaterialTheme.appColors.calendarFertile.copy(alpha = 0.45f)
                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             }
 
             Surface(
                 color = noticeBg,
-                shape = RoundedCornerShape(12.dp),
-                border = onePxBorder(noticeBorder),
+                shape = ButtonShape,
+                border = appBorder(noticeBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(11.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
+                        style = AppText.bodySmallBold,
                         text = report.healthNoticeTitleBn,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
+                        style = AppText.labelSmall,
                         text = report.healthNoticeDetailBn,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -583,11 +575,11 @@ private fun HaizMonthSummaryCard(
                 Button(
                     onClick = onEditOrLogClick,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = ControlShape
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("এই মাসের মাসিকের তথ্য লগ করুন", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("এই মাসের মাসিকের তথ্য লগ করুন", style = AppText.bodySmallBold)
                 }
             }
         }
@@ -604,36 +596,29 @@ private fun HaizKpiTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = ButtonShape,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface(),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Text(
+                style = AppText.labelSmall,
                 text = label,
-                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
             Text(
+                style = AppText.bodySmallBold,
                 text = value,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
                 color = valueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
+                    style = AppText.labelSmall,
                     text = subtitle,
-                    fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -659,21 +644,20 @@ private fun HaizMonthCalendarCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Text(
                 text = "📅 মাসিক হায়েজ ও উর্বরতা ক্যালেন্ডার",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
+                style = AppText.bodyMediumBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -682,38 +666,37 @@ private fun HaizMonthCalendarCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LegendChip(color = HaizCrimson, label = "রেকর্ডকৃত")
-                LegendChip(color = HaizAmber, label = "সম্ভাব্য")
-                LegendChip(color = FertileEmerald, label = "উর্বর সময়")
-                LegendChip(color = OvulationDeepGreen, label = "ওভুলেশন")
+                LegendChip(color = MaterialTheme.appColors.calendarPeriod, label = "রেকর্ডকৃত")
+                LegendChip(color = MaterialTheme.appColors.calendarWarning, label = "সম্ভাব্য")
+                LegendChip(color = MaterialTheme.appColors.calendarFertile, label = "উর্বর সময়")
+                LegendChip(color = MaterialTheme.appColors.calendarOvulation, label = "ওভুলেশন")
             }
 
             // Weekday Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 weekdays.forEach { dayName ->
                     Text(
+                        style = AppText.labelSmallSemi,
                         text = dayName,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             // Calendar Weeks
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 weeks.forEach { weekRow ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         weekRow.forEach { cell ->
                             if (cell == null) {
@@ -721,24 +704,24 @@ private fun HaizMonthCalendarCard(
                             } else {
                                 val isSel = selectedDayCell?.dayOfMonth == cell.dayOfMonth
                                 val bgColor = when (cell.type) {
-                                    HaizCalendarDayType.PERIOD_ACTUAL -> HaizCrimson
-                                    HaizCalendarDayType.PERIOD_PROJECTED -> HaizAmber.copy(alpha = 0.22f)
-                                    HaizCalendarDayType.OVULATION -> OvulationDeepGreen
-                                    HaizCalendarDayType.FERTILE -> FertileEmerald.copy(alpha = 0.16f)
+                                    HaizCalendarDayType.PERIOD_ACTUAL -> MaterialTheme.appColors.calendarPeriod
+                                    HaizCalendarDayType.PERIOD_PROJECTED -> MaterialTheme.appColors.calendarWarning.copy(alpha = 0.22f)
+                                    HaizCalendarDayType.OVULATION -> MaterialTheme.appColors.calendarOvulation
+                                    HaizCalendarDayType.FERTILE -> MaterialTheme.appColors.calendarFertile.copy(alpha = 0.16f)
                                     HaizCalendarDayType.NORMAL -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f)
                                 }
                                 val textColor = when (cell.type) {
                                     HaizCalendarDayType.PERIOD_ACTUAL,
-                                    HaizCalendarDayType.OVULATION -> Color.White
-                                    HaizCalendarDayType.PERIOD_PROJECTED -> HaizAmber
-                                    HaizCalendarDayType.FERTILE -> FertileEmerald
+                                    HaizCalendarDayType.OVULATION -> MaterialTheme.colorScheme.onPrimary
+                                    HaizCalendarDayType.PERIOD_PROJECTED -> MaterialTheme.appColors.calendarWarning
+                                    HaizCalendarDayType.FERTILE -> MaterialTheme.appColors.calendarFertile
                                     HaizCalendarDayType.NORMAL -> MaterialTheme.colorScheme.onSurface
                                 }
                                 val borderColor = when {
                                     isSel -> MaterialTheme.colorScheme.primary
                                     cell.isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    cell.type == HaizCalendarDayType.PERIOD_PROJECTED -> HaizAmber
-                                    cell.type == HaizCalendarDayType.FERTILE -> FertileEmerald.copy(alpha = 0.45f)
+                                    cell.type == HaizCalendarDayType.PERIOD_PROJECTED -> MaterialTheme.appColors.calendarWarning
+                                    cell.type == HaizCalendarDayType.FERTILE -> MaterialTheme.appColors.calendarFertile.copy(alpha = 0.45f)
                                     else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                 }
 
@@ -746,23 +729,17 @@ private fun HaizMonthCalendarCard(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(42.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(ControlShape)
                                         .background(bgColor)
-                                        .border(
-                                            width = if (isSel) 2.dp else 1.dp,
-                                            color = borderColor,
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
+                                        .border(AppBorderWidth, borderColor, ControlShape)
                                         .clickable { onSelectDay(cell) },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
+                                            style = if (cell.type != HaizCalendarDayType.NORMAL || isSel) AppText.bodySmallBold else AppText.labelMedium,
                                             text = HabitScheduleCalculator.toBengaliDigits(cell.dayOfMonth.toString()),
-                                            fontSize = 12.sp,
-                                            fontWeight = if (cell.type != HaizCalendarDayType.NORMAL || isSel) FontWeight.Bold else FontWeight.Medium,
-                                            color = textColor,
-                                            lineHeight = 14.sp
+                                            color = textColor
                                         )
                                         val emoji = when (cell.type) {
                                             HaizCalendarDayType.PERIOD_ACTUAL,
@@ -772,7 +749,7 @@ private fun HaizMonthCalendarCard(
                                             HaizCalendarDayType.NORMAL -> ""
                                         }
                                         if (emoji.isNotEmpty()) {
-                                            Text(text = emoji, fontSize = 9.sp, lineHeight = 10.sp)
+                                            Text(style = AppText.labelSmall, text = emoji)
                                         }
                                     }
                                 }
@@ -802,17 +779,15 @@ private fun HaizMonthCalendarCard(
 
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f).solidOverSurface(),
-                shape = RoundedCornerShape(10.dp),
-                border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                shape = ControlShape,
+                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
+                    style = AppText.labelMedium,
                     text = inspectorText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(10.dp)
+                    modifier = Modifier.padding(Spacing.md)
                 )
             }
         }
@@ -823,7 +798,7 @@ private fun HaizMonthCalendarCard(
 private fun LegendChip(color: Color, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         Box(
             modifier = Modifier
@@ -832,8 +807,8 @@ private fun LegendChip(color: Color, label: String) {
                 .background(color)
         )
         Text(
+            style = AppText.labelSmall,
             text = label,
-            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -854,16 +829,16 @@ private fun HaizYearlyComparisonCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = onePxBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -873,13 +848,12 @@ private fun HaizYearlyComparisonCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "📊 ${HabitScheduleCalculator.toBengaliDigits(selectedYear.toString())} সালের ১২ মাসের তুলনা",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
+                        style = AppText.labelSmall,
                         text = "যেকোনো মাসের বারে ট্যাপ করে সেই মাসের রিপোর্ট দেখুন",
-                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -887,14 +861,13 @@ private fun HaizYearlyComparisonCard(
                 if (avgDuration != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = ControlShape
                     ) {
                         Text(
+                            style = AppText.labelSmallBold,
                             text = "গড়: ${HabitScheduleCalculator.toBengaliDigits(avgDuration)} দিন",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                         )
                     }
                 }
@@ -904,16 +877,16 @@ private fun HaizYearlyComparisonCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(126.dp)
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(top = Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalAlignment = Alignment.Bottom
             ) {
                 bars.forEach { bar ->
                     val isSelected = bar.monthZeroBased == selectedMonthZeroBased
                     val barColor = when {
-                        bar.hasActualLog && bar.isWarningDuration -> HaizAmber
-                        bar.hasActualLog -> HaizCrimson
-                        bar.isProjected -> HaizAmber.copy(alpha = 0.45f)
+                        bar.hasActualLog && bar.isWarningDuration -> MaterialTheme.appColors.calendarWarning
+                        bar.hasActualLog -> MaterialTheme.appColors.calendarPeriod
+                        bar.isProjected -> MaterialTheme.appColors.calendarWarning.copy(alpha = 0.45f)
                         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                     }
                     val fraction = if (bar.durationDays > 0) {
@@ -926,18 +899,16 @@ private fun HaizYearlyComparisonCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(BadgeShape)
                             .clickable { onSelectMonth(bar.monthZeroBased) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
                         if (bar.durationDays > 0) {
                             Text(
+                                style = AppText.labelSmallBold,
                                 text = HabitScheduleCalculator.toBengaliDigits(bar.durationDays.toString()),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 11.sp
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.height(2.dp))
@@ -951,22 +922,20 @@ private fun HaizYearlyComparisonCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp))
+                                    .clip(RoundedCornerShape(topStart = Radius.badge, topEnd = Radius.badge))
                                     .background(barColor)
                                     .then(
                                         if (isSelected) Modifier.border(
-                                            1.5.dp,
-                                            MaterialTheme.colorScheme.primary,
-                                            RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)
+                                            appBorder(MaterialTheme.colorScheme.primary),
+                                            RoundedCornerShape(topStart = Radius.badge, topEnd = Radius.badge)
                                         ) else Modifier
                                     )
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
+                            style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                             text = bar.shortLabelBn.take(3),
-                            fontSize = 9.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
@@ -1073,34 +1042,33 @@ private fun HaizMonthEntryEditorDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = Spacing.lg),
         title = {
             Text(
                 text = "🩸 ${PregnancyPlannerEngine.fullMonthNamesBn[targetMonthZeroBased.coerceIn(0, 11)]} ${HabitScheduleCalculator.toBengaliDigits(targetYear.toString())} — হায়েজ লগ",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = AppText.titleMediumBold
             )
         },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 OutlinedCard(
                     onClick = openStartPicker,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("শুরুর তারিখ", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                            Text(HabitDateAndReportEngine.formatFullDateBn(startMillis), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("শুরুর তারিখ", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
+                            Text(HabitDateAndReportEngine.formatFullDateBn(startMillis), style = AppText.bodySmallBold)
                         }
                         Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
@@ -1109,18 +1077,18 @@ private fun HaizMonthEntryEditorDialog(
                 OutlinedCard(
                     onClick = openEndPicker,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ButtonShape
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("শেষ হওয়ার তারিখ", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                            Text(HabitDateAndReportEngine.formatFullDateBn(endMillis), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("শেষ হওয়ার তারিখ", style = AppText.labelSmallSemi, color = MaterialTheme.colorScheme.primary)
+                            Text(HabitDateAndReportEngine.formatFullDateBn(endMillis), style = AppText.bodySmallBold)
                         }
                         Icon(Icons.Default.EventAvailable, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
@@ -1128,30 +1096,29 @@ private fun HaizMonthEntryEditorDialog(
 
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = ControlShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
+                        style = AppText.bodySmallBold,
                         text = "⏱️ মোট স্থায়িত্বকাল: ${HabitScheduleCalculator.toBengaliDigits(durationDays.toString())} দিন",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
                     )
                 }
 
-                Text("রক্তস্রাবের মাত্রা:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("রক্তস্রাবের মাত্রা:", style = AppText.bodySmallSemi)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     listOf("হালকা", "মাঝারি (স্বাভাবিক)", "বেশি / ভারী").forEach { option ->
                         FilterChip(
                             selected = flowLevel == option,
                             onClick = { flowLevel = option },
-                            label = { Text(option, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+                            label = { Text(option, style = AppText.labelSmallSemi) }
                         )
                     }
                 }
@@ -1159,11 +1126,11 @@ private fun HaizMonthEntryEditorDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("ব্যক্তিগত নোট (ঐচ্ছিক)", fontSize = 12.sp) },
-                    placeholder = { Text("যেমন: হালকা দুর্বলতা বা কোমর ব্যথা", fontSize = 12.sp) },
+                    label = { Text("ব্যক্তিগত নোট (ঐচ্ছিক)", style = AppText.bodySmall) },
+                    placeholder = { Text("যেমন: হালকা দুর্বলতা বা কোমর ব্যথা", style = AppText.bodySmall) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = ControlShape
                 )
 
                 if (onDelete != null) {
@@ -1171,22 +1138,22 @@ private fun HaizMonthEntryEditorDialog(
                         OutlinedButton(
                             onClick = { confirmDelete = true },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(10.dp),
+                            border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                            shape = ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("এই মাসের এন্ট্রি মুছুন", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("এই মাসের এন্ট্রি মুছুন", style = AppText.bodySmallBold)
                         }
                     } else {
                         Button(
                             onClick = onDelete,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = ControlShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("নিশ্চিত ডিলিট করুন", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("নিশ্চিত ডিলিট করুন", style = AppText.bodySmallBold)
                         }
                     }
                 }
@@ -1195,15 +1162,15 @@ private fun HaizMonthEntryEditorDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(startMillis, endMillis, flowLevel, note) },
-                shape = RoundedCornerShape(10.dp)
+                shape = ControlShape
             ) {
-                Text("সংরক্ষণ করুন", fontWeight = FontWeight.Bold)
+                Text("সংরক্ষণ করুন", style = AppText.titleLarge)
             }
         },
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
+                shape = ControlShape
             ) {
                 Text("বাতিল")
             }

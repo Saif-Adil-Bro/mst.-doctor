@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.health.knowledge.ui.theme.SolaimanLipi
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.appBorder
 
 /**
  * Intelligent detector and formatter for Arabic and Bengali multilingual typography.
@@ -84,7 +84,7 @@ fun ArabicStandaloneBlock(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = backgroundColor,
-        border = onePxBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier

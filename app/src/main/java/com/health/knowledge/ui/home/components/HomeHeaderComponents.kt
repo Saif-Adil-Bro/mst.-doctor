@@ -38,7 +38,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.health.knowledge.ui.theme.onePxBorder
+import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.Spacing
+import com.health.knowledge.ui.theme.BadgeShape
+import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.appColors
 
 /**
  * Premium Dark Emerald Green Islamic Header with watermark arch,
@@ -60,8 +65,8 @@ fun HomePremiumHeader(
     showSearchBar: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val emeraldTop = Color(0xFF005832)
-    val emeraldBottom = Color(0xFF004627)
+    val emeraldTop = MaterialTheme.appColors.brandDeep
+    val emeraldBottom = MaterialTheme.appColors.brandDarker
 
     Box(
         modifier = modifier
@@ -83,13 +88,13 @@ fun HomePremiumHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 18.dp)
+                .padding(top = Spacing.md, bottom = Spacing.xl)
         ) {
             // Top Bar Row: Logo + App Name + Subtitle + Notification Bell & Admin Controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Spacing.lg),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -107,12 +112,12 @@ fun HomePremiumHeader(
                 ) {
                     // Leaf / Botanical Icon
                     Surface(
-                        color = Color.White.copy(alpha = 0.15f),
+                        color = MaterialTheme.appColors.onBrand.copy(alpha = 0.15f),
                         shape = CircleShape,
                         modifier = Modifier.size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("🌿", fontSize = 22.sp)
+                            Text("🌿", style = AppText.headlineLarge)
                         }
                     }
 
@@ -121,33 +126,30 @@ fun HomePremiumHeader(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
+                                style = AppText.headlineLarge,
                                 text = "স্বাস্থ্য জ্ঞান",
-                                color = Color.White,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.appColors.onBrand,
                                 letterSpacing = 0.3.sp
                             )
                             if (isAdminMode) {
                                 Spacer(Modifier.width(6.dp))
                                 Surface(
-                                    color = Color(0xFFD4AF37),
-                                    shape = RoundedCornerShape(4.dp)
+                                    color = MaterialTheme.appColors.brandGold,
+                                    shape = BadgeShape
                                 ) {
                                     Text(
+                                        style = AppText.labelSmallBold,
                                         text = "ADMIN",
-                                        color = Color(0xFF00381E),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                                     )
                                 }
                             }
                         }
                         Text(
+                            style = AppText.bodySmall,
                             text = "$totalCount টি স্বাস্থ্যতথ্য • অফলাইন ও অনলাইন",
-                            color = Color(0xFFD0EBD8),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Normal
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -155,34 +157,34 @@ fun HomePremiumHeader(
                 // Right: Action Buttons (Notification Bell with Unread Dot, Admin Quick Toggles)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     if (isAdminMode) {
                         FilledTonalButton(
                             onClick = onAdminManageClick,
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = Color.White,
-                                contentColor = Color(0xFF006B3C)
+                                containerColor = MaterialTheme.appColors.onBrand,
+                                contentColor = MaterialTheme.colorScheme.primary
                             ),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                            shape = ButtonShape,
                             modifier = Modifier.height(36.dp)
                         ) {
                             Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("ম্যানেজ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("ম্যানেজ", style = AppText.bodySmallBold)
                         }
 
                         IconButton(
                             onClick = onAdminLockClick,
                             modifier = Modifier
                                 .size(36.dp)
-                                .background(Color.White.copy(alpha = 0.18f), CircleShape)
+                                .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.18f), CircleShape)
                         ) {
                             Icon(
                                 Icons.Default.Lock,
                                 contentDescription = "লক",
-                                tint = Color.White,
+                                tint = MaterialTheme.appColors.onBrand,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -192,14 +194,14 @@ fun HomePremiumHeader(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .background(Color.White.copy(alpha = 0.22f), CircleShape)
+                            .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.22f), CircleShape)
                             .clickable(onClick = onNotificationClick),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
                             contentDescription = "সেটিংস",
-                            tint = Color.White,
+                            tint = MaterialTheme.appColors.onBrand,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -218,7 +220,7 @@ fun HomePremiumHeader(
                     onFilterClick = onFilterClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = Spacing.lg)
                 )
             }
         }
@@ -243,20 +245,20 @@ fun ModernHomeSearchBar(
     Surface(
         modifier = modifier
             .height(52.dp)
-            .shadow(elevation = 6.dp, shape = RoundedCornerShape(26.dp), spotColor = Color(0x33000000)),
-        shape = RoundedCornerShape(26.dp),
-        color = Color.White
+            .shadow(elevation = 6.dp, shape = DialogShape, spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f)),
+        shape = DialogShape,
+        color = MaterialTheme.appColors.onBrand
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = Spacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
                 contentDescription = "সার্চ",
-                tint = Color(0xFF006B3C),
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
 
@@ -268,9 +270,9 @@ fun ModernHomeSearchBar(
             ) {
                 if (query.isEmpty()) {
                     Text(
+                        style = AppText.bodyMedium,
                         text = placeholder,
-                        color = Color(0xFF757575),
-                        fontSize = 14.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -278,10 +280,8 @@ fun ModernHomeSearchBar(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    textStyle = TextStyle(
-                        color = Color(0xFF1F2937),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                    textStyle = AppText.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -301,7 +301,7 @@ fun ModernHomeSearchBar(
                     Icon(
                         imageVector = Icons.Default.Clear,
                         contentDescription = "মুছুন",
-                        tint = Color(0xFF757575),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -310,10 +310,10 @@ fun ModernHomeSearchBar(
             // Subtle vertical divider before filter button
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 6.dp)
+                    .padding(horizontal = Spacing.xs)
                     .width(1.dp)
                     .height(24.dp)
-                    .background(Color(0xFFE0E0E0))
+                    .background(MaterialTheme.colorScheme.outlineVariant)
             )
 
             // Filter button
@@ -324,7 +324,7 @@ fun ModernHomeSearchBar(
                 Icon(
                     imageVector = Icons.Default.Tune,
                     contentDescription = "ফিল্টার ও ভেষজ তালিকা",
-                    tint = Color(0xFF006B3C),
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -379,13 +379,13 @@ fun IslamicArchWatermark(modifier: Modifier = Modifier) {
 
         drawPath(
             path = archPath,
-            color = Color.White.copy(alpha = 0.06f),
+            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.06f),
             style = Stroke(width = 2.dp.toPx())
         )
 
         drawPath(
             path = innerArch,
-            color = Color.White.copy(alpha = 0.04f)
+            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.04f)
         )
     }
 }
