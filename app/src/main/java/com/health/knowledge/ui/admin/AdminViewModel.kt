@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.health.knowledge.data.repository.ArticleRepository
 import com.health.knowledge.domain.model.Article
 import com.health.knowledge.domain.model.toDomain
+import com.health.knowledge.security.AdminPasswordChangeOutcome
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +45,9 @@ class AdminViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AdminUiState())
     val uiState: StateFlow<AdminUiState> = _uiState.asStateFlow()
+
+    private val _newRecoveryCode = MutableStateFlow<String?>(null)
+    val newRecoveryCode: StateFlow<String?> = _newRecoveryCode.asStateFlow()
 
     private val _manageQuery = MutableStateFlow("")
     val manageQuery: StateFlow<String> = _manageQuery.asStateFlow()
@@ -268,18 +272,27 @@ class AdminViewModel @Inject constructor(
     fun changePasswordGlobal(newPassword: String, newRecoveryCode: String = "") {
         viewModelScope.launch {
             _uiState.value = AdminUiState(isLoading = true)
-            val res = repository.changeAdminPasswordGlobal(newPassword, newRecoveryCode)
-            if (res.isSuccess) {
-                _uiState.value = AdminUiState(
-                    isSuccess = true,
-                    message = "🔐 পাসওয়ার্ড SHA-256 এনক্রিপ্টেড করে Firestore-এ সিঙ্ক করা হয়েছে!"
-                )
-            } else {
-                _uiState.value = AdminUiState(
-                    error = res.exceptionOrNull()?.localizedMessage ?: "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে"
-                )
+            when (val res = repository.changeAdminPasswordGlobal(newPassword, newRecoveryCode)) {
+                is AdminPasswordChangeOutcome.Success -> {
+                    _newRecoveryCode.value = res.newRecoveryCode
+                    _uiState.value = AdminUiState(
+                        isSuccess = true,
+                        message = if (res.newRecoveryCode != null) {
+                            "🔐 পাসওয়ার্ড আপডেট হয়েছে! পুরনো পাসওয়ার্ড অকার্যকর। নতুন রিকভারি কোড একবার দেখানো হচ্ছে।"
+                        } else {
+                            "🔐 পাসওয়ার্ড আপডেট হয়েছে! পুরনো পাসওয়ার্ড এখন অকার্যকর।"
+                        }
+                    )
+                }
+                is AdminPasswordChangeOutcome.Failure -> {
+                    _uiState.value = AdminUiState(error = res.message)
+                }
             }
         }
+    }
+
+    fun dismissNewRecoveryCodeDialog() {
+        _newRecoveryCode.value = null
     }
 
     fun lockAdminMode() {

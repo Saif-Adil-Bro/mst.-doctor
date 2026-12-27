@@ -11,6 +11,9 @@ import com.health.knowledge.domain.model.Article
 import com.health.knowledge.domain.model.toDomain
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.habit.HabitScheduler
+import com.health.knowledge.security.AdminLoginOutcome
+import com.health.knowledge.security.AdminResetOutcome
+import com.health.knowledge.security.AdminSetupOutcome
 import com.health.knowledge.sync.DailyTipNotificationWorker
 import com.health.knowledge.util.DatabaseSeeder
 import com.health.knowledge.util.UserPreferencesManager
@@ -587,25 +590,31 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun verifyAdminGlobal(password: String, onResult: (Boolean) -> Unit) {
+    fun isAdminSetupRequired(): Boolean = prefsManager.isAdminSetupRequired()
+
+    fun verifyAdminGlobal(password: String, onResult: (AdminLoginOutcome) -> Unit) {
         viewModelScope.launch {
-            val ok = repository.verifyAndUnlockAdminGlobal(password)
-            onResult(ok)
+            onResult(repository.verifyAndUnlockAdminGlobal(password))
+        }
+    }
+
+    fun completeAdminSetupGlobal(
+        newPassword: String,
+        forcedChange: Boolean,
+        onResult: (AdminSetupOutcome) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(repository.completeAdminSetupGlobal(newPassword, forcedChange))
         }
     }
 
     fun resetAdminPasswordGlobal(
         recoveryCode: String,
         newPassword: String,
-        onResult: (Boolean, String) -> Unit
+        onResult: (AdminResetOutcome) -> Unit
     ) {
         viewModelScope.launch {
-            val res = repository.resetAdminPasswordWithRecoveryGlobal(recoveryCode, newPassword)
-            if (res.isSuccess) {
-                onResult(true, "🔐 পাসওয়ার্ড সফলভাবে রিসেট ও Firestore-এ এনক্রিপ্ট করে সিঙ্ক করা হয়েছে!")
-            } else {
-                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "রিসেট ব্যর্থ হয়েছে!")
-            }
+            onResult(repository.resetAdminPasswordWithRecoveryGlobal(recoveryCode, newPassword))
         }
     }
 

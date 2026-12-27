@@ -8,6 +8,11 @@ import com.health.knowledge.data.local.dao.ArticleDao
 import com.health.knowledge.data.local.entity.ArticleEntity
 import com.health.knowledge.data.remote.FirestoreDataSource
 import com.health.knowledge.domain.model.Article
+import com.health.knowledge.security.AdminLoginOutcome
+import com.health.knowledge.security.AdminPasswordChangeOutcome
+import com.health.knowledge.security.AdminResetOutcome
+import com.health.knowledge.security.AdminSetupOutcome
+import com.health.knowledge.security.PasswordHasher
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -86,95 +91,92 @@ class ArticleRepository @Inject constructor(
 
     suspend fun getFirebaseSyncedCount(): Int = articleDao.getFirebaseSyncedCount()
 
-    // ── Encrypted & Firestore-Synced Admin Auth + Reset System ───────────────
-    suspend fun verifyAndUnlockAdminGlobal(rawPassword: String): Boolean = withContext(Dispatchers.IO) {
+    // ── Admin Auth (PBKDF2 salted hashes + lockout; old defaults rejected) ───
+    suspend fun verifyAndUnlockAdminGlobal(rawPassword: String): AdminLoginOutcome = withContext(Dispatchers.IO) {
         val remoteConfig = withTimeoutOrNull(3500L) {
             firestoreDataSource.fetchAdminAuthConfig()
         }
-        if (remoteConfig != null && remoteConfig.recoveryKeyHash.isNotBlank()) {
-            prefsManager.saveEncryptedAdminCredentials(
-                passwordHash = remoteConfig.passwordHash.ifBlank { prefsManager.getAdminPasswordHash() },
-                recoveryKeyHash = remoteConfig.recoveryKeyHash
+        if (remoteConfig != null) {
+            prefsManager.adoptRemoteAdminCredentials(
+                remotePasswordHash = remoteConfig.passwordHash,
+                remoteRecoveryHash = remoteConfig.recoveryKeyHash
             )
         }
-        val unlocked = prefsManager.verifyAndUnlockAdmin(
-            inputPassword = rawPassword,
-            remotePasswordHash = remoteConfig?.passwordHash
-        )
-        if (unlocked && (remoteConfig == null || remoteConfig.passwordHash.isBlank())) {
-            withTimeoutOrNull(3000L) {
-                firestoreDataSource.saveAdminAuthConfig(
-                    passwordHash = prefsManager.getAdminPasswordHash(),
-                    recoveryKeyHash = prefsManager.getAdminRecoveryHash()
-                )
-            }
+        val outcome = prefsManager.verifyAdminPassword(rawPassword)
+        if (outcome is AdminLoginOutcome.Unlocked) {
+            prefsManager.unlockAdminSession()
+            syncAdminCredentialsToCloudIfNeeded(remoteConfig)
+        } else {
+            prefsManager.lockAdminMode()
         }
-        unlocked
+        outcome
+    }
+
+    suspend fun completeAdminSetupGlobal(
+        newPassword: String,
+        forcedChange: Boolean
+    ): AdminSetupOutcome = withContext(Dispatchers.IO) {
+        val outcome = if (forcedChange) {
+            prefsManager.completeForcedAdminPasswordChange(newPassword)
+        } else {
+            prefsManager.completeFirstRunAdminSetup(newPassword)
+        }
+        if (outcome is AdminSetupOutcome.Success) {
+            prefsManager.unlockAdminSession()
+            syncAdminCredentialsToCloudBestEffort()
+        }
+        outcome
     }
 
     suspend fun resetAdminPasswordWithRecoveryGlobal(
         recoveryCode: String,
         newPassword: String
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        if (newPassword.trim().length < 4) {
-            return@withContext Result.failure(IllegalArgumentException("নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে"))
-        }
+    ): AdminResetOutcome = withContext(Dispatchers.IO) {
         val remoteConfig = withTimeoutOrNull(4000L) {
             firestoreDataSource.fetchAdminAuthConfig()
         }
-        val isRecoveryValid = prefsManager.verifyRecoveryCode(
-            inputRecoveryCode = recoveryCode,
-            remoteRecoveryHash = remoteConfig?.recoveryKeyHash
-        )
-        if (!isRecoveryValid) {
-            return@withContext Result.failure(IllegalArgumentException("রিকভারি কোড সঠিক নয়!"))
-        }
-
-        val encryptedNewPassword = prefsManager.encryptSecret(newPassword)
-        val recoveryHashToKeep = remoteConfig?.recoveryKeyHash?.takeIf { it.isNotBlank() }
-            ?: prefsManager.getAdminRecoveryHash()
-
-        prefsManager.saveEncryptedAdminCredentials(
-            passwordHash = encryptedNewPassword,
-            recoveryKeyHash = recoveryHashToKeep
-        )
-        prefsManager.unlockAdminSession()
-
-        withTimeoutOrNull(4500L) {
-            firestoreDataSource.saveAdminAuthConfig(
-                passwordHash = encryptedNewPassword,
-                recoveryKeyHash = recoveryHashToKeep
+        if (remoteConfig != null) {
+            prefsManager.adoptRemoteAdminCredentials(
+                remotePasswordHash = remoteConfig.passwordHash,
+                remoteRecoveryHash = remoteConfig.recoveryKeyHash
             )
         }
-        Result.success(Unit)
+        val outcome = prefsManager.resetAdminPasswordWithRecovery(recoveryCode, newPassword)
+        if (outcome is AdminResetOutcome.Success) {
+            prefsManager.unlockAdminSession()
+            syncAdminCredentialsToCloudBestEffort()
+        }
+        outcome
     }
 
     suspend fun changeAdminPasswordGlobal(
         newPassword: String,
         newRecoveryCode: String = ""
-    ): Result<Unit> = withContext(Dispatchers.IO) {
-        if (newPassword.trim().length < 4) {
-            return@withContext Result.failure(IllegalArgumentException("নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে"))
+    ): AdminPasswordChangeOutcome = withContext(Dispatchers.IO) {
+        val outcome = prefsManager.changeAdminCredentials(newPassword, newRecoveryCode)
+        if (outcome is AdminPasswordChangeOutcome.Success) {
+            syncAdminCredentialsToCloudBestEffort()
         }
-        val newPassHash = prefsManager.encryptSecret(newPassword)
-        val newRecHash = if (newRecoveryCode.trim().length >= 4) {
-            prefsManager.encryptSecret(newRecoveryCode)
-        } else {
-            prefsManager.getAdminRecoveryHash()
+        outcome
+    }
+
+    private suspend fun syncAdminCredentialsToCloudIfNeeded(remoteConfig: FirestoreDataSource.AdminAuthConfig?) {
+        val passwordHash = prefsManager.getAdminPasswordHashForSync() ?: return
+        val recoveryHash = prefsManager.getAdminRecoveryHashForSync() ?: ""
+        val remotePassword = remoteConfig?.passwordHash?.takeIf { PasswordHasher.isModernHash(it) }
+        val remoteRecovery = remoteConfig?.recoveryKeyHash?.takeIf { PasswordHasher.isModernHash(it) }
+        if (remotePassword == passwordHash && (recoveryHash.isBlank() || remoteRecovery == recoveryHash)) return
+        withTimeoutOrNull(3000L) {
+            firestoreDataSource.saveAdminAuthConfig(passwordHash, recoveryHash)
         }
+    }
 
-        prefsManager.saveEncryptedAdminCredentials(
-            passwordHash = newPassHash,
-            recoveryKeyHash = newRecHash
-        )
-
+    private suspend fun syncAdminCredentialsToCloudBestEffort() {
+        val passwordHash = prefsManager.getAdminPasswordHashForSync() ?: return
+        val recoveryHash = prefsManager.getAdminRecoveryHashForSync() ?: ""
         withTimeoutOrNull(4500L) {
-            firestoreDataSource.saveAdminAuthConfig(
-                passwordHash = newPassHash,
-                recoveryKeyHash = newRecHash
-            )
+            firestoreDataSource.saveAdminAuthConfig(passwordHash, recoveryHash)
         }
-        Result.success(Unit)
     }
 
     // ── Pull-to-Refresh Live Cloud Sync (Deduplicated & Mutex-Protected) ─────

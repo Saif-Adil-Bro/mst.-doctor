@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.health.knowledge.domain.model.Article
+import com.health.knowledge.security.AdminPasswordPolicy
 import com.health.knowledge.ui.home.categories
 import com.health.knowledge.ui.theme.onePxBorder
 import com.health.knowledge.ui.theme.solidOverSurface
@@ -48,6 +49,7 @@ fun AdminScreen(
     val manageQuery by viewModel.manageQuery.collectAsState()
     val manageFilter by viewModel.manageFilter.collectAsState()
     val analytics by viewModel.analyticsState.collectAsState()
+    val newRecoveryCode by viewModel.newRecoveryCode.collectAsState()
 
     LaunchedEffect(isAdminMode) {
         if (!isAdminMode) {
@@ -102,6 +104,40 @@ fun AdminScreen(
             dismissButton = {
                 TextButton(onClick = { deletingArticle = null }) {
                     Text("বাতিল")
+                }
+            }
+        )
+    }
+
+    newRecoveryCode?.let { code ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissNewRecoveryCodeDialog() },
+            icon = { Icon(Icons.Default.Key, null) },
+            title = { Text("🔑 নতুন রিকভারি কোড") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "এই রিকভারি কোডটি শুধু এই একবারই দেখানো হবে। এখনই নিরাপদ স্থানে লিখে রাখুন। পুরনো রিকভারি কোড এখন অকার্যকর।",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(10.dp),
+                        border = onePxBorder(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = code,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { viewModel.dismissNewRecoveryCodeDialog() }) {
+                    Text("সংরক্ষণ করেছি")
                 }
             }
         )
@@ -1155,29 +1191,29 @@ private fun AdminSettingsTab(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "• পাসওয়ার্ড ও রিকভারি কোড SHA-256 হ্যাশ দিয়ে এনক্রিপ্ট করে Firestore (`appConfig/adminAuth`)-এ সংরক্ষিত থাকে।\n" +
-                    "• ডিফল্ট পাসওয়ার্ড: admin123 | ডিফল্ট রিকভারি কোড: doctor2026\n" +
-                    "• পাসওয়ার্ড ভুলে গেলে লগইন ডায়ালগ থেকে রিকভারি কোড দিয়ে সরাসরি রিসেট করা যাবে।",
+                    "• পাসওয়ার্ড ও রিকভারি কোড PBKDF2 সল্টেড হ্যাশ হিসেবে সুরক্ষিত থাকে এবং Firestore (`appConfig/adminAuth`)-এ সিঙ্ক হয়।\n" +
+                    "• পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে। এতে বড় ও ছোট হাতের ইংরেজি অক্ষর এবং একটি সংখ্যা থাকতে হবে।\n" +
+                    "• পাসওয়ার্ড বা রিকভারি কোড বদলালে পুরনোটি সঙ্গে সঙ্গে অকার্যকর হয়ে যাবে।",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = newPassword,
                     onValueChange = { newPassword = it },
-                    label = { Text("নতুন অ্যাডমিন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *") },
+                    label = { Text("নতুন অ্যাডমিন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর) *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = newRecoveryCode,
                     onValueChange = { newRecoveryCode = it },
-                    label = { Text("নতুন মাস্টার রিকভারি কোড (ঐচ্ছিক, কমপক্ষে ৪ অক্ষর)") },
+                    label = { Text("নতুন মাস্টার রিকভারি কোড (ঐচ্ছিক, কমপক্ষে ৮ অক্ষর)") },
                     placeholder = { Text("খালি রাখলে আগের রিকভারি কোড বহাল থাকবে") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
-                    enabled = newPassword.trim().length >= 4 && !isLoading,
+                    enabled = AdminPasswordPolicy.isStrongPassword(newPassword) && !isLoading,
                     onClick = {
                         onChangePasswordGlobal(newPassword, newRecoveryCode)
                         newPassword = ""

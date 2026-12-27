@@ -178,28 +178,24 @@ fun PregnancyPlannerScreen(
 
     if (showPasswordDialog) {
         AdminPasswordDialog(
+            setupRequired = viewModel.isAdminSetupRequired(),
             onDismiss = { showPasswordDialog = false },
-            onUnlockAsync = { password, onResult ->
-                viewModel.verifyAdminGlobal(password) { ok ->
-                    if (ok) {
-                        showPasswordDialog = false
-                        Toast.makeText(
-                            context,
-                            "🔓 অ্যাডমিন মোড আনলক হয়েছে! এখন প্রেগন্যান্সি মডিউলে পোস্ট করতে পারবেন।",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    onResult(ok)
-                }
+            onUnlocked = {
+                showPasswordDialog = false
+                Toast.makeText(
+                    context,
+                    "🔓 অ্যাডমিন মোড আনলক হয়েছে! এখন প্রেগন্যান্সি মডিউলে পোস্ট করতে পারবেন।",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onVerifyAsync = { password, onResult ->
+                viewModel.verifyAdminGlobal(password, onResult)
+            },
+            onCompleteSetupAsync = { newPassword, forcedChange, onResult ->
+                viewModel.completeAdminSetupGlobal(newPassword, forcedChange, onResult)
             },
             onResetPasswordAsync = { recoveryCode, newPassword, onResult ->
-                viewModel.resetAdminPasswordGlobal(recoveryCode, newPassword) { ok, msg ->
-                    if (ok) {
-                        showPasswordDialog = false
-                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                    }
-                    onResult(ok, msg)
-                }
+                viewModel.resetAdminPasswordGlobal(recoveryCode, newPassword, onResult)
             }
         )
     }

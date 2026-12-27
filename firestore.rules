@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticatedAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Default deny: nothing is readable or writable unless a rule below allows it.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Published health articles/posts: public read only.
+    // All create, update and delete operations require an authenticated admin claim.
+    match /healthArticles/{articleId} {
+      allow read: if true;
+      allow write: if isAuthenticatedAdmin();
+    }
+
+    // Public post metadata (pins, edits, reaction and verification counts): public read only.
+    // All writes require an authenticated admin claim.
+    match /postMeta/{postKey} {
+      allow read: if true;
+      allow write: if isAuthenticatedAdmin();
+
+      match /reactors/{ipHash} {
+        allow read: if true;
+        allow write: if isAuthenticatedAdmin();
+      }
+
+      match /verifiers/{ipHash} {
+        allow read: if true;
+        allow write: if isAuthenticatedAdmin();
+      }
+    }
+
+    // Admin credential hashes and app config: admin only.
+    match /appConfig/{configId} {
+      allow read, write: if isAuthenticatedAdmin();
+    }
+  }
+}
