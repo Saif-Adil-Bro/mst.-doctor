@@ -145,9 +145,7 @@ fun PregnancyPlannerScreen(
 
     fun navigatePostSubTab(new: Int) {
         if (new == postSubTab) return
-        if (postBackStack.isEmpty() || postBackStack.last() != postSubTab) {
-            if (postBackStack.size < 50) postBackStack.add(postSubTab)
-        }
+        postBackStack.clear()
         postSubTab = new
     }
     fun navigatePostpartumTab(new: Int) {
@@ -254,9 +252,8 @@ fun PregnancyPlannerScreen(
                 }
             }
             stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION -> {
-                if (postBackStack.isNotEmpty()) {
-                    postSubTab = postBackStack.removeAt(postBackStack.lastIndex)
-                } else if (postSubTab != 0) {
+                if (postSubTab != 0) {
+                    postBackStack.clear()
                     postSubTab = 0
                 } else {
                     onBack()
@@ -671,7 +668,8 @@ fun PregnancyPlannerScreen(
                                     !isOnboarded -> "প্রোফাইল সেটআপ"
                                     userGender == UserPreferencesManager.GENDER_MALE -> "👨 পুরুষ স্বাস্থ্য ও পিতৃত্ব গাইড"
                                     stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "🌱 সন্তান নেওয়ার পরিকল্পনা • উর্বর সময় ট্র্যাকার"
-                                    else -> "${timelineStatus.trimesterLabelBn} • ${HabitScheduleCalculator.toBengaliDigits(timelineStatus.currentWeek.toString())} সপ্তাহ (${HabitScheduleCalculator.toBengaliDigits(timelineStatus.elapsedDays.toString())} দিন)"
+                                    stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> "👶 মা ও নবজাতকের যত্ন"
+                                    else -> "🤰 গর্ভকালীন ড্যাশবোর্ড"
                                 },
                                 color = MaterialTheme.appColors.onBrand.copy(alpha = 0.88f)
                             )
@@ -1545,41 +1543,6 @@ private fun PostConceptionStageContent(
         contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 4. 5 Sub-Tab Pills: 🏠 ড্যাশবোর্ড | ✓ করণীয় | 🤲 দোয়া | 🔔 অ্যালার্ম | 📝 পোস্ট
-        if (!(postSubTab == 0 && activeTool != null)) {
-            stickyHeader(key = "post_sub_tabs") {
-                Surface(color = MaterialTheme.colorScheme.background) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Spacing.xs)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        listOf(
-                            0 to "🏠 ড্যাশবোর্ড",
-                            1 to "✓ করণীয়",
-                            2 to "🤲 দোয়া",
-                            3 to "🔔 অ্যালার্ম",
-                            4 to "📝 পোস্ট (${HabitScheduleCalculator.toBengaliDigits(pregnancyPosts.size.toString())})"
-                        ).forEach { (idx, label) ->
-                            FilterChip(
-                                selected = postSubTab == idx,
-                                onClick = { onSelectSubTab(idx) },
-                                label = {
-                                    Text(
-                                        style = if (postSubTab == idx) AppText.bodySmallBold else AppText.labelMedium,
-                                        text = label
-                                    )
-                                },
-                                modifier = Modifier.testTag("preg_subtab_$idx")
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         when (postSubTab) {
             0 -> {
                 if (activeTool != null) {
@@ -1635,6 +1598,10 @@ private fun PostConceptionStageContent(
                         onOpenNormalDelivery = {
                             postStageFilter = "POST"
                             onSelectSubTab(4)
+                        },
+                        onOpenChecklist = {
+                            doDontFilter = "DO"
+                            onSelectSubTab(1)
                         },
                         onOpenSmoronika = { onOpenTool(PregnancyToolKeys.SMORONIKA) },
                         onOpenDuas = { onSelectSubTab(2) },
@@ -1742,6 +1709,12 @@ private fun PostConceptionStageContent(
 
             1 -> {
                 // Full Do's, Don'ts & Newborn Sunnah Checklist
+                item(key = "subpage_header_checklist") {
+                    ToolPageHeader(
+                        title = "✓ করণীয় ও বর্জনীয়",
+                        onBack = { onSelectSubTab(0) }
+                    )
+                }
                 item(key = "do_dont_filter_chips") {
                     Row(
                         modifier = Modifier
@@ -1781,6 +1754,12 @@ private fun PostConceptionStageContent(
 
             2 -> {
                 // Islamic Pregnancy Duas & Surahs by Trimester
+                item(key = "subpage_header_duas") {
+                    ToolPageHeader(
+                        title = "🤲 দোয়া ও আমল",
+                        onBack = { onSelectSubTab(0) }
+                    )
+                }
                 item(key = "dua_trimester_filter") {
                     Row(
                         modifier = Modifier
@@ -1828,6 +1807,12 @@ private fun PostConceptionStageContent(
 
             3 -> {
                 // Pregnancy Checkup & Medicine Reminders
+                item(key = "subpage_header_reminders") {
+                    ToolPageHeader(
+                        title = "🔔 চেকআপ ও অ্যালার্ম",
+                        onBack = { onSelectSubTab(0) }
+                    )
+                }
                 item(key = "reminders_intro") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1871,7 +1856,13 @@ private fun PostConceptionStageContent(
             }
 
             4 -> {
-                // Dedicated Firestore Pregnancy Posts Tab (Admin-Only Post Creation)
+                // Dedicated Firestore Pregnancy Posts Sub-Page (Admin-Only Post Creation)
+                item(key = "subpage_header_posts") {
+                    ToolPageHeader(
+                        title = "📝 গর্ভকালীন পোস্টসমূহ",
+                        onBack = { onSelectSubTab(0) }
+                    )
+                }
                 item(key = "posts_tab_header") {
                     PregnancyPostsHeaderBar(
                         totalCount = filteredPregnancyPosts.size,
@@ -3837,61 +3828,24 @@ private fun PregnancyToolsSection(
             color = MaterialTheme.colorScheme.primary
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            PregnancyToolTile("✓", "করণীয়", "tool_checklist", Modifier.weight(1f), onOpenChecklist)
-            PregnancyToolTile("🤲", "দোয়া", "tool_duas", Modifier.weight(1f), onOpenDuas)
-            PregnancyToolTile("🔔", "রিমাইন্ডার", "tool_reminders", Modifier.weight(1f), onOpenReminders)
+            DashboardGridTile("✓", "করণীয়", "tool_checklist", Modifier.weight(1f), onOpenChecklist)
+            DashboardGridTile("🤲", "দোয়া", "tool_duas", Modifier.weight(1f), onOpenDuas)
+            DashboardGridTile("🔔", "রিমাইন্ডার", "tool_reminders", Modifier.weight(1f), onOpenReminders)
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            PregnancyToolTile("📝", "পোস্ট", "tool_posts", Modifier.weight(1f), onOpenPosts)
-            PregnancyToolTile("🩸", "মাসিকের তারিখ", "tool_period_date", Modifier.weight(1f), onPickStartDate)
-            PregnancyToolTile("🎯", "ডেলিভারি তারিখ", "tool_edd_date", Modifier.weight(1f), onPickEddDate)
-        }
-    }
-}
-
-@Composable
-private fun PregnancyToolTile(
-    emoji: String,
-    label: String,
-    tag: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier
-            .heightIn(min = 88.dp)
-            .testTag(tag)
-            .clickable { onClick() },
-        shape = CompactCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(Spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(emoji, style = AppText.headlineMedium)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = AppText.labelSmallSemi,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            DashboardGridTile("📝", "পোস্ট", "tool_posts", Modifier.weight(1f), onOpenPosts)
+            DashboardGridTile("🩸", "মাসিকের তারিখ", "tool_period_date", Modifier.weight(1f), onPickStartDate)
+            DashboardGridTile("🎯", "ডেলিভারি তারিখ", "tool_edd_date", Modifier.weight(1f), onPickEddDate)
         }
     }
 }

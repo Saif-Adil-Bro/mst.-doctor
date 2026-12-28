@@ -1,6 +1,14 @@
 package com.health.knowledge.ui.pregnancy
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -16,11 +24,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.health.knowledge.habit.HabitDateAndReportEngine
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.pregnancy.*
@@ -29,6 +50,7 @@ import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
@@ -53,9 +75,15 @@ object PregnancyToolKeys {
 private fun bn(value: Int): String = HabitScheduleCalculator.toBengaliDigits(value.toString())
 
 /**
- * Dashboard hero: EDD headline, browsable baby-size comparison, week/day line,
- * progress toward 40 weeks and remaining days. Date-edit buttons stay at the bottom.
+ * Variant A Enhanced Pregnancy Hero Card:
+ * - Single source of gestational status (no duplication with top header)
+ * - Top strip: Trimester badge + clickable EDD pill
+ * - Center row: 84dp animated circular progress ring + prominent week/day + month/elapsed + countdown badge
+ * - Browsable Baby-Size Visual Comparator: real bundled fruit photo + stage-wise medical prenatal illustration
+ *   in dual circular frames with swap (⇄) button, week arrows (◀ ▶), and "বর্তমানে ফিরুন" reset
+ * - 37+ full-term prompt + date picker action buttons
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PregnancyHeroSection(
     status: PregnancyTimelineStatus,
@@ -66,7 +94,9 @@ fun PregnancyHeroSection(
     onConfirmDelivery: (() -> Unit)? = null
 ) {
     val displayWeek = selectedWeek.coerceIn(BabySizeCatalog.MIN_WEEK, BabySizeCatalog.MAX_WEEK)
+    val clampedCurrentWeek = status.currentWeek.coerceIn(BabySizeCatalog.MIN_WEEK, BabySizeCatalog.MAX_WEEK)
     val babySize = remember(displayWeek) { BabySizeCatalog.forWeek(displayWeek) }
+    var isVisualSwapped by remember { mutableStateOf(false) }
 
     val progress40 = remember(status.elapsedDays) {
         (status.elapsedDays / 280f).coerceIn(0f, 1f)
@@ -89,213 +119,144 @@ fun PregnancyHeroSection(
             .testTag("pregnancy_countdown_hero_card"),
         shape = CardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.36f).solidOverSurface()
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Spacing.lg),
+                .padding(horizontal = Spacing.md, vertical = Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            // 1. EDD headline at the very top
-            Surface(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f).solidOverSurface(),
-                shape = CompactCardShape,
-                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("pregnancy_edd_headline")
+            // 1. Top Strip: Trimester badge + clickable EDD pill
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = PillShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    modifier = Modifier.testTag("pregnancy_trimester_badge")
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
                     Text(
-                        text = "ডেলিভারির সম্ভাব্য তারিখ: ${status.eddDateFormattedBn}",
-                        style = AppText.titleSmallBold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = status.trimesterLabelBn,
+                        style = AppText.labelSmallBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     )
                 }
-            }
 
-            // 2. Baby size comparison card (browsable by week, does not change the profile)
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = CompactCardShape,
-                border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("pregnancy_baby_size_card")
-            ) {
-                Column(
+                Surface(
+                    onClick = onPickEddDate,
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = PillShape,
+                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        .minimumInteractiveComponentSize()
+                        .testTag("pregnancy_edd_headline")
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { onSelectWeek(displayWeek - 1) },
-                            enabled = displayWeek > BabySizeCatalog.MIN_WEEK,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("baby_size_prev_week")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronLeft,
-                                contentDescription = "আগের সপ্তাহ"
-                            )
-                        }
-                        Text(
-                            text = "সপ্তাহ ${bn(displayWeek)}",
-                            style = AppText.labelSmallBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = { onSelectWeek(displayWeek + 1) },
-                            enabled = displayWeek < BabySizeCatalog.MAX_WEEK,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("baby_size_next_week")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "পরের সপ্তাহ"
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).solidOverSurface(),
-                            shape = CircleShape,
-                            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
-                            modifier = Modifier.size(76.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = babySize.emoji,
-                                    style = AppText.emojiLarge,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                        ) {
-                            Text(
-                                text = "শিশু এখন একটি ${babySize.nameBn}-এর সমান",
-                                style = AppText.titleSmallBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "গড় দৈর্ঘ্য: ${BabySizeCatalog.formatLengthBn(babySize.lengthCm)}",
-                                style = AppText.bodySmallSemi,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "গড় ওজন: ${BabySizeCatalog.formatWeightBn(babySize.weightGrams)}",
-                                style = AppText.bodySmallSemi,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = "সম্ভাব্য ডেলিভারি তারিখ পরিবর্তন করুন",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "সম্ভাব্য ডেলিভারি: ${status.eddDateFormattedBn}",
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
-
-                    Text(
-                        text = "গড় হিসাব, প্রতিটি শিশু আলাদা হতে পারে",
-                        style = AppText.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
-            // 3. Current week/day, month-day equivalent, 40-week progress and days left
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            // 2. Main Variant A Progress Row: 84dp circular progress ring + prominent gestational time summary
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
+            ) {
+                PregnancyProgressRing(
+                    progress = animatedProgress,
+                    percentBn = bn(progressPercent),
+                    modifier = Modifier.testTag("pregnancy_progress_ring")
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
                         text = "${bn(status.currentWeek)} সপ্তাহ ${bn(status.extraDaysInWeek)} দিন",
                         style = AppText.headlineLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                        shape = PillShape
-                    ) {
-                        Text(
-                            style = AppText.labelSmallBold,
-                            text = status.trimesterLabelBn,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                        )
-                    }
-                }
-                Text(
-                    text = "অর্থাৎ $monthDayEq",
-                    style = AppText.bodySmallSemi,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Spacing.sm)
-                        .clip(PillShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f).solidOverSurface())
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(animatedProgress)
-                            .fillMaxHeight()
-                            .clip(PillShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Text(
-                        text = "৪০ সপ্তাহের মধ্যে ${bn(progressPercent)}% পূর্ণ",
-                        style = AppText.labelSmall,
+                        text = "$monthDayEq • মোট ${bn(status.elapsedDays)} দিন",
+                        style = AppText.bodySmallSemi,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = "বাকি আছে: ${bn(status.remainingDays)} দিন",
-                        style = AppText.bodySmallBold,
-                        color = if (status.remainingDays > 0) MaterialTheme.appColors.success else MaterialTheme.colorScheme.primary
-                    )
+                    Surface(
+                        color = if (status.remainingDays > 0) {
+                            MaterialTheme.appColors.successContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
+                        shape = BadgeShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Icon(
+                                imageVector = if (status.remainingDays > 0) Icons.Default.Schedule else Icons.Default.Celebration,
+                                contentDescription = null,
+                                tint = if (status.remainingDays > 0) {
+                                    MaterialTheme.appColors.onSuccessContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                },
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (status.remainingDays > 0) {
+                                    "বাকি আছে ${bn(status.remainingDays)} দিন"
+                                } else {
+                                    "পূর্ণ মেয়াদ সম্পন্ন"
+                                },
+                                style = AppText.labelSmallBold,
+                                color = if (status.remainingDays > 0) {
+                                    MaterialTheme.appColors.onSuccessContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
+            // 3. Baby-Size Dual Visual Comparator Inset Card (Real bundled fruit photo + medical fetus illustration)
+            BabySizeVisualComparatorCard(
+                displayWeek = displayWeek,
+                currentWeek = clampedCurrentWeek,
+                babySize = babySize,
+                isSwapped = isVisualSwapped,
+                onToggleSwap = { isVisualSwapped = !isVisualSwapped },
+                onSelectWeek = onSelectWeek
+            )
+
+            // 4. Full-term 37+ week delivery confirmation banner
             if (status.isFullTerm && onConfirmDelivery != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -323,6 +284,7 @@ fun PregnancyHeroSection(
                         Button(
                             onClick = onConfirmDelivery,
                             shape = ControlShape,
+                            modifier = Modifier.heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text("হ্যাঁ, হয়েছে 👶", style = AppText.labelSmallBold)
@@ -331,6 +293,7 @@ fun PregnancyHeroSection(
                 }
             }
 
+            // 5. Date update action buttons (never prefill or overwrite user dates automatically)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
@@ -370,7 +333,438 @@ fun PregnancyHeroSection(
 }
 
 @Composable
-private fun DashboardGridTile(
+private fun PregnancyProgressRing(
+    progress: Float,
+    percentBn: String,
+    modifier: Modifier = Modifier
+) {
+    val trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f).solidOverSurface()
+    val progressColor = MaterialTheme.colorScheme.primary
+
+    Box(
+        modifier = modifier
+            .size(84.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "৪০ সপ্তাহের মধ্যে $percentBn শতাংশ পূর্ণ"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = 7.dp.toPx()
+            val inset = strokePx / 2f
+            val arcSize = androidx.compose.ui.geometry.Size(
+                width = size.width - strokePx,
+                height = size.height - strokePx
+            )
+            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = (360f * progress).coerceIn(0f, 360f),
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "$percentBn%",
+                style = AppText.titleMediumBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "৪০ সপ্তাহ",
+                style = AppText.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun BabySizeVisualComparatorCard(
+    displayWeek: Int,
+    currentWeek: Int,
+    babySize: BabySizeInfo,
+    isSwapped: Boolean,
+    onToggleSwap: () -> Unit,
+    onSelectWeek: (Int) -> Unit
+) {
+    val fruitDrawable = remember(displayWeek) { BabySizeMediaCatalog.fruitDrawableForWeek(displayWeek) }
+    val fetusDrawable = remember(displayWeek) { BabySizeMediaCatalog.fetusDrawableForWeek(displayWeek) }
+    val targetFetusScale = remember(displayWeek) { BabySizeMediaCatalog.fetusScaleForWeek(displayWeek) }
+    val animatedFetusScale by animateFloatAsState(
+        targetValue = targetFetusScale,
+        animationSpec = AppMotion.standardTween(),
+        label = "fetus_stage_growth_scale"
+    )
+    val swapRotation by animateFloatAsState(
+        targetValue = if (isSwapped) 180f else 0f,
+        animationSpec = AppMotion.mediumTween(),
+        label = "swap_arrow_rotation"
+    )
+    val isBrowsingOtherWeek = displayWeek != currentWeek
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pregnancy_baby_size_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.sm, vertical = Spacing.md),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            // Top week indicator + "বর্তমানে ফিরুন" quick reset when browsing another week
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.xs),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f).solidOverSurface(),
+                    shape = PillShape
+                ) {
+                    Text(
+                        text = if (isBrowsingOtherWeek) {
+                            "সপ্তাহ ${bn(displayWeek)} (প্রিভিউ)"
+                        } else {
+                            "সপ্তাহ ${bn(displayWeek)} • বর্তমান"
+                        },
+                        style = AppText.labelSmallBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                    )
+                }
+
+                if (isBrowsingOtherWeek) {
+                    Spacer(Modifier.width(Spacing.sm))
+                    Surface(
+                        onClick = { onSelectWeek(currentWeek) },
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = PillShape,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("baby_size_reset_current_week")
+                    ) {
+                        Text(
+                            text = "বর্তমানে ফিরুন",
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        )
+                    }
+                }
+            }
+
+            // Dual Circular Visuals with flanking ◀ ▶ week buttons and centered ⇄ swap button
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val circleSize: Dp = when {
+                    maxWidth >= 340.dp -> 98.dp
+                    maxWidth >= 296.dp -> 88.dp
+                    else -> 76.dp
+                }
+                val centerGap: Dp = if (maxWidth >= 320.dp) 20.dp else 14.dp
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = { onSelectWeek(displayWeek - 1) },
+                        enabled = displayWeek > BabySizeCatalog.MIN_WEEK,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("baby_size_prev_week")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "আগের সপ্তাহ",
+                            tint = if (displayWeek > BabySizeCatalog.MIN_WEEK) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            }
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(centerGap),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            if (!isSwapped) {
+                                CircularBabyComparatorSlot(
+                                    drawableRes = fruitDrawable,
+                                    contentDescription = "${babySize.nameBn}-এর ছবি",
+                                    caption = babySize.nameBn,
+                                    fallbackIcon = Icons.Default.Eco,
+                                    circleSize = circleSize,
+                                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                                    imageScale = 1f,
+                                    testTagName = "baby_size_fruit_frame"
+                                )
+                                CircularBabyComparatorSlot(
+                                    drawableRes = fetusDrawable,
+                                    contentDescription = "সপ্তাহ ${bn(displayWeek)}-এর গর্ভের শিশুর সম্ভাব্য চিত্র",
+                                    caption = BabySizeMediaCatalog.stageCaptionBn(displayWeek),
+                                    fallbackIcon = Icons.Default.ChildCare,
+                                    circleSize = circleSize,
+                                    borderColor = MaterialTheme.appColors.brandGold.copy(alpha = 0.65f),
+                                    imageScale = animatedFetusScale,
+                                    testTagName = "baby_size_fetus_frame"
+                                )
+                            } else {
+                                CircularBabyComparatorSlot(
+                                    drawableRes = fetusDrawable,
+                                    contentDescription = "সপ্তাহ ${bn(displayWeek)}-এর গর্ভের শিশুর সম্ভাব্য চিত্র",
+                                    caption = BabySizeMediaCatalog.stageCaptionBn(displayWeek),
+                                    fallbackIcon = Icons.Default.ChildCare,
+                                    circleSize = circleSize,
+                                    borderColor = MaterialTheme.appColors.brandGold.copy(alpha = 0.65f),
+                                    imageScale = animatedFetusScale,
+                                    testTagName = "baby_size_fetus_frame"
+                                )
+                                CircularBabyComparatorSlot(
+                                    drawableRes = fruitDrawable,
+                                    contentDescription = "${babySize.nameBn}-এর ছবি",
+                                    caption = babySize.nameBn,
+                                    fallbackIcon = Icons.Default.Eco,
+                                    circleSize = circleSize,
+                                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                                    imageScale = 1f,
+                                    testTagName = "baby_size_fruit_frame"
+                                )
+                            }
+                        }
+
+                        // Floating centered swap (⇄) button with full 48dp touch target
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = ((circleSize - 48.dp) / 2f).coerceAtLeast(0.dp))
+                                .zIndex(1f)
+                        ) {
+                            IconButton(
+                                onClick = onToggleSwap,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("baby_size_swap_button")
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shape = CircleShape,
+                                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.SwapHoriz,
+                                            contentDescription = "ফল ও শিশুর ছবির অবস্থান অদল-বদল করুন",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .graphicsLayer { rotationZ = swapRotation }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { onSelectWeek(displayWeek + 1) },
+                        enabled = displayWeek < BabySizeCatalog.MAX_WEEK,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("baby_size_next_week")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = "পরের সপ্তাহ",
+                            tint = if (displayWeek < BabySizeCatalog.MAX_WEEK) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Comparison headline + ideal length & weight pills
+            Text(
+                text = "শিশু এখন একটি ${babySize.nameBn}-এর সমান",
+                style = AppText.titleSmallBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = Spacing.sm)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f).solidOverSurface(),
+                    shape = BadgeShape
+                ) {
+                    Text(
+                        text = "আদর্শ দৈর্ঘ্য: ${BabySizeCatalog.formatLengthBn(babySize.lengthCm)}",
+                        style = AppText.labelSmallSemi,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                    )
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f).solidOverSurface(),
+                    shape = BadgeShape
+                ) {
+                    Text(
+                        text = "আদর্শ ওজন: ${BabySizeCatalog.formatWeightBn(babySize.weightGrams)}",
+                        style = AppText.labelSmallSemi,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                    )
+                }
+            }
+
+            Text(
+                text = "গড় হিসাব, প্রতিটি শিশু আলাদা হতে পারে",
+                style = AppText.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun CircularBabyComparatorSlot(
+    @DrawableRes drawableRes: Int,
+    contentDescription: String,
+    caption: String,
+    fallbackIcon: ImageVector,
+    circleSize: Dp,
+    borderColor: androidx.compose.ui.graphics.Color,
+    imageScale: Float,
+    testTagName: String
+) {
+    val context = LocalContext.current
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier = Modifier
+            .width(circleSize + 6.dp)
+            .testTag(testTagName)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f).solidOverSurface(),
+            shape = CircleShape,
+            border = appBorder(borderColor, width = 1.5.dp),
+            modifier = Modifier.size(circleSize)
+        ) {
+            Crossfade(
+                targetState = drawableRes,
+                animationSpec = AppMotion.mediumTween(),
+                label = "baby_visual_crossfade_$testTagName"
+            ) { resId ->
+                SubcomposeAsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(resId)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .graphicsLayer {
+                            scaleX = imageScale
+                            scaleY = imageScale
+                        },
+                    loading = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = fallbackIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = fallbackIcon,
+                                contentDescription = contentDescription,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+        Text(
+            text = caption,
+            style = AppText.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Uniform centered tile card used across Pregnancy Tips & Tools grids.
+ * Always pair rows with Modifier.height(IntrinsicSize.Max) so every tile in a row
+ * maintains identical height and vertically/horizontally centered content.
+ */
+@Composable
+internal fun DashboardGridTile(
     emoji: String,
     label: String,
     tag: String,
@@ -379,33 +773,51 @@ private fun DashboardGridTile(
 ) {
     Card(
         modifier = modifier
-            .heightIn(min = 96.dp)
+            .fillMaxHeight()
+            .heightIn(min = 104.dp)
             .testTag(tag)
-            .clickable { onClick() },
+            .clip(CompactCardShape)
+            .clickable(role = Role.Button, onClick = onClick),
         shape = CompactCardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface()
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f).solidOverSurface()
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(Spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(emoji, style = AppText.headlineMedium)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = AppText.labelSmallSemi,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f).solidOverSurface(),
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = emoji,
+                            style = AppText.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                Text(
+                    text = label,
+                    style = AppText.labelSmallSemi,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -415,6 +827,7 @@ fun PregnancyTipsGridSection(
     onOpenMotherHealth: () -> Unit,
     onOpenMotherRisk: () -> Unit,
     onOpenNormalDelivery: () -> Unit,
+    onOpenChecklist: () -> Unit,
     onOpenSmoronika: () -> Unit,
     onOpenDuas: () -> Unit,
     onOpenReminders: () -> Unit,
@@ -435,8 +848,12 @@ fun PregnancyTipsGridSection(
             style = AppText.titleMediumBold,
             color = MaterialTheme.colorScheme.primary
         )
+
+        // Row 1 (always visible)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             DashboardGridTile(
@@ -462,12 +879,44 @@ fun PregnancyTipsGridSection(
             )
         }
 
+        // Row 2 (always visible: direct 1-tap access replacing removed top tab bar)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            DashboardGridTile(
+                emoji = "✓",
+                label = "করণীয়",
+                tag = "tip_tile_checklist",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenChecklist
+            )
+            DashboardGridTile(
+                emoji = "🤲",
+                label = "দোয়া ও আমল",
+                tag = "tip_tile_duas",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenDuas
+            )
+            DashboardGridTile(
+                emoji = "🔔",
+                label = "চেকআপ ও অ্যালার্ম",
+                tag = "tip_tile_reminders",
+                modifier = Modifier.weight(1f),
+                onClick = onOpenReminders
+            )
+        }
+
+        // Featured Smoronika banner
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
                 .testTag("tip_tile_smoronika")
-                .clickable { onOpenSmoronika() },
+                .clip(CardShape)
+                .clickable(role = Role.Button, onClick = onOpenSmoronika),
             shape = CardShape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f).solidOverSurface()
@@ -516,6 +965,43 @@ fun PregnancyTipsGridSection(
             }
         }
 
+        // Extra tiles expand ABOVE the More/Less toggle button
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(animationSpec = AppMotion.standardTween()) + fadeIn(animationSpec = AppMotion.mediumTween()),
+            exit = shrinkVertically(animationSpec = AppMotion.standardTween()) + fadeOut(animationSpec = AppMotion.fastTween())
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                DashboardGridTile(
+                    emoji = "🌙",
+                    label = "নবজাতক সুন্নাহ",
+                    tag = "tip_tile_newborn_sunnah",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenNewbornSunnah
+                )
+                DashboardGridTile(
+                    emoji = "👨",
+                    label = "পিতৃত্ব গাইড",
+                    tag = "tip_tile_fatherhood",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenFatherhood
+                )
+                DashboardGridTile(
+                    emoji = "📝",
+                    label = "সব পোস্ট",
+                    tag = "tip_tile_all_posts",
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenAllPosts
+                )
+            }
+        }
+
+        // Toggle button ALWAYS remains at the bottom of the section
         OutlinedButton(
             onClick = { expanded = !expanded },
             modifier = Modifier
@@ -531,58 +1017,9 @@ fun PregnancyTipsGridSection(
             )
             Spacer(Modifier.width(Spacing.xs))
             Text(
-                text = if (expanded) "আরও দেখুন (কম দেখুন)" else "আরও দেখুন",
+                text = if (expanded) "কম দেখুন" else "আরও দেখুন",
                 style = AppText.bodySmallBold
             )
-        }
-
-        if (expanded) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                DashboardGridTile(
-                    emoji = "🤲",
-                    label = "দোয়া ও আমল",
-                    tag = "tip_tile_duas",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenDuas
-                )
-                DashboardGridTile(
-                    emoji = "🔔",
-                    label = "চেকআপ ও অ্যালার্ম",
-                    tag = "tip_tile_reminders",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenReminders
-                )
-                DashboardGridTile(
-                    emoji = "🌙",
-                    label = "নবজাতক সুন্নাহ",
-                    tag = "tip_tile_newborn_sunnah",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenNewbornSunnah
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                DashboardGridTile(
-                    emoji = "👨",
-                    label = "পিতৃত্ব গাইড",
-                    tag = "tip_tile_fatherhood",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenFatherhood
-                )
-                DashboardGridTile(
-                    emoji = "📝",
-                    label = "সব পোস্ট",
-                    tag = "tip_tile_all_posts",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenAllPosts
-                )
-                Spacer(Modifier.weight(1f))
-            }
         }
     }
 }
@@ -647,7 +1084,9 @@ fun PregnancyToolsGridSection(
             color = MaterialTheme.colorScheme.primary
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             DashboardGridTile(
@@ -673,7 +1112,9 @@ fun PregnancyToolsGridSection(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             DashboardGridTile(
@@ -699,7 +1140,9 @@ fun PregnancyToolsGridSection(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             DashboardGridTile(
@@ -722,7 +1165,7 @@ fun PregnancyToolsGridSection(
 }
 
 @Composable
-private fun ToolPageHeader(title: String, onBack: () -> Unit) {
+internal fun ToolPageHeader(title: String, onBack: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
