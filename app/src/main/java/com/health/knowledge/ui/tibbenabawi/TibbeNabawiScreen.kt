@@ -1,8 +1,10 @@
 package com.health.knowledge.ui.tibbenabawi
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,13 +36,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.health.knowledge.data.local.entity.TibbeNabawiEntity
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.PrimaryButton
+import com.health.knowledge.ui.components.TibbeNabawiListSkeleton
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
+import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +76,18 @@ fun TibbeNabawiScreen(
     val posts by viewModel.filteredPosts.collectAsState()
     val totalCount by viewModel.totalCount.collectAsState()
     val bookmarkedCount by viewModel.bookmarkedCount.collectAsState()
+
+    var initialSeedTimedOut by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(1200L)
+        initialSeedTimedOut = true
+    }
+    val hasActiveFilter = searchQuery.isNotBlank() ||
+        selectedCategory != "সকল" ||
+        selectedHerb != null ||
+        selectedDisease != null ||
+        onlyBookmarked
+    val isInitialLoading = totalCount == 0 && !initialSeedTimedOut && !hasActiveFilter
 
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
@@ -175,8 +195,8 @@ fun TibbeNabawiScreen(
                 trailingIcon = {
                     AnimatedVisibility(
                         visible = searchQuery.isNotBlank(),
-                        enter = fadeIn(),
-                        exit = fadeOut()
+                        enter = fadeIn(animationSpec = AppMotion.fastTween()),
+                        exit = fadeOut(animationSpec = AppMotion.fastTween())
                     ) {
                         IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
                             Icon(Icons.Default.Clear, contentDescription = "মুছুন", modifier = Modifier.size(18.dp))
@@ -238,7 +258,15 @@ fun TibbeNabawiScreen(
             }
 
             // ── Secondary Horizontal Chips based on Selected Mode ────
-            when (indexMode) {
+            AnimatedContent(
+                targetState = indexMode,
+                transitionSpec = {
+                    fadeIn(animationSpec = AppMotion.fastTween()) togetherWith
+                        fadeOut(animationSpec = AppMotion.fastTween())
+                },
+                label = "tibbe_index_mode_chips"
+            ) { mode ->
+            when (mode) {
                 TibbeIndexMode.ALL -> {
                     // Category Filter Row
                     LazyRow(
@@ -333,6 +361,7 @@ fun TibbeNabawiScreen(
                     }
                 }
             }
+            }
 
             // ── Active Filter Bar / Result Counter ───────────────────
             Row(
@@ -344,7 +373,8 @@ fun TibbeNabawiScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Text(
                         style = AppText.bodySmallBold,
@@ -354,6 +384,7 @@ fun TibbeNabawiScreen(
 
                     if (selectedHerb != null) {
                         Surface(
+                            onClick = { viewModel.selectHerb(null) },
                             color = emeraldPrimary.copy(alpha = 0.15f),
                             shape = BadgeShape
                         ) {
@@ -361,15 +392,14 @@ fun TibbeNabawiScreen(
                                 style = AppText.labelSmallBold,
                                 text = "ভেষজ: $selectedHerb ✕",
                                 color = emeraldPrimary,
-                                modifier = Modifier
-                                    .clickable { viewModel.selectHerb(null) }
-                                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs)
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                             )
                         }
                     }
 
                     if (selectedDisease != null) {
                         Surface(
+                            onClick = { viewModel.selectDisease(null) },
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                             shape = BadgeShape
                         ) {
@@ -377,56 +407,47 @@ fun TibbeNabawiScreen(
                                 style = AppText.labelSmallBold,
                                 text = "রোগ: $selectedDisease ✕",
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier
-                                    .clickable { viewModel.selectDisease(null) }
-                                    .padding(horizontal = Spacing.xs, vertical = Spacing.xs)
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
                             )
                         }
                     }
                 }
 
-                if (searchQuery.isNotBlank() || selectedCategory != "সকল" || selectedHerb != null || selectedDisease != null || onlyBookmarked) {
-                    Text(
-                        style = AppText.labelSmallSemi,
-                        text = "ফিল্টার রিসেট",
-                        color = emeraldPrimary,
-                        modifier = Modifier.clickable { viewModel.clearAllFilters() }
-                    )
+                if (hasActiveFilter) {
+                    TextButton(
+                        onClick = { viewModel.clearAllFilters() },
+                        contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            style = AppText.labelSmallSemi,
+                            text = "ফিল্টার রিসেট",
+                            color = emeraldPrimary
+                        )
+                    }
                 }
             }
 
-            // ── List of Posts (Compact Height, Sleek Cards with Icons) ──
-            if (posts.isEmpty()) {
+            // ── List of Posts (Skeleton during initial seed, Shared EmptyState, Sleek Cards) ──
+            if (isInitialLoading) {
+                TibbeNabawiListSkeleton(modifier = Modifier.fillMaxSize())
+            } else if (posts.isEmpty()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(Spacing.xxxl),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(56.dp),
-                            shape = CircleShape,
-                            color = emeraldPrimary.copy(alpha = 0.1f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("🌿", style = AppText.displayMedium)
+                    EmptyState(
+                        emoji = "🌿",
+                        title = "কোনো ফলাফল পাওয়া যায়নি",
+                        message = "অন্য কোনো রোগ, উপাদান বা আরবি নাম দিয়ে চেষ্টা করুন।",
+                        action = if (hasActiveFilter) {
+                            {
+                                PrimaryButton(onClick = { viewModel.clearAllFilters() }) {
+                                    Text("ফিল্টার রিসেট")
+                                }
                             }
-                        }
-                        Text(
-                            style = AppText.bodyMediumBold,
-                            text = "কোনো ফলাফল পাওয়া যায়নি"
-                        )
-                        Text(
-                            style = AppText.bodySmall,
-                            text = "অন্য কোনো রোগ, উপাদান বা আরবি নাম দিয়ে চেষ্টা করুন।",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                        } else null
+                    )
                 }
             } else {
                 val isHerbMode = indexMode == TibbeIndexMode.HERBS || selectedHerb != null
@@ -598,7 +619,7 @@ private fun TibbeNabawiCompactCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = ButtonShape,
+        shape = CompactCardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -690,7 +711,7 @@ private fun TibbeNabawiCompactCard(
                             style = AppText.labelSmall,
                             text = " • 🩺 $diseasesText",
                             fontFamily = SolaimanLipi,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
@@ -711,7 +732,7 @@ private fun TibbeNabawiCompactCard(
                     Icon(
                         imageVector = if (post.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                         contentDescription = "বুকমার্ক",
-                        tint = if (post.isBookmarked) emeraldPrimary else MaterialTheme.colorScheme.outline,
+                        tint = if (post.isBookmarked) emeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(19.dp)
                     )
                 }

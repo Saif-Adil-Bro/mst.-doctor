@@ -24,8 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.health.knowledge.R
 import com.health.knowledge.ui.theme.AppText
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.Spacing
-import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.appColors
 
 /**
@@ -41,15 +43,16 @@ fun CommunityPostBanner(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
-            .shadow(elevation = 3.dp, shape = DialogShape, spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.16f)),
-        shape = DialogShape,
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        shape = CardShape,
+        border = appBorder(MaterialTheme.appColors.brandDeep.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.appColors.brandDarker)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .heightIn(min = 130.dp)
         ) {
             // Background Image: Holy Quran on wooden rehal
             Image(
@@ -103,9 +106,10 @@ fun CommunityPostBanner(
                 ) {
                     Surface(
                         onClick = onPostClick,
-                        shape = DialogShape,
+                        shape = PillShape,
                         color = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 4.dp
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),

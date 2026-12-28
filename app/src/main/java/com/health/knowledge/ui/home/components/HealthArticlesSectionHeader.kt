@@ -50,6 +50,7 @@ fun HealthArticlesSectionHeader(
 
         // Filter / Sort Chips
         Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -66,8 +67,7 @@ fun HealthArticlesSectionHeader(
                     onClick = { onSortChange(key) },
                     shape = PillShape,
                     color = if (isSelected) emeraldPrimary else MaterialTheme.colorScheme.surface,
-                    border = if (isSelected) null else appBorder(MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.height(30.dp)
+                    border = if (isSelected) null else appBorder(MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),

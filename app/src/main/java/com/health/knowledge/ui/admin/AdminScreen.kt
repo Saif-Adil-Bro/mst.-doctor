@@ -161,7 +161,7 @@ fun AdminScreen(
                 AppTopBar(
                     title = "🛠️ অ্যাডমিন কন্ট্রোল প্যানেল",
                     onBack = onBack,
-                    style = AppTopBarStyle.Primary,
+                    style = AppTopBarStyle.Gradient,
                     actions = {
                         Box {
                             IconButton(onClick = { showHeaderMenu = true }) {
@@ -195,8 +195,8 @@ fun AdminScreen(
 
                 ScrollableTabRow(
                     selectedTabIndex = selectedTab.coerceIn(0, 2),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.appColors.brandDeep,
+                    contentColor = MaterialTheme.appColors.onBrand,
                     edgePadding = 8.dp
                 ) {
                     Tab(
@@ -217,7 +217,7 @@ fun AdminScreen(
                 }
 
                 if (selectedTab == 3) {
-                    Surface(color = MaterialTheme.colorScheme.primary) {
+                    Surface(color = MaterialTheme.appColors.brandDeep) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -228,13 +228,13 @@ fun AdminScreen(
                             Text(
                                 text = "🔑 সেটিংস ও ব্যাকআপ",
                                 style = AppText.bodySmallBold,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = MaterialTheme.appColors.onBrand
                             )
                             TextButton(onClick = { selectedTab = 0 }) {
                                 Text(
                                     text = "পোস্টে ফিরুন",
                                     style = AppText.labelSmallBold,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.appColors.onBrand
                                 )
                             }
                         }

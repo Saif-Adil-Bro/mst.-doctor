@@ -42,6 +42,7 @@ import com.health.knowledge.data.local.entity.formatPageRangeBn
 import com.health.knowledge.data.local.entity.parsedQuotes
 import com.health.knowledge.ui.components.AppTopBar
 import com.health.knowledge.ui.components.AppTopBarStyle
+import com.health.knowledge.ui.components.ArticleDetailSkeleton
 import com.health.knowledge.ui.components.ErrorState
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.appBorder
@@ -176,19 +177,17 @@ fun TibbeNabawiDetailScreen(
                     ErrorState(
                         title = "পথ্যটি পাওয়া যায়নি",
                         message = "এই পথ্যটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                        emoji = "🌿",
                         onRetry = onBack,
                         retryLabel = "ফিরে যান"
                     )
                 }
             } else {
-                Box(
+                ArticleDetailSkeleton(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
+                        .padding(innerPadding)
+                )
             }
         } else {
             val diseasesList = remember(currentPost.id, currentPost.diseases) {

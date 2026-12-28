@@ -70,16 +70,19 @@ import com.health.knowledge.security.AdminResetOutcome
 import com.health.knowledge.security.AdminSetupOutcome
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.DialogShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.HomeFeedSkeleton
 import com.health.knowledge.ui.components.WaterIntakeCalculatorDialog
 import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
@@ -519,7 +522,11 @@ fun HomeScreen(
             )
         }
     ) { paddingValues ->
-        Crossfade(targetState = activeTab, label = "home_tab_crossfade") { tab ->
+        Crossfade(
+            targetState = activeTab,
+            animationSpec = AppMotion.mediumTween(),
+            label = "home_tab_crossfade"
+        ) { tab ->
             when (tab) {
                 "search" -> {
                     HerbalIndexTabContent(
@@ -573,7 +580,7 @@ fun HomeScreen(
                 }
                 else -> {
                     if (isInitialLoading && searchQuery.isBlank() && selectedCategory == null) {
-                        InitialDatabaseLoadingView(modifier = Modifier.padding(paddingValues))
+                        HomeFeedSkeleton(modifier = Modifier.padding(paddingValues))
                     } else {
                         PullToRefreshBox(
                             isRefreshing = isRefreshing,
@@ -603,8 +610,8 @@ fun HomeScreen(
                                 if (!isOnline) {
                                     item(key = "offline_sync_status") {
                                         Surface(
-                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f),
-                                            shape = PillShape,
+                                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f).solidOverSurface(),
+                                            shape = CompactCardShape,
                                             border = appBorder(MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -680,6 +687,7 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                                .clip(CardShape)
                                                 .clickable {
                                                     viewModel.onTabSelected("bookmarks")
                                                     viewModel.onSavedSubTabChange("my_posts")
@@ -755,16 +763,18 @@ fun HomeScreen(
                                             key = { it.id },
                                             contentType = { "article_card" }
                                         ) { article ->
-                                            ArticleCard(
-                                                article = article,
-                                                isAdminMode = isAdminMode,
-                                                onClick = { onArticleClick(article.id) },
-                                                onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
-                                                onReactionClick = { viewModel.toggleReaction(article) },
-                                                onVerifyClick = { articleToVerify = article },
-                                                onPinToggle = { viewModel.togglePin(article) },
-                                                onDeleteClick = { articleToDelete = article }
-                                            )
+                                            Box(modifier = Modifier.animateItem()) {
+                                                ArticleCard(
+                                                    article = article,
+                                                    isAdminMode = isAdminMode,
+                                                    onClick = { onArticleClick(article.id) },
+                                                    onBookmarkToggle = { viewModel.toggleBookmark(article.id, article.isBookmarked) },
+                                                    onReactionClick = { viewModel.toggleReaction(article) },
+                                                    onVerifyClick = { articleToVerify = article },
+                                                    onPinToggle = { viewModel.togglePin(article) },
+                                                    onDeleteClick = { articleToDelete = article }
+                                                )
+                                            }
                                         }
                                         if (hasMoreArticles) {
                                             item(key = "loading_more_posts") {
@@ -1644,9 +1654,7 @@ fun ArticleCard(
                     )
                     IconButton(
                         onClick = onBookmarkToggle,
-                        modifier = Modifier
-                            .size(26.dp)
-                            .padding(start = Spacing.xs)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             if (article.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -1724,16 +1732,17 @@ fun ArticleCard(
                 Text(
                     text = "📅 ${article.date}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Global Verification Button ("পরীক্ষিত" — opens attestation popup)
+                    // Global Verification Button ("পরীক্ষিত" — M3 Surface(onClick) enforces 48dp touch target)
                     Surface(
-                        shape = CardShape,
+                        onClick = onVerifyClick,
+                        shape = PillShape,
                         color = if (article.isVerified)
                             MaterialTheme.colorScheme.primaryContainer
                         else
@@ -1741,10 +1750,7 @@ fun ArticleCard(
                         border = appBorder(
                             if (article.isVerified) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             else MaterialTheme.colorScheme.outlineVariant
-                        ),
-                        modifier = Modifier
-                            .clip(CardShape)
-                            .clickable(onClick = onVerifyClick)
+                        )
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
@@ -1763,9 +1769,10 @@ fun ArticleCard(
                         }
                     }
 
-                    // Reaction Button
+                    // Reaction Button (M3 Surface(onClick) enforces 48dp touch target)
                     Surface(
-                        shape = CardShape,
+                        onClick = onReactionClick,
+                        shape = PillShape,
                         color = if (article.isReacted)
                             MaterialTheme.appColors.dangerContainer
                         else
@@ -1773,10 +1780,7 @@ fun ArticleCard(
                         border = appBorder(
                             if (article.isReacted) MaterialTheme.appColors.danger.copy(alpha = 0.35f)
                             else MaterialTheme.colorScheme.outlineVariant
-                        ),
-                        modifier = Modifier
-                            .clip(CardShape)
-                            .clickable(onClick = onReactionClick)
+                        )
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
@@ -1837,14 +1841,12 @@ fun ArticleList(
     ) {
         if (articles.isEmpty()) {
             item(key = "empty_bookmarks") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.huge),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(emptyMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                EmptyState(
+                    emoji = "📄",
+                    title = "কোনো পোস্ট পাওয়া যায়নি",
+                    message = emptyMessage,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         } else {
             items(
@@ -1852,16 +1854,18 @@ fun ArticleList(
                 key = { it.id },
                 contentType = { "article_card" }
             ) { article ->
-                ArticleCard(
-                    article = article,
-                    isAdminMode = isAdminMode,
-                    onClick = { onArticleClick(article.id) },
-                    onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                    onReactionClick = { onReactionClick(article) },
-                    onVerifyClick = { onVerifyClick(article) },
-                    onPinToggle = { onPinToggle(article) },
-                    onDeleteClick = { onDeleteClick(article) }
-                )
+                Box(modifier = Modifier.animateItem()) {
+                    ArticleCard(
+                        article = article,
+                        isAdminMode = isAdminMode,
+                        onClick = { onArticleClick(article.id) },
+                        onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                        onReactionClick = { onReactionClick(article) },
+                        onVerifyClick = { onVerifyClick(article) },
+                        onPinToggle = { onPinToggle(article) },
+                        onDeleteClick = { onDeleteClick(article) }
+                    )
+                }
             }
         }
     }
@@ -1874,7 +1878,7 @@ fun InitialDatabaseLoadingView(modifier: Modifier = Modifier) {
         initialValue = 0.88f,
         targetValue = 1.12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
+            animation = tween(AppMotion.LOADING_PULSE_MS, easing = AppMotion.StandardEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "scale"
@@ -1883,7 +1887,7 @@ fun InitialDatabaseLoadingView(modifier: Modifier = Modifier) {
         initialValue = 0.6f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
+            animation = tween(AppMotion.LOADING_PULSE_MS, easing = AppMotion.StandardEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "alpha"

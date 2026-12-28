@@ -5,6 +5,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +38,7 @@ import com.health.knowledge.util.UserPreferencesManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.ButtonShape
@@ -359,7 +361,7 @@ fun ThemeAndReminderDialog(
                                 Text(title, style = AppText.titleSmall)
                                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            RadioButton(selected = isSelected, onClick = { onSelectTheme(mode) })
+                            RadioButton(selected = isSelected, onClick = null)
                         }
                     }
                 }
@@ -478,7 +480,7 @@ fun ThemeAndReminderDialog(
                         border = appBorder(),
                         contentPadding = PaddingValues(vertical = Spacing.sm)
                     ) {
-                        Icon(Icons.Default.NotificationsActive, null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("টেস্ট নোটিফিকেশন দেখুন", style = MaterialTheme.typography.labelMedium)
                     }
@@ -822,7 +824,7 @@ fun SavedAndHistoryTabContent(
                                 }
                             },
                             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                            modifier = Modifier.height(34.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.UploadFile, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -832,7 +834,7 @@ fun SavedAndHistoryTabContent(
                         OutlinedButton(
                             onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) },
                             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                            modifier = Modifier.height(34.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -854,140 +856,139 @@ fun SavedAndHistoryTabContent(
             }
         }
 
-        val activeList = when (savedSubTab) {
-            "history" -> historyArticles
-            "notes" -> notedArticles
-            "my_posts" -> myArticles
-            else -> bookmarkedArticles
-        }
-
-        val emptyMessage = when (savedSubTab) {
-            "history" -> "এখনো কোনো আর্টিকেল পড়া হয়নি"
-            "notes" -> "কোনো আর্টিকেলে এখনো ব্যক্তিগত নোট যোগ করা হয়নি"
-            "my_posts" -> "এই ডিভাইস থেকে এখনও কোনো পোস্ট যোগ করা হয়নি। হোম পেজের '+ পোস্ট করুন' বাটন থেকে পোস্ট করতে পারবেন!"
-            else -> "কোনো সেভ করা আর্টিকেল নেই"
-        }
-
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = Spacing.lg)
-        ) {
-            // Analytics Dashboard for My Posts
-            if (savedSubTab == "my_posts" && myArticles.isNotEmpty()) {
-                item(key = "my_post_analytics_dashboard") {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-                        shape = CardShape,
-                        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface()
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.lg)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                            ) {
-                                Text("📊", style = AppText.bodyLarge)
-                                Text(
-                                    "আপনার পোস্টের লাইভ অ্যানালিটিক্স",
-                                    style = AppText.bodyMediumBold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                            ) {
-                                MyMetricBox(
-                                    title = "মোট পোস্ট",
-                                    value = "${myArticles.size}",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MyMetricBox(
-                                    title = "⏳ পেন্ডিং",
-                                    value = "$myPendingCount",
-                                    color = MaterialTheme.appColors.warning,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MyMetricBox(
-                                    title = "✅ অনুমোদিত",
-                                    value = "$myApprovedCount",
-                                    color = MaterialTheme.appColors.success,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MyMetricBox(
-                                    title = "❤️ রিয়্যাকশন",
-                                    value = "$myTotalReactions",
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
+        Crossfade(
+            targetState = savedSubTab,
+            animationSpec = AppMotion.mediumTween(),
+            label = "saved_subtab_crossfade",
+            modifier = Modifier.fillMaxSize()
+        ) { activeSubTab ->
+            val activeList = when (activeSubTab) {
+                "history" -> historyArticles
+                "notes" -> notedArticles
+                "my_posts" -> myArticles
+                else -> bookmarkedArticles
             }
 
-            if (activeList.isEmpty()) {
-                item(key = "empty_saved_subtab") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.huge),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                when (savedSubTab) {
-                                    "history" -> "🕒"
-                                    "notes" -> "📓"
-                                    "my_posts" -> "✍️"
-                                    else -> "🔖"
-                                },
-                                style = AppText.emojiLarge
+            val emptyMessage = when (activeSubTab) {
+                "history" -> "এখনো কোনো আর্টিকেল পড়া হয়নি"
+                "notes" -> "কোনো আর্টিকেলে এখনো ব্যক্তিগত নোট যোগ করা হয়নি"
+                "my_posts" -> "এই ডিভাইস থেকে এখনও কোনো পোস্ট যোগ করা হয়নি। হোম পেজের '+ পোস্ট করুন' বাটন থেকে পোস্ট করতে পারবেন!"
+                else -> "কোনো সেভ করা আর্টিকেল নেই"
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = Spacing.lg)
+            ) {
+                // Analytics Dashboard for My Posts
+                if (activeSubTab == "my_posts" && myArticles.isNotEmpty()) {
+                    item(key = "my_post_analytics_dashboard") {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                            shape = CardShape,
+                            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f).solidOverSurface()
                             )
-                            Spacer(Modifier.height(8.dp))
-                            Text(emptyMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(Spacing.lg)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                ) {
+                                    Text("📊", style = AppText.bodyLarge)
+                                    Text(
+                                        "আপনার পোস্টের লাইভ অ্যানালিটিক্স",
+                                        style = AppText.bodyMediumBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                ) {
+                                    MyMetricBox(
+                                        title = "মোট পোস্ট",
+                                        value = "${myArticles.size}",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MyMetricBox(
+                                        title = "⏳ পেন্ডিং",
+                                        value = "$myPendingCount",
+                                        color = MaterialTheme.appColors.warning,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MyMetricBox(
+                                        title = "✅ অনুমোদিত",
+                                        value = "$myApprovedCount",
+                                        color = MaterialTheme.appColors.success,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    MyMetricBox(
+                                        title = "❤️ রিয়্যাকশন",
+                                        value = "$myTotalReactions",
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            } else {
-                items(
-                    items = activeList,
-                    key = { "${savedSubTab}_${it.id}" }
-                ) { article ->
-                    Column {
-                        if (savedSubTab == "notes" && article.userNote.isNotBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(topStart = Radius.button, topEnd = Radius.button),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = Spacing.xxl)
-                            ) {
-                                Text(
-                                    text = "📓 আপনার নোট: ${article.userNote}",
-                                    style = AppText.labelMedium,
-                                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                                )
-                            }
+
+                if (activeList.isEmpty()) {
+                    item(key = "empty_saved_subtab") {
+                        val (emptyEmoji, emptyTitle) = when (activeSubTab) {
+                            "history" -> "🕒" to "পঠিত হিস্ট্রি খালি"
+                            "notes" -> "📓" to "কোনো নোট সংরক্ষিত নেই"
+                            "my_posts" -> "✍️" to "এখনো কোনো পোস্ট নেই"
+                            else -> "🔖" to "কোনো বুকমার্ক নেই"
                         }
-                        ArticleCard(
-                            article = article,
-                            isAdminMode = isAdminMode,
-                            onClick = { onArticleClick(article.id) },
-                            onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                            onReactionClick = { onReactionClick(article) },
-                            onVerifyClick = { onVerifyClick(article) },
-                            onPinToggle = { onPinToggle(article) },
-                            onDeleteClick = { onDeleteClick(article) }
+                        EmptyState(
+                            emoji = emptyEmoji,
+                            title = emptyTitle,
+                            message = emptyMessage,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                } else {
+                    items(
+                        items = activeList,
+                        key = { "${activeSubTab}_${it.id}" }
+                    ) { article ->
+                        Column(modifier = Modifier.animateItem()) {
+                            if (activeSubTab == "notes" && article.userNote.isNotBlank()) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = RoundedCornerShape(topStart = Radius.button, topEnd = Radius.button),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.xxl)
+                                ) {
+                                    Text(
+                                        text = "📓 আপনার নোট: ${article.userNote}",
+                                        style = AppText.labelMedium,
+                                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                                    )
+                                }
+                            }
+                            ArticleCard(
+                                article = article,
+                                isAdminMode = isAdminMode,
+                                onClick = { onArticleClick(article.id) },
+                                onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                                onReactionClick = { onReactionClick(article) },
+                                onVerifyClick = { onVerifyClick(article) },
+                                onPinToggle = { onPinToggle(article) },
+                                onDeleteClick = { onDeleteClick(article) }
+                            )
+                        }
                     }
                 }
             }

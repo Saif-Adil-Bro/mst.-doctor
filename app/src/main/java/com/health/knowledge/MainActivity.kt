@@ -32,6 +32,7 @@ import com.health.knowledge.ui.home.HomeScreen
 import com.health.knowledge.ui.pregnancy.PregnancyPlannerScreen
 import com.health.knowledge.ui.tibbenabawi.TibbeNabawiDetailScreen
 import com.health.knowledge.ui.tibbenabawi.TibbeNabawiScreen
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.HealthKnowledgeTheme
 import com.health.knowledge.util.HealthNotificationHelper
 import com.health.knowledge.util.UserPreferencesManager
@@ -174,26 +175,26 @@ class MainActivity : ComponentActivity() {
                         enterTransition = {
                             slideInHorizontally(
                                 initialOffsetX = { fullWidth -> fullWidth },
-                                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(durationMillis = 280))
+                                animationSpec = AppMotion.standardTween()
+                            ) + fadeIn(animationSpec = AppMotion.mediumTween())
                         },
                         exitTransition = {
                             slideOutHorizontally(
                                 targetOffsetX = { fullWidth -> -fullWidth / 4 },
-                                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(durationMillis = 220))
+                                animationSpec = AppMotion.mediumTween()
+                            ) + fadeOut(animationSpec = AppMotion.fastTween())
                         },
                         popEnterTransition = {
                             slideInHorizontally(
                                 initialOffsetX = { fullWidth -> -fullWidth / 4 },
-                                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(durationMillis = 280))
+                                animationSpec = AppMotion.mediumTween()
+                            ) + fadeIn(animationSpec = AppMotion.mediumTween())
                         },
                         popExitTransition = {
                             slideOutHorizontally(
                                 targetOffsetX = { fullWidth -> fullWidth },
-                                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(durationMillis = 260))
+                                animationSpec = AppMotion.standardTween()
+                            ) + fadeOut(animationSpec = AppMotion.mediumTween())
                         }
                     ) {
                         composable("home") {

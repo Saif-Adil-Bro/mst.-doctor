@@ -1,7 +1,6 @@
 package com.health.knowledge.ui.habit
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -51,6 +50,7 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.SectionCard
 import com.health.knowledge.ui.components.MetricTile
@@ -114,7 +114,7 @@ fun HorizontalDateStripBar(
                         },
                         enabled = selectedIndex > 0,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .testTag("prev_date_button")
                     ) {
                         Icon(
@@ -139,7 +139,7 @@ fun HorizontalDateStripBar(
                         },
                         enabled = selectedIndex < dateItems.lastIndex,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(48.dp)
                             .testTag("next_date_button")
                     ) {
                         Icon(
@@ -152,11 +152,10 @@ fun HorizontalDateStripBar(
 
                 if (selectedItem != null && !selectedItem.isToday) {
                     Surface(
+                        onClick = onJumpToToday,
                         color = MaterialTheme.colorScheme.primary,
                         shape = PillShape,
-                        modifier = Modifier
-                            .testTag("jump_today_button")
-                            .clickable { onJumpToToday() }
+                        modifier = Modifier.testTag("jump_today_button")
                     ) {
                         Text(
                             style = AppText.labelSmallBold,
@@ -249,8 +248,9 @@ private fun DateStripPillItem(
         shape = CompactCardShape,
         border = appBorder(borderColor),
         modifier = Modifier
-            .width(52.dp)
+            .widthIn(min = 52.dp)
             .testTag("date_pill_${item.dayStartMillis}")
+            .clip(CompactCardShape)
             .clickable { onClick() }
     ) {
         Column(
@@ -262,13 +262,15 @@ private fun DateStripPillItem(
                 style = if (item.isSelected || item.isToday) AppText.labelSmallBold else AppText.labelSmall,
                 text = item.shortDayNameBn,
                 color = dayNameColor,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 style = AppText.bodyMediumBold,
                 text = item.dayOfMonthBn,
                 color = dateNumColor,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Box(
                 modifier = Modifier
@@ -331,7 +333,7 @@ fun HabitPeriodReportSummaryCard(
     val rawProgress = (report.completionPercent / 100f).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = rawProgress,
-        animationSpec = tween(durationMillis = 450),
+        animationSpec = AppMotion.emphasizedTween(),
         label = "period_progress_ring"
     )
 
@@ -746,7 +748,7 @@ private fun BarBucketColumn(
     }
     val animatedFraction by animateFloatAsState(
         targetValue = fillTarget,
-        animationSpec = tween(durationMillis = 380),
+        animationSpec = AppMotion.emphasizedTween(),
         label = "bar_${bucket.label}"
     )
 
@@ -767,7 +769,8 @@ private fun BarBucketColumn(
                 style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                 text = HabitScheduleCalculator.toBengaliDigits(bucket.completed.toString()),
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Box(
@@ -793,7 +796,7 @@ private fun BarBucketColumn(
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
-                overflow = TextOverflow.Clip
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

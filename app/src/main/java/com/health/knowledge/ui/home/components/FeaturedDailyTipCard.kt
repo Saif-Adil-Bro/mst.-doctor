@@ -31,10 +31,12 @@ import com.health.knowledge.domain.model.Article
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
-import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.Radius
+import com.health.knowledge.ui.theme.solidOverSurface
 
 /**
  * Featured Daily Health / Tibbe Nabawi Tip Card
@@ -72,8 +74,8 @@ fun PremiumDailyTipCard(
         "বিস্তারিত পড়ুন →"
     }
 
-    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) // Soft mint/cream background
-    val borderColor = MaterialTheme.colorScheme.primaryContainer
+    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f).solidOverSurface()
+    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
 
     Card(
         onClick = onReadClick,
@@ -99,7 +101,7 @@ fun PremiumDailyTipCard(
                 // Left Badge: তিব্বে নববী টিপস
                 Surface(
                     color = MaterialTheme.colorScheme.primary,
-                    shape = CardShape
+                    shape = PillShape
                 ) {
                     Text(
                         style = AppText.labelSmallBold,
@@ -109,11 +111,11 @@ fun PremiumDailyTipCard(
                     )
                 }
 
-                // Right Badge: সময় (e.g. সকাল ০৮:০০ (AM))
+                // Right Badge: সময় (e.g. সকাল ০৮:০০ (AM)) — M3 Surface(onClick) preserves 48dp touch target
                 Surface(
+                    onClick = onToggleReminder,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = CardShape,
-                    modifier = Modifier.clickable(onClick = onToggleReminder)
+                    shape = PillShape
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
@@ -173,10 +175,10 @@ fun PremiumDailyTipCard(
                         Spacer(Modifier.width(6.dp))
 
                         Surface(
+                            onClick = onReadClick,
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = ButtonShape,
-                            border = appBorder(MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.clickable(onClick = onReadClick)
+                            shape = ControlShape,
+                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Text(
                                 style = AppText.labelSmallBold,
@@ -193,7 +195,7 @@ fun PremiumDailyTipCard(
                     modifier = Modifier
                         .size(width = 68.dp, height = 68.dp)
                         .clip(CompactCardShape)
-                        .background(MaterialTheme.colorScheme.onPrimary)
+                        .background(MaterialTheme.colorScheme.surface)
                         .border(appBorder(MaterialTheme.colorScheme.outlineVariant), CompactCardShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -213,21 +215,28 @@ fun PremiumDailyTipCard(
                         )
                     }
 
-                    // Refresh Button in bottom corner to rotate tip (enlarged 28dp touch area)
+                    // Refresh Button in bottom corner: 48dp touch area with compact corner visual & white icon on dark scrim
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .size(28.dp)
-                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(topStart = Radius.control))
+                            .size(48.dp)
                             .clickable(onClick = onNextTipClick),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.BottomEnd
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "পরবর্তী টিপস",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(topStart = Radius.control))
+                                .background(Color.Black.copy(alpha = 0.62f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "পরবর্তী টিপস",
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                     }
                 }
             }

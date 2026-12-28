@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -69,6 +70,7 @@ import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.components.ArticleDetailSkeleton
 import com.health.knowledge.ui.components.RemoteImage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -229,7 +231,7 @@ fun DetailScreen(
             AppTopBar(
                 title = "স্বাস্থ্যতথ্য",
                 onBack = onBack,
-                style = AppTopBarStyle.Primary,
+                style = AppTopBarStyle.Gradient,
                 actions = {
                     article?.let { art ->
                         if (isAdminMode) {
@@ -237,7 +239,7 @@ fun DetailScreen(
                                 Icon(
                                     Icons.Default.PushPin,
                                     contentDescription = "পিন",
-                                    tint = if (art.isPinned) MaterialTheme.appColors.warning else MaterialTheme.colorScheme.onPrimary
+                                    tint = if (art.isPinned) MaterialTheme.appColors.brandGold else MaterialTheme.appColors.onBrand
                                 )
                             }
                             IconButton(onClick = { showDeleteConfirm = true }) {
@@ -256,7 +258,7 @@ fun DetailScreen(
                             if (isSharingImage) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = MaterialTheme.appColors.onBrand,
                                     strokeWidth = 2.dp
                                 )
                             } else {
@@ -333,6 +335,7 @@ fun DetailScreen(
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(CardShape)
                                     .clickable { showFullscreenPhoto = true }
                             ) {
                                 Box {
@@ -924,14 +927,17 @@ fun DetailScreen(
                         ErrorState(
                             title = "পোস্টটি পাওয়া যায়নি",
                             message = "এই পোস্টটি মুছে ফেলা হয়েছে বা আর পাওয়া যাচ্ছে না।",
+                            emoji = "📄",
                             onRetry = onBack,
                             retryLabel = "ফিরে যান"
                         )
                     }
                 } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    }
+                    ArticleDetailSkeleton(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                    )
                 }
             }
         }
@@ -1173,7 +1179,7 @@ fun PersonalNoteCard(
                             onClick = { isEditing = true },
                             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
                             border = appBorder(),
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Edit, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
@@ -1185,7 +1191,7 @@ fun PersonalNoteCard(
                                 onSaveNote("")
                             },
                             contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                            modifier = Modifier.height(32.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("মুছুন", style = AppText.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
@@ -1317,11 +1323,17 @@ fun FullscreenPhotoViewerDialog(
 
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "বন্ধ করুন", tint = Color.White)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "বন্ধ করুন", tint = Color.White)
+                    }
                 }
             }
         }
@@ -1384,8 +1396,8 @@ fun FontSizeControlBar(
                     if (fontSizeSp != UserPreferencesManager.DEFAULT_FONT_SIZE) {
                         TextButton(
                             onClick = onReset,
-                            contentPadding = PaddingValues(horizontal = Spacing.xs, vertical = 0.dp),
-                            modifier = Modifier.height(32.dp)
+                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("রিসেট", style = AppText.bodySmall)
                         }
@@ -1401,9 +1413,11 @@ fun FontSizeControlBar(
                 }
             }
 
-            // Reading Theme Selector Row (Light / Sepia / Dark)
+            // Reading Theme Selector Row (Light / Sepia / Dark — horizontally scrollable for large font scales)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1421,12 +1435,10 @@ fun FontSizeControlBar(
                 themeChips.forEach { (mode, label) ->
                     val selected = themeMode == mode
                     Surface(
+                        onClick = { onSelectTheme(mode) },
                         shape = ControlShape,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        border = if (selected) null else appBorder(),
-                        modifier = Modifier
-                            .clip(ControlShape)
-                            .clickable { onSelectTheme(mode) }
+                        border = if (selected) null else appBorder()
                     ) {
                         Text(
                             style = if (selected) AppText.labelSmallBold else AppText.labelSmall,

@@ -28,6 +28,7 @@ import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.appColors
+import com.health.knowledge.ui.theme.solidOverSurface
 
 /**
  * Two-column responsive quick access cards:
@@ -45,6 +46,7 @@ fun HomeQuickAccessCards(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
@@ -53,16 +55,20 @@ fun HomeQuickAccessCards(
             onClick = onOpenHabitPlanner,
             modifier = Modifier
                 .weight(1f)
-                .height(98.dp),
+                .fillMaxHeight()
+                .heightIn(min = 98.dp),
             shape = CardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
-            border = appBorder(MaterialTheme.colorScheme.primaryContainer),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f).solidOverSurface()
+            ),
+            border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Top Row: Clock icon + Forward Arrow button
                 Row(
@@ -78,8 +84,8 @@ fun HomeQuickAccessCards(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.AlarmOn,
-                                contentDescription = "হ্যাবিট প্ল্যানার",
-                                tint = MaterialTheme.appColors.onWarning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -93,7 +99,7 @@ fun HomeQuickAccessCards(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "যান",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp)
                             )
@@ -101,7 +107,7 @@ fun HomeQuickAccessCards(
                     }
                 }
 
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(Spacing.sm))
 
                 // Title and Subtitle grouped closely together without gap
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -144,10 +150,11 @@ fun HomeQuickAccessCards(
             onClick = onOpenPregnancyPlanner,
             modifier = Modifier
                 .weight(1f)
-                .height(98.dp),
+                .fillMaxHeight()
+                .heightIn(min = 98.dp),
             shape = CardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.appColors.warningContainer),
-            border = appBorder(MaterialTheme.appColors.warningContainer),
+            border = appBorder(MaterialTheme.appColors.warning.copy(alpha = 0.35f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +168,8 @@ fun HomeQuickAccessCards(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     // Top Row: Pregnancy icon + Forward Arrow button
                     Row(
@@ -187,7 +195,7 @@ fun HomeQuickAccessCards(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = "যান",
+                                    contentDescription = null,
                                     tint = MaterialTheme.appColors.warning,
                                     modifier = Modifier.size(12.dp)
                                 )
@@ -195,7 +203,7 @@ fun HomeQuickAccessCards(
                         }
                     }
 
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(Spacing.sm))
 
                     // Title and Subtitle grouped closely together without gap
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {

@@ -1,6 +1,0 @@
-{
-  "summary": "Implementation plan to redesign the pregnancy onboarding into a smooth, interactive 3-step wizard (Step 1: Gender, Step 2: Planning vs Pregnant, Step 3: Dates & Symptoms), where male users transition immediately to the male dashboard, while female users enjoy an animated, focused step-by-step onboarding flow.",
-  "updatedAt": "2026-11-05T12:47:50.469911537Z",
-  "requestFeedback": true,
-  "userFacing": true
-}

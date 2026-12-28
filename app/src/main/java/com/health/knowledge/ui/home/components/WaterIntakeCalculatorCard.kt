@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.health.knowledge.ui.theme.AppText
-import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
@@ -63,7 +63,7 @@ fun WaterIntakeCalculatorCard(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    shape = ButtonShape,
+                    shape = CompactCardShape,
                     modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -79,7 +79,7 @@ fun WaterIntakeCalculatorCard(
                         text = "দৈনিক পানি ক্যালকুলেটর",
                         style = AppText.titleMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -100,7 +100,7 @@ fun WaterIntakeCalculatorCard(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "দৈনিক পানি ক্যালকুলেটর খুলুন",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )

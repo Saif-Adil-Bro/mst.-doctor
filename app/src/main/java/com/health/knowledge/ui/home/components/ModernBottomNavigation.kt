@@ -32,10 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.PillShape
 
 /**
  * Modern Bottom Navigation Bar with 3 destinations:
@@ -127,8 +129,13 @@ private fun BottomNavItem(
 ) {
     val iconColor by animateColorAsState(
         targetValue = if (isSelected) activeColor else inactiveColor,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = AppMotion.fastTween(),
         label = "bottom_nav_icon_color"
+    )
+    val animatedPillColor by animateColorAsState(
+        targetValue = if (isSelected) pillColor else Color.Transparent,
+        animationSpec = AppMotion.fastTween(),
+        label = "bottom_nav_pill_color"
     )
 
     Box(
@@ -153,14 +160,14 @@ private fun BottomNavItem(
             // Active Pill Indicator behind Icon
             Box(
                 modifier = Modifier
-                    .clip(CardShape)
-                    .background(if (isSelected) pillColor else Color.Transparent)
+                    .clip(PillShape)
+                    .background(animatedPillColor)
                     .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (isSelected) activeIcon else inactiveIcon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier.size(22.dp)
                 )

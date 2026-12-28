@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -22,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +52,7 @@ import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
 import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.AppMotion
 
 val habitCategoryOptions = listOf(
     HabitScheduleCalculator.CATEGORY_MEAL_LINKED to "🍽️ খাবার",
@@ -145,6 +148,7 @@ fun HomeHabitQuickMenuCard(
             modifier = Modifier
                 .weight(1f)
                 .testTag("habit_reminder_menu_card")
+                .clip(CardShape)
                 .clickable { onOpenHabitModule() },
             shape = CardShape,
             colors = CardDefaults.cardColors(containerColor = cardBg),
@@ -199,7 +203,7 @@ fun HomeHabitQuickMenuCard(
                         text = "হ্যাবিট প্ল্যানার",
                         style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -210,7 +214,7 @@ fun HomeHabitQuickMenuCard(
                         },
                         style = AppText.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -222,6 +226,7 @@ fun HomeHabitQuickMenuCard(
             modifier = Modifier
                 .weight(1f)
                 .testTag("pregnancy_planner_menu_card")
+                .clip(CardShape)
                 .clickable { onOpenPregnancyModule() },
             shape = CardShape,
             colors = CardDefaults.cardColors(containerColor = cardBg),
@@ -271,14 +276,14 @@ fun HomeHabitQuickMenuCard(
                         text = "প্রেগন্যান্সি",
                         style = AppText.bodyMediumBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "আগে ও পরে",
                         style = AppText.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -372,6 +377,7 @@ fun SleepWindowAndAudioTabContent(
                         border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
+                            .clip(ButtonShape)
                             .clickable {
                                 TimePickerDialog(
                                     context,
@@ -408,6 +414,7 @@ fun SleepWindowAndAudioTabContent(
                         border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
+                            .clip(ButtonShape)
                             .clickable {
                                 TimePickerDialog(
                                     context,
@@ -494,7 +501,7 @@ fun SleepWindowAndAudioTabContent(
                                 "দুপুরের খাবারের ত্রিশ মিনিট বাকি। এখন এক গ্লাস পানি পান করুন।"
                             )
                         },
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             Icons.Default.VolumeUp,
@@ -561,7 +568,9 @@ private fun SoundStudioPreviewTile(
         color = MaterialTheme.colorScheme.surface,
         shape = ButtonShape,
         border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        modifier = modifier.clickable { onClick() }
+        modifier = modifier
+            .clip(ButtonShape)
+            .clickable { onClick() }
     ) {
         Column(
             modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs),
@@ -572,7 +581,8 @@ private fun SoundStudioPreviewTile(
             Text(
                 text = title,
                 style = AppText.bodySmallBold,
-                maxLines = 1,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -725,7 +735,7 @@ fun HabitEditorDialog(
                                 text = title.ifBlank { "স্বাস্থ্য রুটিন" },
                                 style = AppText.bodyMediumBold,
                                 color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
@@ -793,7 +803,13 @@ fun HabitEditorDialog(
                 }
 
                 // ── STEP CONTENT ──
-                AnimatedContent(targetState = currentStep, label = "wizard_step_content") { step ->
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = {
+                        fadeIn(AppMotion.fastTween()) togetherWith fadeOut(AppMotion.fastTween())
+                    },
+                    label = "wizard_step_content"
+                ) { step ->
                     when (step) {
                         1 -> {
                             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
@@ -858,6 +874,7 @@ fun HabitEditorDialog(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .clip(ControlShape)
                                                 .clickable {
                                                     category = catKey
                                                     if (catKey == HabitScheduleCalculator.CATEGORY_MEDICATION) {
@@ -870,7 +887,8 @@ fun HabitEditorDialog(
                                                 text = catLabel,
                                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
-                                                maxLines = 1,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
@@ -960,6 +978,7 @@ fun HabitEditorDialog(
                                     border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(CompactCardShape)
                                         .clickable {
                                             TimePickerDialog(
                                                 context,
@@ -1057,6 +1076,7 @@ fun HabitEditorDialog(
                                                         ),
                                                         modifier = Modifier
                                                             .weight(1f)
+                                                            .clip(ControlShape)
                                                             .clickable { preOffset = mins }
                                                     ) {
                                                         Text(
@@ -1116,6 +1136,7 @@ fun HabitEditorDialog(
                                                         ),
                                                         modifier = Modifier
                                                             .weight(1f)
+                                                            .clip(ControlShape)
                                                             .clickable { postOffset = mins }
                                                     ) {
                                                         Text(
@@ -1152,6 +1173,7 @@ fun HabitEditorDialog(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .clip(ControlShape)
                                                 .clickable {
                                                     val next = repeatDays.toMutableSet()
                                                     if (isSelected && next.size > 1) {
@@ -1200,6 +1222,7 @@ fun HabitEditorDialog(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .clip(ControlShape)
                                                 .clickable { audioMode = modeKey }
                                         ) {
                                             Text(
@@ -1207,7 +1230,8 @@ fun HabitEditorDialog(
                                                 text = modeLabel,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
-                                                maxLines = 1,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
@@ -1231,7 +1255,7 @@ fun HabitEditorDialog(
                                             }
                                             onPreviewAlert(audioMode, presetSoundKey, sample)
                                         },
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.VolumeUp,
@@ -1260,6 +1284,7 @@ fun HabitEditorDialog(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .clip(ControlShape)
                                                 .clickable { presetSoundKey = soundKey }
                                         ) {
                                             Text(
@@ -1267,7 +1292,8 @@ fun HabitEditorDialog(
                                                 text = soundLabel,
                                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                                 textAlign = TextAlign.Center,
-                                                maxLines = 1,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(vertical = Spacing.md, horizontal = Spacing.xs)
                                             )
                                         }
@@ -1504,7 +1530,9 @@ private fun WizardStepTabChip(
             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         ),
-        modifier = modifier.clickable { onClick() }
+        modifier = modifier
+            .clip(ControlShape)
+            .clickable { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm),

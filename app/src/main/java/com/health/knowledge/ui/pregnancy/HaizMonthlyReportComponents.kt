@@ -251,7 +251,7 @@ private fun HaizYearAndMonthSelectorCard(
                         IconButton(
                             onClick = { onStepYear(-1) },
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(48.dp)
                                 .testTag("haiz_prev_year_btn")
                         ) {
                             Icon(
@@ -269,7 +269,7 @@ private fun HaizYearAndMonthSelectorCard(
                         IconButton(
                             onClick = { onStepYear(1) },
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(48.dp)
                                 .testTag("haiz_next_year_btn")
                         ) {
                             Icon(
@@ -286,7 +286,7 @@ private fun HaizYearAndMonthSelectorCard(
                         onClick = { onSelectMonth(currentYear, currentMonthZeroBased) },
                         shape = ControlShape,
                         contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                        modifier = Modifier.height(34.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("চলতি মাস", style = AppText.labelSmallBold)
                     }
@@ -858,7 +858,8 @@ private fun HaizYearlyComparisonCard(
                             style = if (isSelected) AppText.labelSmallBold else AppText.labelSmall,
                             text = bar.shortLabelBn.take(3),
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

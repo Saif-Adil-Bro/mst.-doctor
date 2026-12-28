@@ -39,11 +39,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.health.knowledge.pregnancy.SmoronikaCatalog
 import com.health.knowledge.pregnancy.SmoronikaItem
+import com.health.knowledge.ui.components.EmptyState
+import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.ControlShape
@@ -188,19 +191,31 @@ fun PregnancySmoronikaPage(
         )
 
         if (orderedItems.isEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f).solidOverSurface(),
-                shape = CardShape,
-                border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            val hasFilter = searchQuery.isNotBlank() || selectedCategory != SmoronikaCatalog.CATEGORY_ALL
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("smoronika_empty_state")
             ) {
-                Text(
-                    text = "এই খোঁজে কোনো স্মরণিকা মেলেনি। অন্য শব্দে খুঁজে দেখুন বা ফিল্টার বদলান।",
-                    style = AppText.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(Spacing.md)
+                EmptyState(
+                    emoji = "💌",
+                    title = "কোনো স্মরণিকা মেলেনি",
+                    message = "এই খোঁজে কোনো স্মরণিকা মেলেনি। অন্য শব্দে খুঁজে দেখুন বা ফিল্টার বদলান।",
+                    action = if (hasFilter) {
+                        {
+                            SecondaryButton(
+                                onClick = {
+                                    searchQuery = ""
+                                    selectedCategory = SmoronikaCatalog.CATEGORY_ALL
+                                }
+                            ) {
+                                Text("ফিল্টার রিসেট")
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         } else {
@@ -266,6 +281,7 @@ private fun SmoronikaItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("smoronika_item_${item.id}")
+            .clip(CardShape)
             .clickable { onToggle() },
         shape = CardShape,
         colors = CardDefaults.cardColors(

@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +29,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -54,6 +57,7 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.appColors
 import com.health.knowledge.ui.components.AppDialog
 import com.health.knowledge.ui.components.EmptyState
@@ -232,7 +236,14 @@ fun HabitReminderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.appColors.brandDeep,
+                                MaterialTheme.appColors.brandDarker
+                            )
+                        )
+                    )
                     .statusBarsPadding()
             ) {
                 Row(
@@ -253,50 +264,54 @@ fun HabitReminderScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "ফিরে যান",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.appColors.onBrand
                             )
                         }
                         Column {
                             Text(
                                 style = AppText.titleLarge,
                                 text = "হ্যাবিট প্ল্যানার",
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = MaterialTheme.appColors.onBrand
                             )
                             Text(
                                 style = AppText.bodySmall,
                                 text = "${HabitScheduleCalculator.toBengaliDigits(activeHabitCount.toString())}টি চালু",
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.86f)
+                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.88f)
                             )
                         }
                     }
 
-                    // Pure Icon Button for '+' without text
-                    Surface(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        shape = CircleShape,
+                    // Pure Icon Button for '+' with 48dp touch target
+                    IconButton(
+                        onClick = {
+                            editingHabit = null
+                            showEditorDialog = true
+                        },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("add_habit_button")
-                            .clickable {
-                                editingHabit = null
-                                showEditorDialog = true
-                            }
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "নতুন রুটিন",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = CircleShape,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "নতুন রুটিন",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
 
                 TabRow(
                     selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.appColors.brandDeep,
+                    contentColor = MaterialTheme.appColors.onBrand
                 ) {
                     Tab(
                         selected = selectedTab == 0,
@@ -333,92 +348,98 @@ fun HabitReminderScreen(
             }
 
             Box(modifier = Modifier.weight(1f)) {
-                when (selectedTab) {
-                    0 -> {
-                        ActiveHabitsDashboardTab(
-                            habits = habits,
-                            configsByHabit = configsByHabit,
-                            executionLogs = executionLogs,
-                            selectedDateMillis = selectedDateMillis,
-                            isViewingToday = isViewingToday,
-                            selectedPeriod = reportPeriod,
-                            periodReport = periodReport,
-                            nowMillis = nowMillis,
-                            onSelectPeriod = viewModel::selectReportPeriod,
-                            onToggleHabitForDate = { habit ->
-                                viewModel.toggleHabitForDate(habit, selectedDateMillis) { isNowCompleted, postTimeMillis, blockedAsFuture ->
-                                    when {
-                                        blockedAsFuture -> {
-                                            val anchorBn = HabitScheduleCalculator.format24hToBengali(habit.anchorTime)
-                                            Toast.makeText(
-                                                context,
-                                                "🔒 বর্তমান সময়ের পরবর্তী ($anchorBn) রুটিনে এখনই টিক দেওয়া যাবে না",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                        isNowCompleted && postTimeMillis != null -> {
-                                            val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(postTimeMillis)
-                                            Toast.makeText(
-                                                context,
-                                                "✅ সম্পন্ন! পরের অ্যালার্ম: $timeFormatted",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                        isNowCompleted -> {
-                                            Toast.makeText(context, "✅ সম্পন্ন!", Toast.LENGTH_SHORT).show()
-                                        }
-                                        else -> {
-                                            Toast.makeText(context, "↩️ বাকি হিসেবে মার্ক করা হয়েছে", Toast.LENGTH_SHORT).show()
+                Crossfade(
+                    targetState = selectedTab,
+                    animationSpec = AppMotion.mediumTween(),
+                    label = "habit_tab_crossfade"
+                ) { activeTab ->
+                    when (activeTab) {
+                        0 -> {
+                            ActiveHabitsDashboardTab(
+                                habits = habits,
+                                configsByHabit = configsByHabit,
+                                executionLogs = executionLogs,
+                                selectedDateMillis = selectedDateMillis,
+                                isViewingToday = isViewingToday,
+                                selectedPeriod = reportPeriod,
+                                periodReport = periodReport,
+                                nowMillis = nowMillis,
+                                onSelectPeriod = viewModel::selectReportPeriod,
+                                onToggleHabitForDate = { habit ->
+                                    viewModel.toggleHabitForDate(habit, selectedDateMillis) { isNowCompleted, postTimeMillis, blockedAsFuture ->
+                                        when {
+                                            blockedAsFuture -> {
+                                                val anchorBn = HabitScheduleCalculator.format24hToBengali(habit.anchorTime)
+                                                Toast.makeText(
+                                                    context,
+                                                    "🔒 বর্তমান সময়ের পরবর্তী ($anchorBn) রুটিনে এখনই টিক দেওয়া যাবে না",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                            isNowCompleted && postTimeMillis != null -> {
+                                                val timeFormatted = HabitScheduleCalculator.formatMillisToBengaliTime(postTimeMillis)
+                                                Toast.makeText(
+                                                    context,
+                                                    "✅ সম্পন্ন! পরের অ্যালার্ম: $timeFormatted",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                            isNowCompleted -> {
+                                                Toast.makeText(context, "✅ সম্পন্ন!", Toast.LENGTH_SHORT).show()
+                                            }
+                                            else -> {
+                                                Toast.makeText(context, "↩️ বাকি হিসেবে মার্ক করা হয়েছে", Toast.LENGTH_SHORT).show()
+                                            }
                                         }
                                     }
+                                },
+                                onSnoozeClick = { habit ->
+                                    viewModel.snoozeHabitPhase(habit, HabitScheduleCalculator.PHASE_EXACT_EVENT, 10) { nextTime ->
+                                        val formatted = HabitScheduleCalculator.formatMillisToBengaliTime(nextTime)
+                                        Toast.makeText(context, "💤 ১০মি স্নুজ ($formatted)", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                onTestAlertClick = { habit, phase ->
+                                    viewModel.triggerTestHabitAlert(context, habit, phase)
+                                },
+                                onToggleActive = viewModel::toggleHabitActive,
+                                onEditClick = { habit ->
+                                    editingHabit = habit
+                                    showEditorDialog = true
+                                },
+                                onDeleteClick = { habitToDelete = it },
+                                onAddFirstHabit = {
+                                    editingHabit = null
+                                    showEditorDialog = true
                                 }
-                            },
-                            onSnoozeClick = { habit ->
-                                viewModel.snoozeHabitPhase(habit, HabitScheduleCalculator.PHASE_EXACT_EVENT, 10) { nextTime ->
-                                    val formatted = HabitScheduleCalculator.formatMillisToBengaliTime(nextTime)
-                                    Toast.makeText(context, "💤 ১০মি স্নুজ ($formatted)", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            onTestAlertClick = { habit, phase ->
-                                viewModel.triggerTestHabitAlert(context, habit, phase)
-                            },
-                            onToggleActive = viewModel::toggleHabitActive,
-                            onEditClick = { habit ->
-                                editingHabit = habit
-                                showEditorDialog = true
-                            },
-                            onDeleteClick = { habitToDelete = it },
-                            onAddFirstHabit = {
-                                editingHabit = null
-                                showEditorDialog = true
-                            }
-                        )
-                    }
+                            )
+                        }
 
-                    1 -> {
-                        SleepWindowAndAudioTabContent(
-                            sleepDndEnabled = sleepDndEnabled,
-                            sleepStartHour = sleepStartHour,
-                            sleepStartMinute = sleepStartMinute,
-                            sleepEndHour = sleepEndHour,
-                            sleepEndMinute = sleepEndMinute,
-                            onToggleSleepDnd = viewModel::setSleepDndEnabled,
-                            onUpdateSleepWindow = viewModel::updateSleepWindow,
-                            onPreviewAlert = viewModel::previewAudioAlert
-                        )
-                    }
+                        1 -> {
+                            SleepWindowAndAudioTabContent(
+                                sleepDndEnabled = sleepDndEnabled,
+                                sleepStartHour = sleepStartHour,
+                                sleepStartMinute = sleepStartMinute,
+                                sleepEndHour = sleepEndHour,
+                                sleepEndMinute = sleepEndMinute,
+                                onToggleSleepDnd = viewModel::setSleepDndEnabled,
+                                onUpdateSleepWindow = viewModel::updateSleepWindow,
+                                onPreviewAlert = viewModel::previewAudioAlert
+                            )
+                        }
 
-                    2 -> {
-                        ExecutionLogsTabContent(
-                            habits = habits,
-                            selectedPeriod = reportPeriod,
-                            periodReport = periodReport,
-                            pendingPostLogsByHabit = emptyMap(),
-                            isViewingToday = isViewingToday,
-                            nowMillis = nowMillis,
-                            onSelectPeriod = viewModel::selectReportPeriod,
-                            onClearLogs = { showClearLogsConfirm = true }
-                        )
+                        2 -> {
+                            ExecutionLogsTabContent(
+                                habits = habits,
+                                selectedPeriod = reportPeriod,
+                                periodReport = periodReport,
+                                pendingPostLogsByHabit = emptyMap(),
+                                isViewingToday = isViewingToday,
+                                nowMillis = nowMillis,
+                                onSelectPeriod = viewModel::selectReportPeriod,
+                                onClearLogs = { showClearLogsConfirm = true }
+                            )
+                        }
                     }
                 }
             }
@@ -528,29 +549,31 @@ private fun ActiveHabitsDashboardTab(
                 anchorTime = habit.anchorTime,
                 nowMillis = nowMillis
             )
-            CollapsibleHabitRoutineCard(
-                habit = habit,
-                configs = configsByHabit[habit.id].orEmpty(),
-                pendingPostLog = pendingPostLogsByHabit[habit.id],
-                isCompletedOnDate = isCompleted,
-                isScheduledOnDate = isScheduledOnDay,
-                isFutureTimeSlot = isFutureTimeSlot,
-                isExpanded = isExpanded,
-                nowMillis = nowMillis,
-                onToggleExpand = {
-                    expandedHabitIds = if (isExpanded) {
-                        expandedHabitIds - habit.id
-                    } else {
-                        expandedHabitIds + habit.id
-                    }
-                },
-                onMarkDoneClick = { onToggleHabitForDate(habit) },
-                onSnoozeClick = { onSnoozeClick(habit) },
-                onTestAlertClick = { phase -> onTestAlertClick(habit, phase) },
-                onToggleActive = { onToggleActive(habit) },
-                onEditClick = { onEditClick(habit) },
-                onDeleteClick = { onDeleteClick(habit) }
-            )
+            Box(modifier = Modifier.animateItem()) {
+                CollapsibleHabitRoutineCard(
+                    habit = habit,
+                    configs = configsByHabit[habit.id].orEmpty(),
+                    pendingPostLog = pendingPostLogsByHabit[habit.id],
+                    isCompletedOnDate = isCompleted,
+                    isScheduledOnDate = isScheduledOnDay,
+                    isFutureTimeSlot = isFutureTimeSlot,
+                    isExpanded = isExpanded,
+                    nowMillis = nowMillis,
+                    onToggleExpand = {
+                        expandedHabitIds = if (isExpanded) {
+                            expandedHabitIds - habit.id
+                        } else {
+                            expandedHabitIds + habit.id
+                        }
+                    },
+                    onMarkDoneClick = { onToggleHabitForDate(habit) },
+                    onSnoozeClick = { onSnoozeClick(habit) },
+                    onTestAlertClick = { phase -> onTestAlertClick(habit, phase) },
+                    onToggleActive = { onToggleActive(habit) },
+                    onEditClick = { onEditClick(habit) },
+                    onDeleteClick = { onDeleteClick(habit) }
+                )
+            }
         }
     }
 }
@@ -618,6 +641,7 @@ private fun CollapsibleHabitRoutineCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("habit_card_${habit.id}")
+            .clip(CardShape)
             .clickable { onToggleExpand() },
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = cardBg),
@@ -809,6 +833,7 @@ private fun CollapsibleHabitRoutineCard(
                             enabled = habit.hasPreReminder == 1 && isActive,
                             modifier = Modifier
                                 .weight(1f)
+                                .clip(ControlShape)
                                 .clickable { onTestAlertClick(HabitScheduleCalculator.PHASE_PRE_EVENT) }
                         )
 
@@ -819,6 +844,7 @@ private fun CollapsibleHabitRoutineCard(
                             isPrimary = true,
                             modifier = Modifier
                                 .weight(1f)
+                                .clip(ControlShape)
                                 .clickable { onTestAlertClick(HabitScheduleCalculator.PHASE_EXACT_EVENT) }
                         )
 
@@ -832,6 +858,7 @@ private fun CollapsibleHabitRoutineCard(
                             enabled = habit.hasPostReminder == 1 && isActive,
                             modifier = Modifier
                                 .weight(1f)
+                                .clip(ControlShape)
                                 .clickable { onTestAlertClick(HabitScheduleCalculator.PHASE_POST_EVENT) }
                         )
                     }
@@ -888,7 +915,7 @@ private fun CollapsibleHabitRoutineCard(
                         ) {
                             FilledTonalIconButton(
                                 onClick = { onTestAlertClick(HabitScheduleCalculator.PHASE_EXACT_EVENT) },
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.VolumeUp,
@@ -1087,22 +1114,21 @@ private fun ExecutionLogsTabContent(
 
         if (filteredLogs.isEmpty()) {
             item(key = "empty_logs_for_period") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Spacing.xxl),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("📜", style = AppText.displayLarge)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "এই সময়ে কোনো লগ নেই",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                EmptyState(
+                    emoji = "📜",
+                    title = "কোনো লগ নেই",
+                    message = "এই সময়ে কোনো হ্যাবিট লগ পাওয়া যায়নি।",
+                    action = if (statusFilter != "ALL") {
+                        {
+                            SecondaryButton(onClick = { statusFilter = "ALL" }) {
+                                Text("ফিল্টার রিসেট")
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         } else {
             items(filteredLogs, key = { it.id }) { log ->
@@ -1122,7 +1148,9 @@ private fun ExecutionLogsTabContent(
                 }
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
                     shape = CompactCardShape,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f).solidOverSurface()

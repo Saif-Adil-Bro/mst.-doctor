@@ -43,6 +43,7 @@ import com.health.knowledge.pregnancy.PregnancyChecklistItem
 import com.health.knowledge.pregnancy.PregnancyPlannerEngine
 import com.health.knowledge.pregnancy.PregnancyQuote
 import com.health.knowledge.pregnancy.PregnancyReminderPreset
+import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.home.ArticleCard
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
@@ -160,7 +161,7 @@ fun CycleDaysSelector(
                         if (selectedCycleDays > 18) onCycleDaysChanged(selectedCycleDays - 1)
                     },
                     enabled = selectedCycleDays > 18,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(48.dp),
                     shape = CircleShape
                 ) {
                     Icon(
@@ -182,7 +183,7 @@ fun CycleDaysSelector(
                         if (selectedCycleDays < 60) onCycleDaysChanged(selectedCycleDays + 1)
                     },
                     enabled = selectedCycleDays < 60,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(48.dp),
                     shape = CircleShape
                 ) {
                     Icon(
@@ -1840,18 +1841,12 @@ fun MaleHealthAndFatherhoodDashboard(
 
                 if (pregnancyPosts.isEmpty()) {
                     item(key = "male_posts_empty") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = CompactCardShape,
-                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Text(
-                                text = "এখনো কোনো প্রেগন্যান্সি পোস্ট যুক্ত করা হয়নি।",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(Spacing.xl)
-                            )
-                        }
+                        EmptyState(
+                            emoji = "📝",
+                            title = "কোনো পোস্ট নেই",
+                            message = "এখনো কোনো প্রেগন্যান্সি পোস্ট যুক্ত করা হয়নি।",
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     items(pregnancyPosts, key = { "male_preg_post_${it.id}" }) { article ->

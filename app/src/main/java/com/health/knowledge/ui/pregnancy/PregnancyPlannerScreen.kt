@@ -22,6 +22,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -57,6 +59,8 @@ import com.health.knowledge.ui.theme.PillShape
 import com.health.knowledge.ui.theme.appColors
 import androidx.compose.foundation.ExperimentalFoundationApi
 import com.health.knowledge.ui.components.AppDialog
+import com.health.knowledge.ui.components.ArticleCardSkeleton
+import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.components.DestructiveButton
@@ -584,7 +588,14 @@ fun PregnancyPlannerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.appColors.brandDeep,
+                                MaterialTheme.appColors.brandDarker
+                            )
+                        )
+                    )
                     .statusBarsPadding()
             ) {
                 Row(
@@ -605,7 +616,7 @@ fun PregnancyPlannerScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "ফিরে যান",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                tint = MaterialTheme.appColors.onBrand
                             )
                         }
                         Column(
@@ -637,7 +648,7 @@ fun PregnancyPlannerScreen(
                                 Text(
                                     style = AppText.titleLarge,
                                     text = "প্রেগন্যান্সি — আগে ও পরে",
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.appColors.onBrand
                                 )
                                 if (isAdminMode) {
                                     Surface(
@@ -662,7 +673,7 @@ fun PregnancyPlannerScreen(
                                     stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "🌱 সন্তান নেওয়ার পরিকল্পনা • উর্বর সময় ট্র্যাকার"
                                     else -> "${timelineStatus.trimesterLabelBn} • ${HabitScheduleCalculator.toBengaliDigits(timelineStatus.currentWeek.toString())} সপ্তাহ (${HabitScheduleCalculator.toBengaliDigits(timelineStatus.elapsedDays.toString())} দিন)"
                                 },
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
+                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -676,6 +687,7 @@ fun PregnancyPlannerScreen(
                                     shape = CircleShape,
                                     modifier = Modifier
                                         .size(48.dp)
+                                        .clip(CircleShape)
                                         .testTag("pregnancy_admin_add_post_top_button")
                                         .clickable { showAdminAddPostDialog = true }
                                 ) {
@@ -692,10 +704,11 @@ fun PregnancyPlannerScreen(
 
                             // Activity Report Button
                             Surface(
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
                                     .size(48.dp)
+                                    .clip(CircleShape)
                                     .testTag("pregnancy_activity_report_button")
                                     .clickable { showActivityReportDialog = true }
                             ) {
@@ -703,17 +716,18 @@ fun PregnancyPlannerScreen(
                                     Icon(
                                         imageVector = Icons.Default.Assessment,
                                         contentDescription = "অ্যাক্টিভিটি রিপোর্ট",
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = MaterialTheme.appColors.onBrand,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
 
                             Surface(
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
                                 shape = CircleShape,
                                 modifier = Modifier
                                     .size(48.dp)
+                                    .clip(CircleShape)
                                     .testTag("pregnancy_profile_edit_button")
                                     .clickable { viewModel.startEditingSettings() }
                             ) {
@@ -721,7 +735,7 @@ fun PregnancyPlannerScreen(
                                     Icon(
                                         imageVector = Icons.Default.ManageAccounts,
                                         contentDescription = "প্রোফাইল",
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = MaterialTheme.appColors.onBrand,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -729,10 +743,11 @@ fun PregnancyPlannerScreen(
 
                             if (userGender == UserPreferencesManager.GENDER_FEMALE) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+                                    color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
                                     shape = CircleShape,
                                     modifier = Modifier
                                         .size(48.dp)
+                                        .clip(CircleShape)
                                         .testTag("pregnancy_calendar_button")
                                         .clickable { openStartDatePicker() }
                                 ) {
@@ -740,7 +755,7 @@ fun PregnancyPlannerScreen(
                                         Icon(
                                             imageVector = Icons.Default.CalendarMonth,
                                             contentDescription = "তারিখ নির্বাচন",
-                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            tint = MaterialTheme.appColors.onBrand,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -1161,33 +1176,33 @@ private fun PreConceptionStageContent(
             )
         }
 
-        if (pregnancyPosts.isEmpty()) {
+        if (isRefreshingPosts && pregnancyPosts.isEmpty()) {
+            items(2, key = { "pre_post_skeleton_$it" }) {
+                ArticleCardSkeleton()
+            }
+        } else if (pregnancyPosts.isEmpty()) {
             item(key = "pre_posts_empty") {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CompactCardShape,
-                    border = appBorder(MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        text = "এখনো কোনো প্রেগন্যান্সি পোস্ট যুক্ত করা হয়নি।",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(Spacing.xl)
-                    )
-                }
+                EmptyState(
+                    emoji = "📝",
+                    title = "কোনো পোস্ট নেই",
+                    message = "এখনো কোনো প্রেগন্যান্সি পোস্ট যুক্ত করা হয়নি।",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         } else {
             items(pregnancyPosts, key = { "pre_post_${it.id}" }) { article ->
-                ArticleCard(
-                    article = article,
-                    isAdminMode = isAdminMode,
-                    onClick = { onArticleClick(article.id) },
-                    onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                    onReactionClick = { onReactionClick(article) },
-                    onVerifyClick = { onVerifyClick(article) },
-                    onPinToggle = { onPinToggle(article) },
-                    onDeleteClick = { onDeleteClick(article) }
-                )
+                Box(modifier = Modifier.animateItem()) {
+                    ArticleCard(
+                        article = article,
+                        isAdminMode = isAdminMode,
+                        onClick = { onArticleClick(article.id) },
+                        onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                        onReactionClick = { onReactionClick(article) },
+                        onVerifyClick = { onVerifyClick(article) },
+                        onPinToggle = { onPinToggle(article) },
+                        onDeleteClick = { onDeleteClick(article) }
+                    )
+                }
             }
         }
 
@@ -1889,52 +1904,44 @@ private fun PostConceptionStageContent(
                     }
                 }
 
-                if (filteredPregnancyPosts.isEmpty()) {
+                if (isRefreshingPosts && filteredPregnancyPosts.isEmpty()) {
+                    items(2, key = { "posts_tab_skeleton_$it" }) {
+                        ArticleCardSkeleton()
+                    }
+                } else if (filteredPregnancyPosts.isEmpty()) {
                     item(key = "posts_tab_empty") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = CompactCardShape,
-                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(Spacing.xxl),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                            ) {
-                                Text("📝", style = AppText.displayLarge)
-                                Text(
-                                    text = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                                if (isAdminMode) {
-                                    Button(
-                                        onClick = onOpenAdminPostDialog,
-                                        shape = ControlShape
-                                    ) {
+                        EmptyState(
+                            emoji = "📝",
+                            title = "কোনো পোস্ট নেই",
+                            message = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
+                            action = if (isAdminMode) {
+                                {
+                                    PrimaryButton(onClick = onOpenAdminPostDialog) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text("প্রথম পোস্ট প্রকাশ করুন")
                                     }
                                 }
-                            }
-                        }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     items(filteredPregnancyPosts, key = { "preg_post_${it.id}" }) { article ->
-                        ArticleCard(
-                            article = article,
-                            isAdminMode = isAdminMode,
-                            onClick = { onArticleClick(article.id) },
-                            onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                            onReactionClick = { onReactionClick(article) },
-                            onVerifyClick = { onVerifyClick(article) },
-                            onPinToggle = { onPinToggle(article) },
-                            onDeleteClick = { onDeleteClick(article) }
-                        )
+                        Box(modifier = Modifier.animateItem()) {
+                            ArticleCard(
+                                article = article,
+                                isAdminMode = isAdminMode,
+                                onClick = { onArticleClick(article.id) },
+                                onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                                onReactionClick = { onReactionClick(article) },
+                                onVerifyClick = { onVerifyClick(article) },
+                                onPinToggle = { onPinToggle(article) },
+                                onDeleteClick = { onDeleteClick(article) }
+                            )
+                        }
                     }
                 }
             }
@@ -2089,7 +2096,7 @@ private fun PostpartumBabyCareStageContent(
                                 }
                                 IconButton(
                                     onClick = { onSpeakText("${item.titleBn}। ${item.detailBn}। টিপস: ${item.highlightBn}") },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(Icons.Default.VolumeUp, contentDescription = "শুনুন", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 }
@@ -2167,7 +2174,7 @@ private fun PostpartumBabyCareStageContent(
                                 }
                                 IconButton(
                                     onClick = { onSpeakText("${item.titleBn}। ${item.detailBn}। নির্দেশিকা: ${item.highlightBn}") },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(Icons.Default.VolumeUp, contentDescription = "শুনুন", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 }
@@ -2235,49 +2242,44 @@ private fun PostpartumBabyCareStageContent(
                     )
                 }
 
-                if (pregnancyPosts.isEmpty()) {
+                if (isRefreshingPosts && pregnancyPosts.isEmpty()) {
+                    items(2, key = { "postpartum_post_skeleton_$it" }) {
+                        ArticleCardSkeleton()
+                    }
+                } else if (pregnancyPosts.isEmpty()) {
                     item(key = "empty_postpartum_posts") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = CompactCardShape,
-                            border = appBorder(MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(Spacing.xxl),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                            ) {
-                                Text("📝", style = AppText.displayLarge)
-                                Text(
-                                    text = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                                if (isAdminMode) {
-                                    Button(onClick = onOpenAdminPostDialog, shape = ControlShape) {
+                        EmptyState(
+                            emoji = "📝",
+                            title = "কোনো পোস্ট নেই",
+                            message = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
+                            action = if (isAdminMode) {
+                                {
+                                    PrimaryButton(onClick = onOpenAdminPostDialog) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text("প্রথম পোস্ট প্রকাশ করুন")
                                     }
                                 }
-                            }
-                        }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     items(pregnancyPosts, key = { "postpartum_post_${it.id}" }) { article ->
-                        ArticleCard(
-                            article = article,
-                            isAdminMode = isAdminMode,
-                            onClick = { onArticleClick(article.id) },
-                            onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
-                            onReactionClick = { onReactionClick(article) },
-                            onVerifyClick = { onVerifyClick(article) },
-                            onPinToggle = { onPinToggle(article) },
-                            onDeleteClick = { onDeleteClick(article) }
-                        )
+                        Box(modifier = Modifier.animateItem()) {
+                            ArticleCard(
+                                article = article,
+                                isAdminMode = isAdminMode,
+                                onClick = { onArticleClick(article.id) },
+                                onBookmarkToggle = { onBookmarkToggle(article.id, article.isBookmarked) },
+                                onReactionClick = { onReactionClick(article) },
+                                onVerifyClick = { onVerifyClick(article) },
+                                onPinToggle = { onPinToggle(article) },
+                                onDeleteClick = { onDeleteClick(article) }
+                            )
+                        }
                     }
                 }
             }
@@ -2918,7 +2920,7 @@ private fun InstantHomeRemediesCard(
                             }
                             IconButton(
                                 onClick = { onSpeakRemedy("${remedy.titleBn}। ${remedy.remedyListBn.joinToString("। ")}। সতর্কতা: ${remedy.cautionBn}") },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.VolumeUp,
@@ -3045,7 +3047,7 @@ private fun HusbandsCornerCard(
                         }
                         IconButton(
                             onClick = { onSpeakTip("${tip.titleBn}। ${tip.detailBn}। ${tip.actionBn}") },
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 Icons.Default.VolumeUp,
@@ -3148,7 +3150,7 @@ private fun SafetyAndRedFlagsCard(
                             }
                             IconButton(
                                 onClick = { onSpeakWarning("${item.titleBn}। ${item.detailBn}") },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Default.VolumeUp,
@@ -3480,7 +3482,7 @@ private fun SymptomAdviceSectionCard(
                     onClick = {
                         onSpeakAdvice("${firstAdvice.adviceTitleBn}। ${firstAdvice.adviceDetailBn}")
                     },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.VolumeUp,
@@ -4181,6 +4183,7 @@ internal fun PregnancyChecklistRowCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(CompactCardShape)
             .clickable { onToggle() },
         shape = CompactCardShape,
         colors = CardDefaults.cardColors(

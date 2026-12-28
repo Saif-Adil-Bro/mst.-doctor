@@ -1,7 +1,6 @@
 package com.health.knowledge.ui.pregnancy
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -25,8 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.health.knowledge.habit.HabitDateAndReportEngine
 import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.pregnancy.*
+import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.SecondaryButton
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
@@ -72,7 +73,7 @@ fun PregnancyHeroSection(
     }
     val animatedProgress by animateFloatAsState(
         targetValue = progress40,
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = AppMotion.emphasizedTween(),
         label = "pregnancy_progress_40_weeks"
     )
     val progressPercent = remember(status.elapsedDays) {
@@ -1178,10 +1179,11 @@ private fun BabyNamesToolContent(
     )
 
     if (filtered.isEmpty()) {
-        Text(
-            text = "এই নাম খুঁজে পাওয়া যায়নি।",
-            style = AppText.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EmptyState(
+            emoji = "👶",
+            title = "কোনো নাম পাওয়া যায়নি",
+            message = "এই নাম খুঁজে পাওয়া যায়নি।",
+            modifier = Modifier.fillMaxWidth()
         )
     } else {
         filtered.forEach { option ->
@@ -1403,10 +1405,11 @@ private fun PregnancyNotesToolContent(
     )
 
     if (notes.isEmpty()) {
-        Text(
-            text = "এখনো কোনো নোট যোগ করা হয়নি।",
-            style = AppText.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EmptyState(
+            emoji = "📝",
+            title = "কোনো নোট নেই",
+            message = "এখনো কোনো নোট যোগ করা হয়নি।",
+            modifier = Modifier.fillMaxWidth()
         )
     } else {
         notes.forEach { note ->
@@ -1562,10 +1565,11 @@ private fun PregnancyWeightToolContent(
     )
 
     if (entries.isEmpty()) {
-        Text(
-            text = "এখনো কোনো ওজন সংরক্ষিত হয়নি।",
-            style = AppText.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        EmptyState(
+            emoji = "⚖️",
+            title = "কোনো ওজন রেকর্ড নেই",
+            message = "এখনো কোনো ওজন সংরক্ষিত হয়নি।",
+            modifier = Modifier.fillMaxWidth()
         )
     } else {
         entries.take(20).forEach { entry ->

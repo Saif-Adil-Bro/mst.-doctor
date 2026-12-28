@@ -52,15 +52,27 @@ import com.health.knowledge.ui.theme.badgeShape
 import com.health.knowledge.ui.theme.buttonShape
 import com.health.knowledge.ui.theme.cardShape
 import com.health.knowledge.ui.theme.dialogShape
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.health.knowledge.ui.theme.AppMotion
+import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.CompactCardShape
+import com.health.knowledge.ui.theme.ControlShape
+import com.health.knowledge.ui.theme.PillShape
 
 enum class AppTopBarStyle { Gradient, Surface, Primary }
 
@@ -274,11 +286,12 @@ fun ErrorState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    emoji: String = "⚠️",
     onRetry: (() -> Unit)? = null,
     retryLabel: String = "আবার চেষ্টা করুন"
 ) {
     EmptyState(
-        emoji = "📄",
+        emoji = emoji,
         title = title,
         message = message,
         modifier = modifier,
@@ -437,25 +450,288 @@ fun RemoteImage(
 
 @Composable
 private fun RemoteImagePlaceholder(isLoading: Boolean) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(28.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary
-            )
-        } else {
+    if (isLoading) {
+        SkeletonBox(
+            modifier = Modifier.fillMaxSize(),
+            shape = RectangleShape
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = Icons.Default.Image,
                 contentDescription = "ইমেজ লোড হয়নি",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp)
             )
+        }
+    }
+}
+
+/**
+ * Lightweight themed shimmer brush reserved exclusively for loading skeletons.
+ */
+@Composable
+fun rememberAppShimmerBrush(): Brush {
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val highlight = MaterialTheme.colorScheme.surfaceContainerLowest
+    val transition = rememberInfiniteTransition(label = "app_shimmer")
+    val translate by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = AppMotion.SHIMMER_MS,
+                easing = AppMotion.ShimmerEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "app_shimmer_offset"
+    )
+    return Brush.linearGradient(
+        colors = listOf(base, highlight.copy(alpha = 0.7f), base),
+        start = Offset(translate, 0f),
+        end = Offset(translate + 280f, 180f)
+    )
+}
+
+@Composable
+fun SkeletonBox(
+    modifier: Modifier = Modifier,
+    shape: Shape = ControlShape,
+    brush: Brush = rememberAppShimmerBrush()
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(brush)
+    )
+}
+
+@Composable
+fun ArticleCardSkeleton(
+    modifier: Modifier = Modifier,
+    brush: Brush = rememberAppShimmerBrush()
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = appBorder(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .height(20.dp),
+                brush = brush
+            )
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp),
+                brush = brush
+            )
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth(0.68f)
+                    .height(14.dp),
+                brush = brush
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                SkeletonBox(modifier = Modifier.width(72.dp).height(24.dp), shape = PillShape, brush = brush)
+                SkeletonBox(modifier = Modifier.width(86.dp).height(24.dp), shape = PillShape, brush = brush)
+            }
+        }
+    }
+}
+
+/**
+ * Home feed skeleton matching fixed widget order:
+ * Daily Tip -> Quick Access -> Tibbe banner -> Water calculator -> Chips -> Articles.
+ */
+@Composable
+fun HomeFeedSkeleton(modifier: Modifier = Modifier) {
+    val brush = rememberAppShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        // 1. Daily Tip Card placeholder
+        SkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg)
+                .height(126.dp),
+            shape = CardShape,
+            brush = brush
+        )
+        // 2. Quick Access 2-column cards
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            SkeletonBox(
+                modifier = Modifier.weight(1f).height(98.dp),
+                shape = CardShape,
+                brush = brush
+            )
+            SkeletonBox(
+                modifier = Modifier.weight(1f).height(98.dp),
+                shape = CardShape,
+                brush = brush
+            )
+        }
+        // 3. Tibbe Nabawi banner
+        SkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg)
+                .height(74.dp),
+            shape = CardShape,
+            brush = brush
+        )
+        // 4. Water Intake Calculator banner
+        SkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg)
+                .height(74.dp),
+            shape = CardShape,
+            brush = brush
+        )
+        // 5. Category chips row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            repeat(4) {
+                SkeletonBox(
+                    modifier = Modifier.width(76.dp).height(34.dp),
+                    shape = PillShape,
+                    brush = brush
+                )
+            }
+        }
+        // 6. Article cards
+        repeat(3) {
+            ArticleCardSkeleton(brush = brush)
+        }
+    }
+}
+
+/**
+ * Reader skeleton matching DetailScreen and TibbeNabawiDetailScreen layout.
+ */
+@Composable
+fun ArticleDetailSkeleton(modifier: Modifier = Modifier) {
+    val brush = rememberAppShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+    ) {
+        // Font/theme control bar placeholder
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().height(72.dp),
+            shape = CompactCardShape,
+            brush = brush
+        )
+        // Hero card / image placeholder
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().height(160.dp),
+            shape = CardShape,
+            brush = brush
+        )
+        // Title lines
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth(0.88f).height(26.dp),
+            brush = brush
+        )
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth(0.55f).height(20.dp),
+            brush = brush
+        )
+        // Meta chips
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            SkeletonBox(modifier = Modifier.width(88.dp).height(28.dp), shape = PillShape, brush = brush)
+            SkeletonBox(modifier = Modifier.width(96.dp).height(28.dp), shape = PillShape, brush = brush)
+        }
+        // Body paragraphs
+        repeat(5) { idx ->
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth(if (idx % 2 == 0) 1f else 0.78f)
+                    .height(16.dp),
+                brush = brush
+            )
+        }
+    }
+}
+
+/**
+ * Compact list skeleton matching TibbeNabawiCompactCard rows.
+ */
+@Composable
+fun TibbeNabawiListSkeleton(modifier: Modifier = Modifier) {
+    val brush = rememberAppShimmerBrush()
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        repeat(6) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = CompactCardShape,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = appBorder(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    SkeletonBox(modifier = Modifier.size(42.dp), shape = ControlShape, brush = brush)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        SkeletonBox(modifier = Modifier.fillMaxWidth(0.45f).height(12.dp), brush = brush)
+                        SkeletonBox(modifier = Modifier.fillMaxWidth(0.85f).height(16.dp), brush = brush)
+                        SkeletonBox(modifier = Modifier.fillMaxWidth(0.65f).height(12.dp), brush = brush)
+                    }
+                    SkeletonBox(modifier = Modifier.size(28.dp), shape = CircleShape, brush = brush)
+                }
+            }
         }
     }
 }

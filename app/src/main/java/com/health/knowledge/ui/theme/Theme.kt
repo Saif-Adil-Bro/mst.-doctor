@@ -195,6 +195,7 @@ data class AppSemanticColors(
     val brandDeep: Color,
     val brandDarker: Color,
     val brandGold: Color,
+    val onBrandGold: Color,
     val onBrand: Color,
     val calendarPeriod: Color,
     val calendarWarning: Color,
@@ -226,6 +227,7 @@ private val LightSemanticColors = AppSemanticColors(
     brandDeep = Color(0xFF005832),
     brandDarker = Color(0xFF004627),
     brandGold = Color(0xFFD4AF37),
+    onBrandGold = Color(0xFF1F1A00),
     onBrand = Color.White,
     calendarPeriod = Color(0xFFBE123C),
     calendarWarning = Color(0xFFB45309),
@@ -257,6 +259,7 @@ private val SepiaSemanticColors = AppSemanticColors(
     brandDeep = Color(0xFF3E5C30),
     brandDarker = Color(0xFF2E4423),
     brandGold = Color(0xFF9E5A1A),
+    onBrandGold = Color.White,
     onBrand = Color.White,
     calendarPeriod = Color(0xFFBE123C),
     calendarWarning = Color(0xFFB45309),
@@ -288,6 +291,7 @@ private val DarkSemanticColors = AppSemanticColors(
     brandDeep = Color(0xFF006B3C),
     brandDarker = Color(0xFF004D2C),
     brandGold = Color(0xFFFFD54F),
+    onBrandGold = Color(0xFF1F1A00),
     onBrand = Color(0xFFE8F5E9),
     calendarPeriod = Color(0xFFFB7185),
     calendarWarning = Color(0xFFFBBF24),
@@ -320,11 +324,17 @@ fun HealthKnowledgeTheme(
         else -> if (darkTheme) DarkColorScheme else LightColorScheme
     }
 
+    val semanticColors = when (colorScheme) {
+        SepiaColorScheme -> SepiaSemanticColors
+        DarkColorScheme -> DarkSemanticColors
+        else -> LightSemanticColors
+    }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            val statusBarColor = colorScheme.primary
+            val statusBarColor = semanticColors.brandDeep
             val navBarColor = colorScheme.surface
             window.statusBarColor = statusBarColor.toArgb()
             window.navigationBarColor = navBarColor.toArgb()
@@ -333,12 +343,6 @@ fun HealthKnowledgeTheme(
             controller.isAppearanceLightStatusBars = statusBarColor.luminance() > 0.179f
             controller.isAppearanceLightNavigationBars = navBarColor.luminance() > 0.179f
         }
-    }
-
-    val semanticColors = when (colorScheme) {
-        SepiaColorScheme -> SepiaSemanticColors
-        DarkColorScheme -> DarkSemanticColors
-        else -> LightSemanticColors
     }
 
     MaterialTheme(

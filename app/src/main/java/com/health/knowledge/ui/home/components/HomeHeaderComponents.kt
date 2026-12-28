@@ -38,11 +38,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.SolidColor
+import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.BadgeShape
 import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.DialogShape
+import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.appColors
 
 /**
@@ -140,7 +143,7 @@ fun HomePremiumHeader(
                                     Text(
                                         style = AppText.labelSmallBold,
                                         text = "ADMIN",
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.appColors.onBrandGold,
                                         modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                                     )
                                 }
@@ -157,18 +160,18 @@ fun HomePremiumHeader(
                 // Right: Action Buttons (Notification Bell with Unread Dot, Admin Quick Toggles)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     if (isAdminMode) {
                         FilledTonalButton(
                             onClick = onAdminManageClick,
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.appColors.onBrand,
+                                containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.primary
                             ),
                             contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
                             shape = ButtonShape,
-                            modifier = Modifier.height(36.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -177,33 +180,44 @@ fun HomePremiumHeader(
 
                         IconButton(
                             onClick = onAdminLockClick,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.18f), CircleShape)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                Icons.Default.Lock,
-                                contentDescription = "লক",
-                                tint = MaterialTheme.appColors.onBrand,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = "লক",
+                                    tint = MaterialTheme.appColors.onBrand,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
 
-                    // Settings Button
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.22f), CircleShape)
-                            .clickable(onClick = onNotificationClick),
-                        contentAlignment = Alignment.Center
+                    // Settings Button (48dp minimum interactive target)
+                    IconButton(
+                        onClick = onNotificationClick,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = "সেটিংস",
-                            tint = MaterialTheme.appColors.onBrand,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.appColors.onBrand.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "সেটিংস",
+                                tint = MaterialTheme.appColors.onBrand,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -244,20 +258,22 @@ fun ModernHomeSearchBar(
 
     Surface(
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .shadow(elevation = 6.dp, shape = DialogShape, spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.2f)),
         shape = DialogShape,
-        color = MaterialTheme.appColors.onBrand
+        color = MaterialTheme.colorScheme.surface,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = Spacing.lg),
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = Spacing.lg, end = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "সার্চ",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp)
             )
@@ -280,6 +296,7 @@ fun ModernHomeSearchBar(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     textStyle = AppText.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -291,8 +308,8 @@ fun ModernHomeSearchBar(
 
             AnimatedVisibility(
                 visible = query.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = fadeIn(animationSpec = AppMotion.fastTween()),
+                exit = fadeOut(animationSpec = AppMotion.fastTween())
             ) {
                 IconButton(
                     onClick = onClear,

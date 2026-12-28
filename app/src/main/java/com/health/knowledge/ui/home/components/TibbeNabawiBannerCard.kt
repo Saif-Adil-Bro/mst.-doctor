@@ -18,11 +18,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.health.knowledge.habit.HabitScheduleCalculator
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.CardShape
+import com.health.knowledge.ui.theme.PillShape
+import com.health.knowledge.ui.theme.solidOverSurface
 
 /**
  * Tibbe Nabawi Horizontal Promotional Banner Card
@@ -35,8 +38,8 @@ fun TibbeNabawiBannerCard(
     modifier: Modifier = Modifier
 ) {
     val emeraldPrimary = MaterialTheme.colorScheme.primary
-    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    val borderColor = MaterialTheme.colorScheme.primaryContainer
+    val cardBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f).solidOverSurface()
+    val borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
 
     Card(
         onClick = onOpenTibbeNabawi,
@@ -75,11 +78,29 @@ fun TibbeNabawiBannerCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    Text(
-                        style = AppText.titleMediumBold,
-                        text = "তিব্বে নববী",
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Text(
+                            style = AppText.titleMediumBold,
+                            text = "তিব্বে নববী",
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (count > 0) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                shape = PillShape
+                            ) {
+                                Text(
+                                    style = AppText.labelSmallBold,
+                                    text = "${HabitScheduleCalculator.toBengaliDigits(count.toString())}টি",
+                                    color = emeraldPrimary,
+                                    modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
 
                     Text(
                         style = AppText.labelSmall,
@@ -91,7 +112,7 @@ fun TibbeNabawiBannerCard(
                 }
             }
 
-            // Right Arrow Button
+            // Right Arrow Indicator
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shape = CircleShape,
@@ -100,7 +121,7 @@ fun TibbeNabawiBannerCard(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "তিব্বে নববী দেখুন",
+                        contentDescription = null,
                         tint = emeraldPrimary,
                         modifier = Modifier.size(16.dp)
                     )
