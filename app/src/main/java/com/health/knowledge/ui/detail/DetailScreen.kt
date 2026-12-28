@@ -49,6 +49,7 @@ import com.health.knowledge.ui.components.AppTopBar
 import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.components.DestructiveButton
 import com.health.knowledge.ui.components.ErrorState
+import com.health.knowledge.ui.components.FloatingReadingSettingsOverlay
 import com.health.knowledge.ui.components.SecondaryButton
 import com.health.knowledge.ui.components.SectionCard
 import com.health.knowledge.ui.home.TagChip
@@ -301,30 +302,16 @@ fun DetailScreen(
                 art.photoPath.startsWith("http://") || art.photoPath.startsWith("https://")
             }
 
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
             LazyColumn(
-                modifier = Modifier.padding(paddingValues),
-                contentPadding = PaddingValues(top = Spacing.lg, bottom = Spacing.xxl),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = Spacing.lg, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                // ── Font Size + Reading Theme Control Bar (sticky while scrolling)
-                stickyHeader(key = "reader_controls") {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)) {
-                            FontSizeControlBar(
-                                fontSizeSp = fontSizeSp,
-                                themeMode = themeMode,
-                                onDecrease = viewModel::decreaseFontSize,
-                                onIncrease = viewModel::increaseFontSize,
-                                onReset = viewModel::resetFontSize,
-                                onSelectTheme = viewModel::setThemeMode
-                            )
-                        }
-                    }
-                }
-
                 // ── Cover Photo from CDN URL (Tap for Fullscreen Pinch-to-Zoom)
                 if (hasCdnImage) {
                     item {
@@ -915,6 +902,16 @@ fun DetailScreen(
                     }
                 }
             }
+
+            FloatingReadingSettingsOverlay(
+                fontSizeSp = fontSizeSp,
+                themeMode = themeMode,
+                onDecrease = viewModel::decreaseFontSize,
+                onIncrease = viewModel::increaseFontSize,
+                onReset = viewModel::resetFontSize,
+                onSelectTheme = viewModel::setThemeMode
+            )
+            }
             } ?: run {
                 if (notFound) {
                     Box(
@@ -1340,115 +1337,3 @@ fun FullscreenPhotoViewerDialog(
     }
 }
 
-@Composable
-fun FontSizeControlBar(
-    fontSizeSp: Float,
-    themeMode: String = UserPreferencesManager.THEME_SYSTEM,
-    onDecrease: () -> Unit,
-    onIncrease: () -> Unit,
-    onReset: () -> Unit,
-    onSelectTheme: (String) -> Unit = {}
-) {
-    val percent = ((fontSizeSp / UserPreferencesManager.DEFAULT_FONT_SIZE) * 100).toInt()
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-        shape = CompactCardShape,
-        border = appBorder(),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.FormatSize,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "লেখার আকার ($percent%)",
-                        style = AppText.labelLarge
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onDecrease,
-                        enabled = fontSizeSp > UserPreferencesManager.MIN_FONT_SIZE,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Text("A-", style = AppText.bodySmallBold)
-                    }
-
-                    if (fontSizeSp != UserPreferencesManager.DEFAULT_FONT_SIZE) {
-                        TextButton(
-                            onClick = onReset,
-                            contentPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text("রিসেট", style = AppText.bodySmall)
-                        }
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onIncrease,
-                        enabled = fontSizeSp < UserPreferencesManager.MAX_FONT_SIZE,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Text("A+", style = AppText.bodyMediumBold)
-                    }
-                }
-            }
-
-            // Reading Theme Selector Row (Light / Sepia / Dark — horizontally scrollable for large font scales)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "রিডিং থিম:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                val themeChips = listOf(
-                    UserPreferencesManager.THEME_LIGHT to "☀️ লাইট",
-                    UserPreferencesManager.THEME_SEPIA to "📜 সেপিয়া",
-                    UserPreferencesManager.THEME_DARK to "🌙 ডার্ক",
-                    UserPreferencesManager.THEME_SYSTEM to "অটো"
-                )
-                themeChips.forEach { (mode, label) ->
-                    val selected = themeMode == mode
-                    Surface(
-                        onClick = { onSelectTheme(mode) },
-                        shape = ControlShape,
-                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                        border = if (selected) null else appBorder()
-                    ) {
-                        Text(
-                            style = if (selected) AppText.labelSmallBold else AppText.labelSmall,
-                            text = label,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}

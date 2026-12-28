@@ -26,10 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -39,6 +39,7 @@ import com.health.knowledge.data.local.entity.TibbeNabawiEntity
 import com.health.knowledge.ui.components.EmptyState
 import com.health.knowledge.ui.components.PrimaryButton
 import com.health.knowledge.ui.components.TibbeNabawiListSkeleton
+import com.health.knowledge.ui.theme.AmiriFontFamily
 import com.health.knowledge.ui.theme.AppMotion
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.appBorder
@@ -671,9 +672,11 @@ private fun TibbeNabawiCompactCard(
                             shape = BadgeShape
                         ) {
                             Text(
-                                style = AppText.labelSmallBold,
+                                style = AppText.labelSmallBold.copy(
+                                    fontFamily = AmiriFontFamily,
+                                    textDirection = TextDirection.Rtl
+                                ),
                                 text = post.arabicName,
-                                fontFamily = FontFamily.Serif,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
                             )

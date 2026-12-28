@@ -10,13 +10,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.health.knowledge.ui.theme.AmiriFontFamily
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.appBorder
 
@@ -28,7 +32,9 @@ import com.health.knowledge.ui.theme.appBorder
  */
 object ArabicTextHelper {
     // Unicode ranges for Arabic scripts (0600-06FF, 0750-077F, 08A0-08FF, FB50-FDFF, FE70-FEFF)
-    private val ARABIC_REGEX = Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]")
+    private const val ARABIC_CHAR_CLASS = "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]"
+    private val ARABIC_REGEX = Regex(ARABIC_CHAR_CLASS)
+    private val ARABIC_RUN_REGEX = Regex("$ARABIC_CHAR_CLASS+(?:[\\s\\u060C\\u061B\\u061F]+$ARABIC_CHAR_CLASS+)*")
     private val BENGALI_REGEX = Regex("[\\u0980-\\u09FF]")
     private val DOUBLE_NEWLINE_REGEX = Regex("\n{2,}")
 
@@ -48,6 +54,27 @@ object ArabicTextHelper {
      */
     fun containsArabic(text: String): Boolean {
         return ARABIC_REGEX.containsMatchIn(text)
+    }
+
+    /**
+     * Builds an [AnnotatedString] that applies [arabicFontFamily] strictly to Arabic-script runs,
+     * leaving Bengali and other scripts untouched so they inherit SolaimanLipi.
+     */
+    fun buildMultilingualAnnotatedString(
+        text: String,
+        arabicFontFamily: FontFamily = AmiriFontFamily
+    ): AnnotatedString {
+        if (!containsArabic(text)) return AnnotatedString(text)
+        return buildAnnotatedString {
+            append(text)
+            ARABIC_RUN_REGEX.findAll(text).forEach { match ->
+                addStyle(
+                    style = SpanStyle(fontFamily = arabicFontFamily),
+                    start = match.range.first,
+                    end = match.range.last + 1
+                )
+            }
+        }
     }
 
     /**
@@ -95,13 +122,13 @@ fun ArabicStandaloneBlock(
                 text = arabicText.trim(),
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = fontSize,
-                lineHeight = (fontSize.value * 1.6f).sp,
+                lineHeight = (fontSize.value * 1.75f).sp,
                 fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
-                fontFamily = FontFamily.Serif,
+                fontFamily = AmiriFontFamily,
                 color = textColor,
                 textAlign = TextAlign.Center,
                 style = TextStyle(
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = AmiriFontFamily,
                     textDirection = TextDirection.Rtl
                 )
             )
@@ -140,8 +167,11 @@ fun SmartMultilingualBody(
                     fontSize = (fontSizeSp + 3f).sp
                 )
             } else {
+                val styledText = remember(text) {
+                    ArabicTextHelper.buildMultilingualAnnotatedString(text)
+                }
                 Text(
-                    text = text,
+                    text = styledText,
                     modifier = Modifier.fillMaxWidth(),
                     fontFamily = SolaimanLipi,
                     fontSize = fontSizeSp.sp,

@@ -19,6 +19,17 @@ val SolaimanLipi = FontFamily(
     Font(R.font.solaiman_lipi, FontWeight.Bold)
 )
 
+/**
+ * Offline-bundled Amiri Naskh font family for Arabic script (Quranic verses, Hadith, Duas, Tibbe Nabawi names).
+ * Applied strictly to Arabic script blocks and runs; Bengali typography remains on SolaimanLipi.
+ */
+val AmiriFontFamily = FontFamily(
+    Font(R.font.amiri, FontWeight.Normal),
+    Font(R.font.amiri, FontWeight.Medium),
+    Font(R.font.amiri_bold, FontWeight.SemiBold),
+    Font(R.font.amiri_bold, FontWeight.Bold)
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = SolaimanLipi,
@@ -160,7 +171,7 @@ object AppText {
     val displayLarge = AppTypography.displayLarge
     val emojiLarge = AppTypography.displayLarge.copy(fontSize = 44.sp, lineHeight = 48.sp)
     val arabicLarge = AppTypography.headlineLarge.copy(
-        fontFamily = FontFamily.Serif,
-        lineHeight = 35.2.sp
+        fontFamily = AmiriFontFamily,
+        lineHeight = 38.sp
     )
 }

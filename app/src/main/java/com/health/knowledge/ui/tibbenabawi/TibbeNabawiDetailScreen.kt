@@ -44,10 +44,12 @@ import com.health.knowledge.ui.components.AppTopBar
 import com.health.knowledge.ui.components.AppTopBarStyle
 import com.health.knowledge.ui.components.ArticleDetailSkeleton
 import com.health.knowledge.ui.components.ErrorState
+import com.health.knowledge.ui.components.FloatingReadingSettingsOverlay
 import com.health.knowledge.ui.theme.SolaimanLipi
 import com.health.knowledge.ui.theme.appBorder
 import com.health.knowledge.ui.theme.solidOverSurface
 import com.health.knowledge.util.ArabicStandaloneBlock
+import com.health.knowledge.util.ArabicTextHelper
 import com.health.knowledge.util.SmartMultilingualBody
 import com.health.knowledge.ui.theme.AppText
 import com.health.knowledge.ui.theme.Spacing
@@ -56,7 +58,6 @@ import com.health.knowledge.ui.theme.ButtonShape
 import com.health.knowledge.ui.theme.CardShape
 import com.health.knowledge.ui.theme.CompactCardShape
 import com.health.knowledge.ui.theme.ControlShape
-import com.health.knowledge.ui.detail.FontSizeControlBar
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -193,32 +194,16 @@ fun TibbeNabawiDetailScreen(
             val diseasesList = remember(currentPost.id, currentPost.diseases) {
                 currentPost.diseases.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             }
-            LazyColumn(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.lg),
+                    .padding(innerPadding)
+            ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.lg, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                // ── Reader font-size and theme controls (sticky while scrolling)
-                stickyHeader(key = "reader_controls") {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)) {
-                            FontSizeControlBar(
-                                fontSizeSp = fontSizeSp,
-                                themeMode = themeMode,
-                                onDecrease = viewModel::decreaseFontSize,
-                                onIncrease = viewModel::increaseFontSize,
-                                onReset = viewModel::resetFontSize,
-                                onSelectTheme = viewModel::setThemeMode
-                            )
-                        }
-                    }
-                }
-
                 // ── 1. Hero Header Card ──────────────────────────────
                 item(key = "hero_header", contentType = "hero_header") {
                 Card(
@@ -500,9 +485,14 @@ fun TibbeNabawiDetailScreen(
                             text = "📚 রেফারেন্স তথ্যসূত্র:",
                             color = emeraldPrimary
                         )
+                        val refBookText = remember {
+                            ArabicTextHelper.buildMultilingualAnnotatedString(
+                                "গ্রন্থ: আত-তিব্বুন নববী (إكرام الطب النبوي) — ইমাম ইবনুল কাইয়্যিম আল-জাওযিয়্যাহ (রহিমাহুল্লাহ)"
+                            )
+                        }
                         Text(
                             style = AppText.bodySmall,
-                            text = "গ্রন্থ: আত-তিব্বুন নববী (إكرام الطب النبوي) — ইমাম ইবনুল কাইয়্যিম আল-জাওযিয়্যাহ (রহিমাহুল্লাহ)",
+                            text = refBookText,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (currentPost.sourcePages.isNotBlank()) {
@@ -572,6 +562,16 @@ fun TibbeNabawiDetailScreen(
                 item(key = "bottom_spacer") {
                     Spacer(Modifier.height(16.dp))
                 }
+            }
+
+            FloatingReadingSettingsOverlay(
+                fontSizeSp = fontSizeSp,
+                themeMode = themeMode,
+                onDecrease = viewModel::decreaseFontSize,
+                onIncrease = viewModel::increaseFontSize,
+                onReset = viewModel::resetFontSize,
+                onSelectTheme = viewModel::setThemeMode
+            )
             }
         }
         }
