@@ -205,6 +205,7 @@ fun PregnancyPlannerScreen(
     var articleToDelete by remember { mutableStateOf<Article?>(null) }
 
     val handlePregnancyBack: () -> Unit = {
+        if (isSpeaking) viewModel.stopSpeaking()
         when {
             // 1. Dialogs: close topmost open dialog first
             showHaizReportDialog -> showHaizReportDialog = false
@@ -687,7 +688,10 @@ fun PregnancyPlannerScreen(
                                         .size(48.dp)
                                         .clip(CircleShape)
                                         .testTag("pregnancy_admin_add_post_top_button")
-                                        .clickable { showAdminAddPostDialog = true }
+                                        .clickable {
+                                            if (isSpeaking) viewModel.stopSpeaking()
+                                            showAdminAddPostDialog = true
+                                        }
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
@@ -708,7 +712,10 @@ fun PregnancyPlannerScreen(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .testTag("pregnancy_activity_report_button")
-                                    .clickable { showActivityReportDialog = true }
+                                    .clickable {
+                                        if (isSpeaking) viewModel.stopSpeaking()
+                                        showActivityReportDialog = true
+                                    }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -727,7 +734,10 @@ fun PregnancyPlannerScreen(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .testTag("pregnancy_profile_edit_button")
-                                    .clickable { viewModel.startEditingSettings() }
+                                    .clickable {
+                                        if (isSpeaking) viewModel.stopSpeaking()
+                                        viewModel.startEditingSettings()
+                                    }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -747,7 +757,10 @@ fun PregnancyPlannerScreen(
                                         .size(48.dp)
                                         .clip(CircleShape)
                                         .testTag("pregnancy_calendar_button")
-                                        .clickable { openStartDatePicker() }
+                                        .clickable {
+                                            if (isSpeaking) viewModel.stopSpeaking()
+                                            openStartDatePicker()
+                                        }
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
@@ -768,7 +781,10 @@ fun PregnancyPlannerScreen(
             // Strictly Admin-Only FAB to publish pregnancy posts to Firestore
             if (isOnboarded && isAdminMode && !isEditingSettings) {
                 ExtendedFloatingActionButton(
-                    onClick = { showAdminAddPostDialog = true },
+                    onClick = {
+                        if (isSpeaking) viewModel.stopSpeaking()
+                        showAdminAddPostDialog = true
+                    },
                     icon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
                     text = { Text("নতুন পোস্ট (অ্যাডমিন)", style = AppText.titleLarge) },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -969,6 +985,7 @@ fun PregnancyPlannerScreen(
                     onNextQuote = viewModel::nextQuote,
                     isSpeaking = isSpeaking,
                     onSpeakText = viewModel::speakBengaliPrompt,
+                    onStopSpeaking = viewModel::stopSpeaking,
                     onToggleCheck = viewModel::toggleCheckItem,
                     onToggleReminderPreset = { preset ->
                         viewModel.togglePregnancyReminderPreset(preset) { isNowActive ->
@@ -1483,6 +1500,7 @@ private fun PostConceptionStageContent(
     onNextQuote: () -> Unit,
     isSpeaking: Boolean = false,
     onSpeakText: (String) -> Unit,
+    onStopSpeaking: () -> Unit = {},
     onToggleCheck: (String) -> Unit,
     onToggleReminderPreset: (PregnancyReminderPreset) -> Unit,
     onEditReminderTime: ((PregnancyReminderPreset, String) -> Unit)? = null,
@@ -1538,42 +1556,88 @@ private fun PostConceptionStageContent(
         }
     }
 
+    val listState = rememberLazyListState()
+    LaunchedEffect(activeTool, postSubTab) {
+        if (activeTool != null || postSubTab != 0) {
+            listState.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(listState.isScrollInProgress, isSpeaking, activeTool) {
+        if (listState.isScrollInProgress && isSpeaking && activeTool == PregnancyToolKeys.WEEKLY_DETAILS) {
+            onStopSpeaking()
+        }
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(bottom = Spacing.huge, top = Spacing.lg, start = Spacing.lg, end = Spacing.lg),
+        contentPadding = PaddingValues(bottom = Spacing.huge),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         when (postSubTab) {
             0 -> {
                 if (activeTool != null) {
                     item(key = "active_tool_page") {
-                        if (activeTool == PregnancyToolKeys.SMORONIKA) {
-                            PregnancySmoronikaPage(
-                                currentWeek = currentWeekForSmoronika,
-                                expandedItemId = smoronikaExpandedId,
-                                onToggleItem = onToggleSmoronikaItem,
-                                onBack = { onOpenTool(null) }
-                            )
-                        } else {
-                            PregnancyToolPage(
-                                toolKey = activeTool,
-                                onBack = { onOpenTool(null) },
-                                kickSessions = kickSessions,
-                                onSaveKickSession = onSaveKickSession,
-                                hospitalBagChecked = hospitalBagChecked,
-                                onToggleHospitalBagItem = onToggleHospitalBagItem,
-                                favoriteNameIds = favoriteNameIds,
-                                onToggleFavoriteName = onToggleFavoriteName,
-                                notes = pregnancyNotes,
-                                onAddNote = onAddPregnancyNote,
-                                onDeleteNote = onDeletePregnancyNote,
-                                weightEntries = weightEntries,
-                                onAddWeight = onAddWeightEntry,
-                                onDeleteWeight = onDeleteWeightEntry
-                            )
+                        when (activeTool) {
+                            PregnancyToolKeys.WEEKLY_DETAILS -> {
+                                PregnancyWeeklyDetailsPage(
+                                    week = selectedWeek,
+                                    onSelectWeek = onSelectWeek,
+                                    isSpeaking = isSpeaking,
+                                    onSpeakText = onSpeakText,
+                                    onStopSpeaking = onStopSpeaking,
+                                    onBack = {
+                                        onStopSpeaking()
+                                        onOpenTool(null)
+                                    }
+                                )
+                            }
+                            PregnancyToolKeys.SMORONIKA -> {
+                                Box(
+                                    modifier = Modifier.padding(
+                                        start = Spacing.lg,
+                                        end = Spacing.lg,
+                                        top = Spacing.lg
+                                    )
+                                ) {
+                                    PregnancySmoronikaPage(
+                                        currentWeek = currentWeekForSmoronika,
+                                        expandedItemId = smoronikaExpandedId,
+                                        onToggleItem = onToggleSmoronikaItem,
+                                        onBack = { onOpenTool(null) }
+                                    )
+                                }
+                            }
+                            else -> {
+                                Box(
+                                    modifier = Modifier.padding(
+                                        start = Spacing.lg,
+                                        end = Spacing.lg,
+                                        top = Spacing.lg
+                                    )
+                                ) {
+                                    PregnancyToolPage(
+                                        toolKey = activeTool,
+                                        onBack = { onOpenTool(null) },
+                                        kickSessions = kickSessions,
+                                        onSaveKickSession = onSaveKickSession,
+                                        hospitalBagChecked = hospitalBagChecked,
+                                        onToggleHospitalBagItem = onToggleHospitalBagItem,
+                                        favoriteNameIds = favoriteNameIds,
+                                        onToggleFavoriteName = onToggleFavoriteName,
+                                        notes = pregnancyNotes,
+                                        onAddNote = onAddPregnancyNote,
+                                        onDeleteNote = onDeletePregnancyNote,
+                                        weightEntries = weightEntries,
+                                        onAddWeight = onAddWeightEntry,
+                                        onDeleteWeight = onDeleteWeightEntry
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {
+                // Full-width 100% edge-to-edge Hero & Baby-Size comparator (zero side/top margins, no card border)
                 item(key = "post_countdown_hero") {
                     PregnancyHeroSection(
                         status = timelineStatus,
@@ -1581,128 +1645,160 @@ private fun PostConceptionStageContent(
                         onSelectWeek = onSelectWeek,
                         onPickStartDate = onPickStartDate,
                         onPickEddDate = onPickEddDate,
-                        onConfirmDelivery = onConfirmDeliveryClick
-                    )
-                }
-
-                item(key = "pregnancy_tips_grid") {
-                    PregnancyTipsGridSection(
-                        onOpenMotherHealth = {
-                            doDontFilter = "DO"
-                            onSelectSubTab(1)
-                        },
-                        onOpenMotherRisk = {
-                            doDontFilter = "DONT"
-                            onSelectSubTab(1)
-                        },
-                        onOpenNormalDelivery = {
-                            postStageFilter = "POST"
-                            onSelectSubTab(4)
-                        },
-                        onOpenChecklist = {
-                            doDontFilter = "DO"
-                            onSelectSubTab(1)
-                        },
-                        onOpenSmoronika = { onOpenTool(PregnancyToolKeys.SMORONIKA) },
-                        onOpenDuas = { onSelectSubTab(2) },
-                        onOpenReminders = { onSelectSubTab(3) },
-                        onOpenNewbornSunnah = {
-                            doDontFilter = "SUNNAH"
-                            onSelectSubTab(1)
-                        },
-                        onOpenFatherhood = {
-                            postStageFilter = "MALE"
-                            onSelectSubTab(4)
-                        },
-                        onOpenAllPosts = {
-                            postStageFilter = "ALL"
-                            onSelectSubTab(4)
+                        onConfirmDelivery = onConfirmDeliveryClick,
+                        onOpenWeeklyDetails = { week ->
+                            onSelectWeek(week)
+                            onOpenTool(PregnancyToolKeys.WEEKLY_DETAILS)
                         }
                     )
                 }
 
+                item(key = "pregnancy_tips_grid") {
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyTipsGridSection(
+                            onOpenMotherHealth = {
+                                doDontFilter = "DO"
+                                onSelectSubTab(1)
+                            },
+                            onOpenMotherRisk = {
+                                doDontFilter = "DONT"
+                                onSelectSubTab(1)
+                            },
+                            onOpenNormalDelivery = {
+                                postStageFilter = "POST"
+                                onSelectSubTab(4)
+                            },
+                            onOpenChecklist = {
+                                doDontFilter = "DO"
+                                onSelectSubTab(1)
+                            },
+                            onOpenSmoronika = { onOpenTool(PregnancyToolKeys.SMORONIKA) },
+                            onOpenDuas = { onSelectSubTab(2) },
+                            onOpenReminders = { onSelectSubTab(3) },
+                            onOpenNewbornSunnah = {
+                                doDontFilter = "SUNNAH"
+                                onSelectSubTab(1)
+                            },
+                            onOpenFatherhood = {
+                                postStageFilter = "MALE"
+                                onSelectSubTab(4)
+                            },
+                            onOpenAllPosts = {
+                                postStageFilter = "ALL"
+                                onSelectSubTab(4)
+                            }
+                        )
+                    }
+                }
+
                 item(key = "daily_pregnancy_advice") {
-                    DailyPregnancyAdviceCard(status = timelineStatus)
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        DailyPregnancyAdviceCard(status = timelineStatus)
+                    }
                 }
 
                 item(key = "pregnancy_dashboard_tools") {
-                    PregnancyToolsGridSection(
-                        onOpenTool = { tool -> onOpenTool(tool) },
-                        onOpenDuas = { onSelectSubTab(2) },
-                        onOpenMedicineReminders = { onSelectSubTab(3) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyToolsGridSection(
+                            onOpenTool = { tool -> onOpenTool(tool) },
+                            onOpenDuas = { onSelectSubTab(2) },
+                            onOpenMedicineReminders = { onSelectSubTab(3) }
+                        )
+                    }
                 }
 
                 item(key = "today_actions_section") {
-                    TodayActionsSectionCard(
-                        status = timelineStatus,
-                        completedChecks = completedChecks,
-                        onToggleCheck = onToggleCheck
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        TodayActionsSectionCard(
+                            status = timelineStatus,
+                            completedChecks = completedChecks,
+                            onToggleCheck = onToggleCheck
+                        )
+                    }
                 }
 
                 item(key = "growth_section_title") {
-                    PregnancySectionTitle(text = "👶 শিশুর বৃদ্ধি")
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancySectionTitle(text = "👶 শিশুর বৃদ্ধি")
+                    }
                 }
                 item(key = "weekly_growth_card") {
-                    WeeklyBabyGrowthSectionCard(
-                        currentWeek = timelineStatus.currentWeek,
-                        selectedWeek = selectedWeek,
-                        onSelectWeek = onSelectWeek,
-                        onSpeakGrowth = onSpeakText
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        WeeklyBabyGrowthSectionCard(
+                            currentWeek = timelineStatus.currentWeek,
+                            selectedWeek = selectedWeek,
+                            onSelectWeek = onSelectWeek,
+                            onSpeakGrowth = onSpeakText
+                        )
+                    }
                 }
 
                 item(key = "mother_care_section_title") {
-                    PregnancySectionTitle(text = "🌸 মায়ের যত্ন ও টিপস")
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancySectionTitle(text = "🌸 মায়ের যত্ন ও টিপস")
+                    }
                 }
                 item(key = "post_symptom_advice_card") {
-                    SymptomAdviceSectionCard(
-                        selectedSymptoms = selectedSymptoms,
-                        onToggleSymptom = onToggleSymptom,
-                        onSpeakAdvice = onSpeakText
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        SymptomAdviceSectionCard(
+                            selectedSymptoms = selectedSymptoms,
+                            onToggleSymptom = onToggleSymptom,
+                            onSpeakAdvice = onSpeakText
+                        )
+                    }
                 }
                 item(key = "post_instant_remedies") {
-                    InstantHomeRemediesCard(
-                        selectedSymptoms = selectedSymptoms,
-                        onSpeakRemedy = onSpeakText
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        InstantHomeRemediesCard(
+                            selectedSymptoms = selectedSymptoms,
+                            onSpeakRemedy = onSpeakText
+                        )
+                    }
                 }
                 item(key = "post_quote_card") {
-                    PregnancyQuoteCard(
-                        quote = quote,
-                        isSpeaking = isSpeaking,
-                        onNextQuote = onNextQuote,
-                        onSpeakQuote = { onSpeakText(quote.quoteBn) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyQuoteCard(
+                            quote = quote,
+                            isSpeaking = isSpeaking,
+                            onNextQuote = onNextQuote,
+                            onSpeakQuote = { onSpeakText(quote.quoteBn) }
+                        )
+                    }
                 }
                 item(key = "post_safety_warnings") {
-                    SafetyAndRedFlagsCard(
-                        stageTag = "PREGNANT",
-                        onSpeakWarning = onSpeakText
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        SafetyAndRedFlagsCard(
+                            stageTag = "PREGNANT",
+                            onSpeakWarning = onSpeakText
+                        )
+                    }
                 }
                 item(key = "post_husband_corner") {
-                    HusbandsCornerCard(
-                        stageTag = "PREGNANT",
-                        onSpeakTip = onSpeakText
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        HusbandsCornerCard(
+                            stageTag = "PREGNANT",
+                            onSpeakTip = onSpeakText
+                        )
+                    }
                 }
 
                 item(key = "upcoming_dates_section") {
-                    UpcomingDatesSectionCard(status = timelineStatus)
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        UpcomingDatesSectionCard(status = timelineStatus)
+                    }
                 }
 
                 item(key = "tools_section") {
-                    PregnancyToolsSection(
-                        onOpenChecklist = { onSelectSubTab(1) },
-                        onOpenDuas = { onSelectSubTab(2) },
-                        onOpenReminders = { onSelectSubTab(3) },
-                        onOpenPosts = { onSelectSubTab(4) },
-                        onPickStartDate = onPickStartDate,
-                        onPickEddDate = onPickEddDate
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyToolsSection(
+                            onOpenChecklist = { onSelectSubTab(1) },
+                            onOpenDuas = { onSelectSubTab(2) },
+                            onOpenReminders = { onSelectSubTab(3) },
+                            onOpenPosts = { onSelectSubTab(4) },
+                            onPickStartDate = onPickStartDate,
+                            onPickEddDate = onPickEddDate
+                        )
+                    }
                 }
                 }
             }
@@ -1710,15 +1806,18 @@ private fun PostConceptionStageContent(
             1 -> {
                 // Full Do's, Don'ts & Newborn Sunnah Checklist
                 item(key = "subpage_header_checklist") {
-                    ToolPageHeader(
-                        title = "✓ করণীয় ও বর্জনীয়",
-                        onBack = { onSelectSubTab(0) }
-                    )
+                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
+                        ToolPageHeader(
+                            title = "✓ করণীয় ও বর্জনীয়",
+                            onBack = { onSelectSubTab(0) }
+                        )
+                    }
                 }
                 item(key = "do_dont_filter_chips") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
@@ -1743,27 +1842,32 @@ private fun PostConceptionStageContent(
                 }
 
                 items(listToShow, key = { it.id }) { item ->
-                    PregnancyChecklistRowCard(
-                        item = item,
-                        isChecked = item.id in completedChecks,
-                        isDontItem = item.category == "DONT",
-                        onToggle = { onToggleCheck(item.id) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyChecklistRowCard(
+                            item = item,
+                            isChecked = item.id in completedChecks,
+                            isDontItem = item.category == "DONT",
+                            onToggle = { onToggleCheck(item.id) }
+                        )
+                    }
                 }
             }
 
             2 -> {
                 // Islamic Pregnancy Duas & Surahs by Trimester
                 item(key = "subpage_header_duas") {
-                    ToolPageHeader(
-                        title = "🤲 দোয়া ও আমল",
-                        onBack = { onSelectSubTab(0) }
-                    )
+                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
+                        ToolPageHeader(
+                            title = "🤲 দোয়া ও আমল",
+                            onBack = { onSelectSubTab(0) }
+                        )
+                    }
                 }
                 item(key = "dua_trimester_filter") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
@@ -1796,26 +1900,32 @@ private fun PostConceptionStageContent(
                 }
 
                 items(filteredDuas, key = { it.id }) { amal ->
-                    IslamicPregnancyAmalCard(
-                        amal = amal,
-                        onSpeakClick = {
-                            onSpeakText("${amal.titleBn}। উচ্চারণ: ${amal.pronunciationBn}। অর্থ: ${amal.meaningBn}")
-                        }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        IslamicPregnancyAmalCard(
+                            amal = amal,
+                            onSpeakClick = {
+                                onSpeakText("${amal.titleBn}। উচ্চারণ: ${amal.pronunciationBn}। অর্থ: ${amal.meaningBn}")
+                            }
+                        )
+                    }
                 }
             }
 
             3 -> {
                 // Pregnancy Checkup & Medicine Reminders
                 item(key = "subpage_header_reminders") {
-                    ToolPageHeader(
-                        title = "🔔 চেকআপ ও অ্যালার্ম",
-                        onBack = { onSelectSubTab(0) }
-                    )
+                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
+                        ToolPageHeader(
+                            title = "🔔 চেকআপ ও অ্যালার্ম",
+                            onBack = { onSelectSubTab(0) }
+                        )
+                    }
                 }
                 item(key = "reminders_intro") {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1831,52 +1941,61 @@ private fun PostConceptionStageContent(
                 }
 
                 item(key = "pregnancy_notification_settings") {
-                    PregnancyNotificationSettingsSection(
-                        settings = notificationSettings,
-                        onToggleDailyTip = onToggleDailyTipNotification,
-                        onToggleDailyTipTts = onToggleDailyTipTts,
-                        onToggleWeek = onToggleWeekNotification,
-                        onToggleMedicineEmotional = onToggleMedicineEmotional,
-                        onChangeDailyTipTime = onChangeDailyTipTime,
-                        onChangeWeekTime = onChangeWeekTime
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyNotificationSettingsSection(
+                            settings = notificationSettings,
+                            onToggleDailyTip = onToggleDailyTipNotification,
+                            onToggleDailyTipTts = onToggleDailyTipTts,
+                            onToggleWeek = onToggleWeekNotification,
+                            onToggleMedicineEmotional = onToggleMedicineEmotional,
+                            onChangeDailyTipTime = onChangeDailyTipTime,
+                            onChangeWeekTime = onChangeWeekTime
+                        )
+                    }
                 }
 
                 items(PregnancyPlannerEngine.reminderPresets, key = { it.id }) { preset ->
                     val habit = allHabits.firstOrNull { it.id == preset.id }
                     val currentTime = habit?.anchorTime ?: preset.anchorTime
-                    PregnancyReminderPresetCard(
-                        preset = preset,
-                        isActive = preset.id in activeHabitIds,
-                        currentTime = currentTime,
-                        onToggle = { onToggleReminderPreset(preset) },
-                        onEditTime = { onEditReminderTime?.invoke(preset, currentTime) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyReminderPresetCard(
+                            preset = preset,
+                            isActive = preset.id in activeHabitIds,
+                            currentTime = currentTime,
+                            onToggle = { onToggleReminderPreset(preset) },
+                            onEditTime = { onEditReminderTime?.invoke(preset, currentTime) }
+                        )
+                    }
                 }
             }
 
             4 -> {
                 // Dedicated Firestore Pregnancy Posts Sub-Page (Admin-Only Post Creation)
                 item(key = "subpage_header_posts") {
-                    ToolPageHeader(
-                        title = "📝 গর্ভকালীন পোস্টসমূহ",
-                        onBack = { onSelectSubTab(0) }
-                    )
+                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
+                        ToolPageHeader(
+                            title = "📝 গর্ভকালীন পোস্টসমূহ",
+                            onBack = { onSelectSubTab(0) }
+                        )
+                    }
                 }
                 item(key = "posts_tab_header") {
-                    PregnancyPostsHeaderBar(
-                        totalCount = filteredPregnancyPosts.size,
-                        isAdminMode = isAdminMode,
-                        isRefreshing = isRefreshingPosts,
-                        onRefresh = onRefreshPosts,
-                        onOpenAdminPostDialog = onOpenAdminPostDialog
-                    )
+                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                        PregnancyPostsHeaderBar(
+                            totalCount = filteredPregnancyPosts.size,
+                            isAdminMode = isAdminMode,
+                            isRefreshing = isRefreshingPosts,
+                            onRefresh = onRefreshPosts,
+                            onOpenAdminPostDialog = onOpenAdminPostDialog
+                        )
+                    }
                 }
 
                 item(key = "posts_stage_filter_row") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
@@ -1897,31 +2016,39 @@ private fun PostConceptionStageContent(
 
                 if (isRefreshingPosts && filteredPregnancyPosts.isEmpty()) {
                     items(2, key = { "posts_tab_skeleton_$it" }) {
-                        ArticleCardSkeleton()
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                            ArticleCardSkeleton()
+                        }
                     }
                 } else if (filteredPregnancyPosts.isEmpty()) {
                     item(key = "posts_tab_empty") {
-                        EmptyState(
-                            emoji = "📝",
-                            title = "কোনো পোস্ট নেই",
-                            message = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
-                            action = if (isAdminMode) {
-                                {
-                                    PrimaryButton(onClick = onOpenAdminPostDialog) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("প্রথম পোস্ট প্রকাশ করুন")
+                        Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                            EmptyState(
+                                emoji = "📝",
+                                title = "কোনো পোস্ট নেই",
+                                message = "এই বিভাগে এখনো কোনো পোস্ট যুক্ত করা হয়নি।",
+                                action = if (isAdminMode) {
+                                    {
+                                        PrimaryButton(onClick = onOpenAdminPostDialog) {
+                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("প্রথম পোস্ট প্রকাশ করুন")
+                                        }
                                     }
-                                }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 } else {
                     items(filteredPregnancyPosts, key = { "preg_post_${it.id}" }) { article ->
-                        Box(modifier = Modifier.animateItem()) {
+                        Box(
+                            modifier = Modifier
+                                .animateItem()
+                                .padding(horizontal = Spacing.lg)
+                        ) {
                             ArticleCard(
                                 article = article,
                                 isAdminMode = isAdminMode,
@@ -1938,8 +2065,12 @@ private fun PostConceptionStageContent(
             }
         }
 
-        item(key = "post_disclaimer") {
-            PregnancyMedicalDisclaimerFooter()
+        if (!(postSubTab == 0 && activeTool == PregnancyToolKeys.WEEKLY_DETAILS)) {
+            item(key = "post_disclaimer") {
+                Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                    PregnancyMedicalDisclaimerFooter()
+                }
+            }
         }
     }
 }
