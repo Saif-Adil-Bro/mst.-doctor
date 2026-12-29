@@ -203,10 +203,13 @@ fun PregnancyPlannerScreen(
     var showMissedPeriodDialog by remember { mutableStateOf(false) }
     var articleToVerify by remember { mutableStateOf<Article?>(null) }
     var articleToDelete by remember { mutableStateOf<Article?>(null) }
+    var showSideMenu by remember { mutableStateOf(false) }
 
     val handlePregnancyBack: () -> Unit = {
         if (isSpeaking) viewModel.stopSpeaking()
         when {
+            // 0. Side menu drawer closes first
+            showSideMenu -> showSideMenu = false
             // 1. Dialogs: close topmost open dialog first
             showHaizReportDialog -> showHaizReportDialog = false
             showActivityReportDialog -> showActivityReportDialog = false
@@ -581,72 +584,172 @@ fun PregnancyPlannerScreen(
         )
     }
 
+    val isPostConceptionMode = isOnboarded && !isEditingSettings &&
+        userGender != UserPreferencesManager.GENDER_MALE &&
+        stageMode == UserPreferencesManager.STAGE_POST_CONCEPTION
+    val isInWeeklyDetails = isPostConceptionMode && postSubTab == 0 &&
+        activePregnancyTool == PregnancyToolKeys.WEEKLY_DETAILS
+    val activeSubPageTitle: String? = if (isPostConceptionMode) {
+        when {
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.SMORONIKA -> "স্মরণিকা"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.NOTES -> "নোট"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.BABY_NAMES -> "শিশুর নাম"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.KICK_COUNTER -> "কিক কাউন্টার"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.WEIGHT -> "ওজন"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.KEGEL -> "কেগেল ব্যায়াম"
+            postSubTab == 0 && activePregnancyTool == PregnancyToolKeys.HOSPITAL_BAG -> "হাসপাতাল ব্যাগ"
+            postSubTab == 1 -> "করণীয় ও বর্জনীয়"
+            postSubTab == 2 -> "দোয়া ও আমল"
+            postSubTab == 3 -> "চেকআপ ও অ্যালার্ম"
+            postSubTab == 4 -> "গর্ভকালীন পোস্টসমূহ"
+            else -> null
+        }
+    } else null
+
+    val dashboardTitle = when {
+        isEditingSettings -> "প্রোফাইল সেটিংস"
+        !isOnboarded -> "প্রোফাইল সেটআপ"
+        userGender == UserPreferencesManager.GENDER_MALE -> "পিতৃত্ব ও স্বাস্থ্য গাইড"
+        stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "সন্তান নেওয়ার পরিকল্পনা"
+        stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> "মা ও নবজাতকের যত্ন"
+        else -> "প্রেগন্যান্সি — আগে ও পরে"
+    }
+
+    val drawerStageSubtitle = when {
+        userGender == UserPreferencesManager.GENDER_MALE -> "পুরুষ স্বাস্থ্য ও পিতৃত্ব গাইড"
+        stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "সন্তান নেওয়ার পরিকল্পনা"
+        stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> "মা ও নবজাতকের যত্ন"
+        else -> "গর্ভকালীন ড্যাশবোর্ড"
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.appColors.brandDeep,
-                                MaterialTheme.appColors.brandDarker
+            when {
+                // Weekly Details Page renders its own pinned compact header with Speaker TTS toggle
+                isInWeeklyDetails -> Unit
+
+                // Each sub-page / tool page gets its own dedicated compact single-line header
+                activeSubPageTitle != null -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.appColors.brandDeep,
+                                        MaterialTheme.appColors.brandDarker
+                                    )
+                                )
                             )
-                        )
-                    )
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.md, vertical = Spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                            .statusBarsPadding()
                     ) {
-                        IconButton(
-                            onClick = { handlePregnancyBack() },
-                            modifier = Modifier.testTag("pregnancy_back_button")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .padding(horizontal = Spacing.xs, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "ফিরে যান",
-                                tint = MaterialTheme.appColors.onBrand
+                            IconButton(
+                                onClick = { handlePregnancyBack() },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("pregnancy_subpage_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "ড্যাশবোর্ডে ফিরে যান",
+                                    tint = MaterialTheme.appColors.onBrand
+                                )
+                            }
+                            Text(
+                                text = activeSubPageTitle,
+                                style = AppText.titleMediumBold,
+                                color = MaterialTheme.appColors.onBrand,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = Spacing.md)
+                                    .testTag("pregnancy_subpage_title")
                             )
                         }
-                        Column(
-                            modifier = Modifier.clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) {
-                                val now = System.currentTimeMillis()
-                                if (now - lastTapTime > 2500L) {
-                                    tapCount = 1
-                                } else {
-                                    tapCount++
-                                }
-                                lastTapTime = now
-                                if (tapCount >= 5) {
-                                    tapCount = 0
-                                    if (!isAdminMode) {
-                                        showPasswordDialog = true
-                                    } else {
-                                        onAdminClick()
-                                    }
-                                }
-                            }
+                    }
+                }
+
+                // Compact single-line Pregnancy Dashboard header: Back + small title (5-tap Admin trigger) + Menu (☰)
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.appColors.brandDeep,
+                                        MaterialTheme.appColors.brandDarker
+                                    )
+                                )
+                            )
+                            .statusBarsPadding()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .padding(horizontal = Spacing.xs, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
+                            IconButton(
+                                onClick = { handlePregnancyBack() },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("pregnancy_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "ফিরে যান",
+                                    tint = MaterialTheme.appColors.onBrand
+                                )
+                            }
+
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("pregnancy_header_title")
+                                    .clickable(
+                                        indication = null,
+                                        interactionSource = remember { MutableInteractionSource() }
+                                    ) {
+                                        val now = System.currentTimeMillis()
+                                        if (now - lastTapTime > 2500L) {
+                                            tapCount = 1
+                                        } else {
+                                            tapCount++
+                                        }
+                                        lastTapTime = now
+                                        if (tapCount >= 5) {
+                                            tapCount = 0
+                                            if (!isAdminMode) {
+                                                showPasswordDialog = true
+                                            } else {
+                                                onAdminClick()
+                                            }
+                                        }
+                                    }
                             ) {
                                 Text(
-                                    style = AppText.titleLarge,
-                                    text = "প্রেগন্যান্সি — আগে ও পরে",
-                                    color = MaterialTheme.appColors.onBrand
+                                    style = AppText.titleMediumBold,
+                                    text = dashboardTitle,
+                                    color = MaterialTheme.appColors.onBrand,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (isAdminMode) {
                                     Surface(
@@ -657,119 +760,28 @@ fun PregnancyPlannerScreen(
                                             style = AppText.labelSmallBold,
                                             text = "অ্যাডমিন",
                                             color = MaterialTheme.appColors.onWarningContainer,
-                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)
+                                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp)
                                         )
                                     }
                                 }
                             }
-                            Text(
-                                style = AppText.bodySmall,
-                                text = when {
-                                    isEditingSettings -> "প্রোফাইল সেটিংস পরিবর্তন"
-                                    !isOnboarded -> "প্রোফাইল সেটআপ"
-                                    userGender == UserPreferencesManager.GENDER_MALE -> "👨 পুরুষ স্বাস্থ্য ও পিতৃত্ব গাইড"
-                                    stageMode == UserPreferencesManager.STAGE_PRE_CONCEPTION -> "🌱 সন্তান নেওয়ার পরিকল্পনা • উর্বর সময় ট্র্যাকার"
-                                    stageMode == UserPreferencesManager.STAGE_POSTPARTUM -> "👶 মা ও নবজাতকের যত্ন"
-                                    else -> "🤰 গর্ভকালীন ড্যাশবোর্ড"
-                                },
-                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.88f)
-                            )
-                        }
-                    }
 
-                    // Pure Icon Buttons: Admin Add Post (Admin-Only), Activity Report, Profile Setup & Calendar Date
-                    if (isOnboarded && !isEditingSettings) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            if (isAdminMode) {
-                                Surface(
-                                    color = MaterialTheme.appColors.warningContainer,
-                                    shape = CircleShape,
+                            if (isOnboarded && !isEditingSettings) {
+                                IconButton(
+                                    onClick = {
+                                        if (isSpeaking) viewModel.stopSpeaking()
+                                        showSideMenu = true
+                                    },
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .clip(CircleShape)
-                                        .testTag("pregnancy_admin_add_post_top_button")
-                                        .clickable {
-                                            if (isSpeaking) viewModel.stopSpeaking()
-                                            showAdminAddPostDialog = true
-                                        }
+                                        .testTag("pregnancy_menu_button")
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.PostAdd,
-                                            contentDescription = "অ্যাডমিন পোস্ট যোগ করুন",
-                                            tint = MaterialTheme.appColors.onWarningContainer,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Activity Report Button
-                            Surface(
-                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .testTag("pregnancy_activity_report_button")
-                                    .clickable {
-                                        if (isSpeaking) viewModel.stopSpeaking()
-                                        showActivityReportDialog = true
-                                    }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Default.Assessment,
-                                        contentDescription = "অ্যাক্টিভিটি রিপোর্ট",
+                                        imageVector = Icons.Default.Menu,
+                                        contentDescription = "মেনু খুলুন",
                                         tint = MaterialTheme.appColors.onBrand,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
-                                }
-                            }
-
-                            Surface(
-                                color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .testTag("pregnancy_profile_edit_button")
-                                    .clickable {
-                                        if (isSpeaking) viewModel.stopSpeaking()
-                                        viewModel.startEditingSettings()
-                                    }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.ManageAccounts,
-                                        contentDescription = "প্রোফাইল",
-                                        tint = MaterialTheme.appColors.onBrand,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-
-                            if (userGender == UserPreferencesManager.GENDER_FEMALE) {
-                                Surface(
-                                    color = MaterialTheme.appColors.onBrand.copy(alpha = 0.2f),
-                                    shape = CircleShape,
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .testTag("pregnancy_calendar_button")
-                                        .clickable {
-                                            if (isSpeaking) viewModel.stopSpeaking()
-                                            openStartDatePicker()
-                                        }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.CalendarMonth,
-                                            contentDescription = "তারিখ নির্বাচন",
-                                            tint = MaterialTheme.appColors.onBrand,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -779,7 +791,7 @@ fun PregnancyPlannerScreen(
         },
         floatingActionButton = {
             // Strictly Admin-Only FAB to publish pregnancy posts to Firestore
-            if (isOnboarded && isAdminMode && !isEditingSettings) {
+            if (isOnboarded && isAdminMode && !isEditingSettings && !isInWeeklyDetails) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         if (isSpeaking) viewModel.stopSpeaking()
@@ -959,6 +971,21 @@ fun PregnancyPlannerScreen(
                 )
             }
 
+            isInWeeklyDetails -> {
+                PregnancyWeeklyDetailsPage(
+                    week = selectedWeekForGrowth,
+                    onSelectWeek = { selectedWeekForGrowth = it.coerceIn(1, 40) },
+                    isSpeaking = isSpeaking,
+                    onSpeakText = viewModel::speakBengaliPrompt,
+                    onStopSpeaking = viewModel::stopSpeaking,
+                    onBack = {
+                        viewModel.stopSpeaking()
+                        activePregnancyTool = null
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
             else -> {
                 PostConceptionStageContent(
                     timelineStatus = timelineStatus,
@@ -1053,6 +1080,35 @@ fun PregnancyPlannerScreen(
                 )
             }
         }
+    }
+
+    PregnancySideMenuDrawer(
+        visible = showSideMenu && isOnboarded && !isEditingSettings,
+        stageSubtitle = drawerStageSubtitle,
+        showCalendarAction = userGender == UserPreferencesManager.GENDER_FEMALE,
+        isAdminMode = isAdminMode,
+        onDismiss = { showSideMenu = false },
+        onOpenActivityReport = {
+            showSideMenu = false
+            if (isSpeaking) viewModel.stopSpeaking()
+            showActivityReportDialog = true
+        },
+        onOpenProfileSettings = {
+            showSideMenu = false
+            if (isSpeaking) viewModel.stopSpeaking()
+            viewModel.startEditingSettings()
+        },
+        onOpenCalendar = {
+            showSideMenu = false
+            if (isSpeaking) viewModel.stopSpeaking()
+            openStartDatePicker()
+        },
+        onOpenAdminAddPost = {
+            showSideMenu = false
+            if (isSpeaking) viewModel.stopSpeaking()
+            showAdminAddPostDialog = true
+        }
+    )
     }
 }
 
@@ -1604,7 +1660,8 @@ private fun PostConceptionStageContent(
                                         currentWeek = currentWeekForSmoronika,
                                         expandedItemId = smoronikaExpandedId,
                                         onToggleItem = onToggleSmoronikaItem,
-                                        onBack = { onOpenTool(null) }
+                                        onBack = { onOpenTool(null) },
+                                        showHeader = false
                                     )
                                 }
                             }
@@ -1630,7 +1687,8 @@ private fun PostConceptionStageContent(
                                         onDeleteNote = onDeletePregnancyNote,
                                         weightEntries = weightEntries,
                                         onAddWeight = onAddWeightEntry,
-                                        onDeleteWeight = onDeleteWeightEntry
+                                        onDeleteWeight = onDeleteWeightEntry,
+                                        showHeader = false
                                     )
                                 }
                             }
@@ -1804,20 +1862,12 @@ private fun PostConceptionStageContent(
             }
 
             1 -> {
-                // Full Do's, Don'ts & Newborn Sunnah Checklist
-                item(key = "subpage_header_checklist") {
-                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
-                        ToolPageHeader(
-                            title = "✓ করণীয় ও বর্জনীয়",
-                            onBack = { onSelectSubTab(0) }
-                        )
-                    }
-                }
+                // Full Do's, Don'ts & Newborn Sunnah Checklist (compact header rendered by Scaffold topBar)
                 item(key = "do_dont_filter_chips") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg)
+                            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
@@ -1854,20 +1904,12 @@ private fun PostConceptionStageContent(
             }
 
             2 -> {
-                // Islamic Pregnancy Duas & Surahs by Trimester
-                item(key = "subpage_header_duas") {
-                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
-                        ToolPageHeader(
-                            title = "🤲 দোয়া ও আমল",
-                            onBack = { onSelectSubTab(0) }
-                        )
-                    }
-                }
+                // Islamic Pregnancy Duas & Surahs by Trimester (compact header rendered by Scaffold topBar)
                 item(key = "dua_trimester_filter") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg)
+                            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md)
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
@@ -1912,20 +1954,12 @@ private fun PostConceptionStageContent(
             }
 
             3 -> {
-                // Pregnancy Checkup & Medicine Reminders
-                item(key = "subpage_header_reminders") {
-                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
-                        ToolPageHeader(
-                            title = "🔔 চেকআপ ও অ্যালার্ম",
-                            onBack = { onSelectSubTab(0) }
-                        )
-                    }
-                }
+                // Pregnancy Checkup & Medicine Reminders (compact header rendered by Scaffold topBar)
                 item(key = "reminders_intro") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg),
+                            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1970,17 +2004,9 @@ private fun PostConceptionStageContent(
             }
 
             4 -> {
-                // Dedicated Firestore Pregnancy Posts Sub-Page (Admin-Only Post Creation)
-                item(key = "subpage_header_posts") {
-                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg)) {
-                        ToolPageHeader(
-                            title = "📝 গর্ভকালীন পোস্টসমূহ",
-                            onBack = { onSelectSubTab(0) }
-                        )
-                    }
-                }
+                // Dedicated Firestore Pregnancy Posts Sub-Page (compact header rendered by Scaffold topBar)
                 item(key = "posts_tab_header") {
-                    Box(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                    Box(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md)) {
                         PregnancyPostsHeaderBar(
                             totalCount = filteredPregnancyPosts.size,
                             isAdminMode = isAdminMode,

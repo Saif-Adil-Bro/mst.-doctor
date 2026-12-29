@@ -8,13 +8,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +28,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -123,56 +129,78 @@ fun PregnancyHeroSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = Spacing.lg, bottom = Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                .padding(top = Spacing.xs, bottom = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            // 1. Top Strip: Trimester badge + clickable EDD pill
-            FlowRow(
+            // 1. Top Strip: Trimester badge + clickable EDD pill in SAME row, EQUAL visual height, middle-aligned text
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    .padding(horizontal = Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
                     shape = PillShape,
                     border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                    modifier = Modifier.testTag("pregnancy_trimester_badge")
+                    modifier = Modifier
+                        .heightIn(min = 34.dp)
+                        .testTag("pregnancy_trimester_badge")
                 ) {
-                    Text(
-                        text = status.trimesterLabelBn,
-                        style = AppText.labelSmallBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = Spacing.md, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = status.trimesterLabelBn,
+                            style = AppText.labelSmallBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
-                Surface(
-                    onClick = onPickEddDate,
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = PillShape,
-                    border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
+                // 48dp accessible touch target wrapping a 34dp visual pill aligned identically with the Trimester badge
+                Box(
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("pregnancy_edd_headline")
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(PillShape)
+                        .clickable(onClick = onPickEddDate)
+                        .testTag("pregnancy_edd_headline"),
+                    contentAlignment = Alignment.CenterEnd
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = PillShape,
+                        border = appBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
+                        modifier = Modifier.heightIn(min = 34.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = "সম্ভাব্য ডেলিভারি তারিখ পরিবর্তন করুন",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "সম্ভাব্য ডেলিভারি: ${status.eddDateFormattedBn}",
-                            style = AppText.labelSmallBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = "সম্ভাব্য ডেলিভারি তারিখ পরিবর্তন করুন",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "সম্ভাব্য ডেলিভারি: ${status.eddDateFormattedBn}",
+                                style = AppText.labelSmallBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -183,7 +211,7 @@ fun PregnancyHeroSection(
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 PregnancyProgressRing(
                     progress = animatedProgress,
@@ -193,7 +221,7 @@ fun PregnancyHeroSection(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = "${bn(status.currentWeek)} সপ্তাহ ${bn(status.extraDaysInWeek)} দিন",
@@ -311,7 +339,7 @@ fun PregnancyHeroSection(
                         .heightIn(min = 48.dp)
                         .testTag("pick_conception_date_button"),
                     shape = ControlShape,
-                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                 ) {
                     Text(
                         style = AppText.bodySmallBold,
@@ -326,7 +354,7 @@ fun PregnancyHeroSection(
                         .heightIn(min = 48.dp)
                         .testTag("pick_edd_date_button"),
                     shape = ControlShape,
-                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+                    contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs)
                 ) {
                     Text(
                         style = AppText.bodySmallBold,
@@ -436,10 +464,10 @@ private fun BabySizeVisualComparatorCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f).solidOverSurface())
-            .padding(vertical = Spacing.md)
+            .padding(vertical = Spacing.sm)
             .testTag("pregnancy_baby_size_card"),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         // Top week indicator + "বর্তমানে ফিরুন" quick reset when browsing another week
         Row(
@@ -1256,7 +1284,8 @@ fun PregnancyToolPage(
     onDeleteNote: (String) -> Unit,
     weightEntries: List<PregnancyWeightEntry>,
     onAddWeight: (Float) -> Unit,
-    onDeleteWeight: (String) -> Unit
+    onDeleteWeight: (String) -> Unit,
+    showHeader: Boolean = true
 ) {
     val title = when (toolKey) {
         PregnancyToolKeys.NOTES -> "📝 নোট"
@@ -1274,7 +1303,9 @@ fun PregnancyToolPage(
             .testTag("pregnancy_tool_page_$toolKey"),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        ToolPageHeader(title = title, onBack = onBack)
+        if (showHeader) {
+            ToolPageHeader(title = title, onBack = onBack)
+        }
         when (toolKey) {
             PregnancyToolKeys.KICK_COUNTER -> KickCounterToolContent(
                 sessions = kickSessions,
@@ -2082,6 +2113,236 @@ private fun PregnancyWeightToolContent(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Right-side modal menu drawer opened from the compact pregnancy dashboard header's ☰ button.
+ * Houses Activity Report, Profile Settings, Calendar Date picker (female users), and Admin Add Post.
+ */
+@Composable
+fun PregnancySideMenuDrawer(
+    visible: Boolean,
+    stageSubtitle: String,
+    showCalendarAction: Boolean,
+    isAdminMode: Boolean,
+    onDismiss: () -> Unit,
+    onOpenActivityReport: () -> Unit,
+    onOpenProfileSettings: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenAdminAddPost: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(animationSpec = AppMotion.standardTween()),
+            exit = fadeOut(animationSpec = AppMotion.standardTween())
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .testTag("pregnancy_side_menu_scrim")
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = onDismiss
+                    )
+            )
+        }
+
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInHorizontally(
+                animationSpec = AppMotion.standardTween(),
+                initialOffsetX = { it }
+            ),
+            exit = slideOutHorizontally(
+                animationSpec = AppMotion.standardTween(),
+                targetOffsetX = { it }
+            ),
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp,
+                shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
+                modifier = Modifier
+                    .widthIn(min = 264.dp, max = 304.dp)
+                    .fillMaxHeight()
+                    .testTag("pregnancy_side_menu_drawer")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                ) {
+                    // Compact brand drawer header
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.appColors.brandDeep,
+                                        MaterialTheme.appColors.brandDarker
+                                    )
+                                )
+                            )
+                            .statusBarsPadding()
+                            .padding(start = Spacing.lg, end = Spacing.xs, top = Spacing.sm, bottom = Spacing.md)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "মেনু",
+                                style = AppText.titleMediumBold,
+                                color = MaterialTheme.appColors.onBrand
+                            )
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("pregnancy_side_menu_close")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "মেনু বন্ধ করুন",
+                                    tint = MaterialTheme.appColors.onBrand
+                                )
+                            }
+                        }
+                        Text(
+                            text = stageSubtitle,
+                            style = AppText.labelSmall,
+                            color = MaterialTheme.appColors.onBrand.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        PregnancySideMenuItem(
+                            icon = Icons.Default.Assessment,
+                            title = "অ্যাক্টিভিটি রিপোর্ট",
+                            subtitle = "চেকলিস্ট, লক্ষণ ও মাসিক রিপোর্ট",
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f).solidOverSurface(),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            testTagName = "pregnancy_activity_report_button",
+                            onClick = onOpenActivityReport
+                        )
+
+                        PregnancySideMenuItem(
+                            icon = Icons.Default.ManageAccounts,
+                            title = "প্রোফাইল সেটিংস",
+                            subtitle = "ধাপ, চক্র ও তথ্য পরিবর্তন করুন",
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f).solidOverSurface(),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            testTagName = "pregnancy_profile_edit_button",
+                            onClick = onOpenProfileSettings
+                        )
+
+                        if (showCalendarAction) {
+                            PregnancySideMenuItem(
+                                icon = Icons.Default.CalendarMonth,
+                                title = "তারিখ নির্বাচন",
+                                subtitle = "শেষ মাসিকের তারিখ আপডেট করুন",
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f).solidOverSurface(),
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                testTagName = "pregnancy_calendar_button",
+                                onClick = onOpenCalendar
+                            )
+                        }
+
+                        if (isAdminMode) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = Spacing.xs),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                            PregnancySideMenuItem(
+                                icon = Icons.Default.PostAdd,
+                                title = "নতুন পোস্ট (অ্যাডমিন)",
+                                subtitle = "প্রেগন্যান্সি বিভাগে পোস্ট যোগ করুন",
+                                containerColor = MaterialTheme.appColors.warningContainer,
+                                contentColor = MaterialTheme.appColors.onWarningContainer,
+                                iconTint = MaterialTheme.appColors.onWarningContainer,
+                                testTagName = "pregnancy_admin_add_post_top_button",
+                                onClick = onOpenAdminAddPost
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PregnancySideMenuItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    containerColor: Color,
+    contentColor: Color,
+    iconTint: Color,
+    testTagName: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        color = containerColor,
+        shape = CompactCardShape,
+        border = appBorder(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .testTag(testTagName)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = AppText.bodyMediumBold,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = AppText.labelSmall,
+                    color = contentColor.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

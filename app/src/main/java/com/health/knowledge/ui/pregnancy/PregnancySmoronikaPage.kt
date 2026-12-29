@@ -65,7 +65,8 @@ fun PregnancySmoronikaPage(
     currentWeek: Int?,
     expandedItemId: String?,
     onToggleItem: (String?) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showHeader: Boolean = true
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf(SmoronikaCatalog.CATEGORY_ALL) }
@@ -90,33 +91,35 @@ fun PregnancySmoronikaPage(
             .testTag("smoronika_page"),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("smoronika_back_button")
+        if (showHeader) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "ড্যাশবোর্ডে ফিরে যান"
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "💌 স্মরণিকা",
-                    style = AppText.titleMediumBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "মায়ের মনে ছোঁয়া লাগা ছোট্ট পরামর্শ",
-                    style = AppText.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("smoronika_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "ড্যাশবোর্ডে ফিরে যান"
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "💌 স্মরণিকা",
+                        style = AppText.titleMediumBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "মায়ের মনে ছোঁয়া লাগা ছোট্ট পরামর্শ",
+                        style = AppText.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 

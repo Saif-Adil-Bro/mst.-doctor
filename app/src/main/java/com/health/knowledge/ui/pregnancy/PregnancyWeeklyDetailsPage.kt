@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -33,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -88,6 +92,15 @@ fun PregnancyWeeklyDetailsPage(
     var pageRootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var speakerBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
 
+    val scrollState = rememberScrollState()
+
+    // Stop TTS immediately when user begins scrolling
+    LaunchedEffect(scrollState.isScrollInProgress, isSpeaking) {
+        if (scrollState.isScrollInProgress && isSpeaking) {
+            onStopSpeaking()
+        }
+    }
+
     // Stop TTS whenever user switches week while speaking
     LaunchedEffect(displayWeek) {
         if (isSpeaking) {
@@ -117,7 +130,7 @@ fun PregnancyWeeklyDetailsPage(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .testTag("pregnancy_weekly_details_page")
             .onGloballyPositioned { pageRootCoords = it }
             .pointerInput(isSpeaking) {
@@ -131,76 +144,103 @@ fun PregnancyWeeklyDetailsPage(
                     }
                 }
             }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // 1. Page Header: Back + Title ("এই সপ্তাহে মা ও শিশুর পরিবর্তনসমূহ") + Speaker (TTS) button
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            IconButton(
-                onClick = {
-                    onStopSpeaking()
-                    onBack()
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("weekly_details_back_button")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "ড্যাশবোর্ডে ফিরে যান",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Text(
-                text = PregnancyWeeklyDetailsCatalog.PAGE_TITLE_BN,
-                style = AppText.titleMediumBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(
-                onClick = {
-                    if (isSpeaking) {
-                        onStopSpeaking()
-                    } else {
-                        onSpeakText(fullNarration)
-                    }
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .onGloballyPositioned { speakerBoundsInRoot = it.boundsInRoot() }
-                    .testTag("weekly_details_tts_button")
-            ) {
-                Surface(
-                    color = if (isSpeaking) {
-                        MaterialTheme.colorScheme.errorContainer
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer
-                    },
-                    shape = CircleShape,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (isSpeaking) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                            contentDescription = if (isSpeaking) "পড়া বন্ধ করুন" else "পুরো পেজ শুনুন",
-                            tint = if (isSpeaking) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            },
-                            modifier = Modifier.size(22.dp)
+        // 1. Dedicated Compact Single-Line Page Header: Back + Title ("এই সপ্তাহে মা ও শিশুর পরিবর্তনসমূহ") + Speaker (TTS) button
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.appColors.brandDeep,
+                            MaterialTheme.appColors.brandDarker
                         )
+                    )
+                )
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = Spacing.xs, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                IconButton(
+                    onClick = {
+                        onStopSpeaking()
+                        onBack()
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("weekly_details_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "ড্যাশবোর্ডে ফিরে যান",
+                        tint = MaterialTheme.appColors.onBrand
+                    )
+                }
+
+                Text(
+                    text = PregnancyWeeklyDetailsCatalog.PAGE_TITLE_BN,
+                    style = AppText.titleMediumBold,
+                    color = MaterialTheme.appColors.onBrand,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = {
+                        if (isSpeaking) {
+                            onStopSpeaking()
+                        } else {
+                            onSpeakText(fullNarration)
+                        }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .onGloballyPositioned { speakerBoundsInRoot = it.boundsInRoot() }
+                        .testTag("weekly_details_tts_button")
+                ) {
+                    Surface(
+                        color = if (isSpeaking) {
+                            MaterialTheme.appColors.warningContainer
+                        } else {
+                            MaterialTheme.appColors.onBrand.copy(alpha = 0.20f)
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isSpeaking) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                                contentDescription = if (isSpeaking) "পড়া বন্ধ করুন" else "পুরো পেজ শুনুন",
+                                tint = if (isSpeaking) {
+                                    MaterialTheme.appColors.onWarningContainer
+                                } else {
+                                    MaterialTheme.appColors.onBrand
+                                },
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
+        // Scrollable weekly details body
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
         // 2. Large Baby Image Showcase with Week Stepper & Fruit Reference Badge
         Surface(
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f).solidOverSurface(),
@@ -562,6 +602,9 @@ fun PregnancyWeeklyDetailsPage(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+
+        Spacer(Modifier.height(Spacing.lg))
         }
     }
 }
